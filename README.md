@@ -66,3 +66,20 @@ The receipt view uses the provider-reported block time and confirmation count. R
 Invoice issuance uses a 2 ADA script-output deposit, subject to the ledger minimum. Settlement returns the deposit to the agency. Keep both a funding input and suitable collateral available for the payer on Preprod. The hosted provider key stays on the server. Customer labels and descriptions stay in the operator's browser and are absent from the payment link and Cardano transaction.
 
 After `just build`, run `just test-wallet-flow` for a local transaction construction test that evaluates the settlement script with fixture funding and protocol data. Live payment validation requires funded Preprod wallets and a provider key.
+
+## LojasNova Studio
+
+Create a web application from the repository root on the `main` branch. Select the OCI runtime, use the image command, expose container port `8000`, and check `/health/ready`. Disable database provisioning and migrations for the current browser-local workspace.
+
+The Studio OCI workflow tests AMD64 and ARM64 images with a read-only filesystem and a non-root user. After both gates pass on `main`, it publishes the tested ARM64 image to GHCR and records the immutable digest under the `lojasnova/studio-web` commit status. The Studio runtime needs registry read access to the package. The workflow publishes the image; deployment is done in Studio.
+
+For live checkout, set `BLOCKFROST_PROJECT_ID` as a runtime secret with a Cardano Preprod project key, enable outbound HTTPS to `cardano-preprod.blockfrost.io`, and serve the app over HTTPS for wallet clients. The landing and draft workspace can run without the provider key. The readiness probe verifies the local validator blueprint and dependencies.
+
+To smoke-test an image locally without a key:
+
+```sh
+docker build -t splitledger-studio .
+docker run --rm -p 127.0.0.1:3105:8000 --read-only --cap-drop ALL splitledger-studio
+# In a second terminal, after the health check is ready:
+node scripts/studio-http-smoke.mjs
+```

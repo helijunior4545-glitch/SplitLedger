@@ -1,0 +1,11 @@
+.git
+.github
+**/node_modules
+**/build
+**/dist
+**/.env
+**/.env.*
+**/*.test.js
+**/*.generated.ts
+**/plutus.json
+*.bundle

@@ -1,0 +1,88 @@
+name: Studio OCI web
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Build and smoke-test the OCI image
+        env:
+          EXPECT_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          image="splitledger-studio:$GITHUB_SHA"
+          docker build --pull -t "$image" .
+          test "$(docker image inspect --format '{{.Architecture}}' "$image")" = "$EXPECT_ARCH"
+          test "$(docker image inspect --format '{{.Config.User}}' "$image")" = "10001:10001"
+          cid="$(docker run -d -p 127.0.0.1:3105:8000 --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 512m "$image")"
+          trap 'docker logs "$cid" 2>/dev/null || true; docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
+          curl --retry 20 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:3105/health/ready
+          node scripts/studio-http-smoke.mjs
+          docker stop --time 15 "$cid"
+          test "$(docker inspect --format '{{.State.ExitCode}}' "$cid")" = 0
+      - name: Export the tested Studio image
+        if: matrix.arch == 'arm64'
+        run: |
+          set -euo pipefail
+          docker save "splitledger-studio:$GITHUB_SHA" | gzip > splitledger-studio.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: matrix.arch == 'arm64'
+        with:
+          name: studio-arm64
+          path: splitledger-studio.tar.gz
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    needs: validate
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        if: needs.validate.result == 'success'
+        with:
+          name: studio-arm64
+      - name: Publish the tested ARM64 image
+        if: needs.validate.result == 'success'
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-studio-web"
+          docker load -i splitledger-studio.tar.gz
+          docker tag "splitledger-studio:$GITHUB_SHA" "$image:$GITHUB_SHA"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$image:$GITHUB_SHA"
+          digest="$(docker image inspect "$image:$GITHUB_SHA" --format '{{range .RepoDigests}}{{println .}}{{end}}' | awk -v prefix="$image@" 'index($0, prefix) == 1 { print; exit }')"
+          [[ "$digest" =~ @sha256:[a-f0-9]{64}$ ]]
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=success -f context=lojasnova/studio-web -f target_url="https://$digest" -f description="Verified ARM64 OCI runtime"
+      - name: Report validation or publication failure
+        if: ${{ always() && (needs.validate.result != 'success' || failure()) }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=failure -f context=lojasnova/studio-web -f description="Studio OCI validation or publication failed"

@@ -62,7 +62,7 @@ async function sendJson(response, operation) {
   }
 }
 
-createServer(async (request, response) => {
+const server = createServer(async (request, response) => {
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Content-Security-Policy", "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
   const path = request.url.split("?")[0];
@@ -83,8 +83,19 @@ createServer(async (request, response) => {
     response.writeHead(405, { Allow: "GET" }).end();
     return;
   }
-  if (path === "/healthz") {
+  if (path === "/healthz" || path === "/health/live") {
     response.writeHead(200, { "Content-Type": "application/json" }).end('{"status":"ok"}');
+    return;
+  }
+  if (path === "/health/ready") {
+    response.setHeader("Content-Type", "application/json");
+    response.setHeader("Cache-Control", "no-store");
+    try {
+      await loadSettlementValidator();
+      response.writeHead(200).end('{"status":"ok"}');
+    } catch {
+      response.writeHead(503).end('{"status":"unavailable"}');
+    }
     return;
   }
   if (path === "/api/invoice" || path === "/api/receipt") {
@@ -110,3 +121,7 @@ createServer(async (request, response) => {
     response.writeHead(500).end();
   }
 }).listen(Number(process.env.PORT ?? 3000), "0.0.0.0");
+
+for (const signal of ["SIGTERM", "SIGINT"]) {
+  process.once(signal, () => server.close());
+}
