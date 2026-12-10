@@ -1,0 +1,41 @@
+name: Payment ledger validation
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ['v2/payment-ledger-foundation']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ledger:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-ci-only
+          POSTGRES_DB: splitledger_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d splitledger_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      SPLITLEDGER_TEST_DATABASE_URL: postgresql://postgres:disposable-ci-only@127.0.0.1:5432/splitledger_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Install temporary integration-test driver
+        run: npm install --no-save --package-lock=false --ignore-scripts pg@8.16.3
+      - run: npm run test:ledger-db
