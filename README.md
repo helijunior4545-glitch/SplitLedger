@@ -25,7 +25,7 @@ The initial business hypothesis is a monthly fee for agencies that currently rec
 
 The invoice draft calculates exact ADA splits in lovelace. A browser wallet can connect through CIP-30, and the interface reports whether it is on a Cardano test network. CIP-30 network ID alone does not distinguish Preview from Preprod.
 
-The settlement validator enforces the two ADA payouts and refunds the invoice deposit to the agency. It also supports agency-authorized cancellation. Wallet transaction construction and submission, Preprod deployment and confirmed receipts are pending.
+The settlement validator enforces the two ADA payouts and refunds the invoice deposit to the agency. It also supports agency-authorized cancellation. Wallet transaction construction and submission and Preprod deployment are pending. The workspace includes read-only receipt verification for existing settlements.
 
 ## Contract checks
 
@@ -42,3 +42,11 @@ npm start
 ```
 
 Open the landing page on port 3000. The invoice workspace is available at `/workspace`. Use the `PORT` environment variable to change the port.
+
+## Verify a settlement receipt
+
+Run `just build` to generate the CIP-57 blueprint and install the MeshJS dependencies. Copy `.env.example` to `.env.local`, set a Preprod Blockfrost project ID, then run `just frontend`.
+
+In the invoice workspace, enter the consumed invoice output reference and the payment transaction hash. The server checks the validator address, the settlement redeemer and the payouts recorded on Preprod. The receipt distinguishes the customer label and payment purpose you enter from chain evidence. The application keeps those business fields in the browser and includes them in the optional JSON download.
+
+The receipt view uses the provider-reported block time and confirmation count. Recheck a receipt after a rollback. A receipt records the settlement and cannot establish the customer's legal identity.

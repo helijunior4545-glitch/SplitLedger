@@ -35,6 +35,25 @@
       <p id="wallet-status" role="status"></p>
       <p>Invoice drafts calculate payouts. On-chain settlement is pending implementation.</p>
     </section>
+    <section class="wallet receipt" aria-labelledby="receipt-heading">
+      <h2 id="receipt-heading">Reconcile a Preprod payment</h2>
+      <p>Enter the invoice output and payment transaction to verify both payouts. The customer and payment purpose are your own invoice records.</p>
+      <form id="receipt-form">
+        <div class="receipt-fields">
+          <label>Customer<input name="customer" maxlength="100" required></label>
+          <label>Payment purpose<input name="purpose" maxlength="160" required></label>
+        </div>
+        <label>Invoice output reference<input name="invoiceOutput" placeholder="Transaction hash#index" maxlength="70" required spellcheck="false"></label>
+        <label>Payment transaction hash<input name="paymentHash" maxlength="64" required spellcheck="false"></label>
+        <button>Verify settlement</button>
+        <p id="receipt-status" role="status"></p>
+      </form>
+      <div id="receipt-result" hidden>
+        <h3>Settlement receipt</h3>
+        <dl id="receipt-details"></dl>
+        <button id="receipt-download" type="button">Download receipt</button>
+      </div>
+    </section>
   </main>
 </body>
 </html>

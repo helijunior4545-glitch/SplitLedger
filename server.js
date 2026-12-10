@@ -1,5 +1,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { createPreprodReader, loadSettlementValidator } from "./lib/preprod.js";
+import { parseReceiptRequest, ReceiptError, verifyReceipt } from "./lib/receipt.js";
 
 const assets = new Map([
   ["/", ["index.html", "text/html"]],
@@ -28,6 +30,24 @@ createServer(async (request, response) => {
   const path = request.url.split("?")[0];
   if (path === "/healthz") {
     response.writeHead(200, { "Content-Type": "application/json" }).end('{"status":"ok"}');
+    return;
+  }
+  if (path === "/api/receipt") {
+    response.setHeader("Content-Type", "application/json");
+    response.setHeader("Cache-Control", "no-store");
+    try {
+      const params = new URL(request.url, "http://localhost").searchParams;
+      const input = parseReceiptRequest(params);
+      const chain = createPreprodReader(process.env.BLOCKFROST_PROJECT_ID);
+      const validator = await loadSettlementValidator();
+      const receipt = await verifyReceipt(input, chain, validator);
+      response.writeHead(200).end(JSON.stringify(receipt));
+    } catch (error) {
+      const known = error instanceof ReceiptError;
+      response.writeHead(known ? error.status : 502).end(JSON.stringify({
+        error: known ? error.message : "Preprod returned unexpected verification data.",
+      }));
+    }
     return;
   }
   const asset = assets.get(path);

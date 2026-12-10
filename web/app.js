@@ -69,3 +69,83 @@ connect.addEventListener("click", async () => {
     select.disabled = false;
   }
 });
+
+const receiptForm = document.querySelector("#receipt-form");
+const receiptStatus = document.querySelector("#receipt-status");
+const receiptResult = document.querySelector("#receipt-result");
+const receiptDetails = document.querySelector("#receipt-details");
+const receiptButton = receiptForm.querySelector("button");
+let receiptRecord;
+let receiptRequest;
+
+receiptForm.addEventListener("input", () => {
+  receiptRequest?.abort();
+  receiptResult.hidden = true;
+  receiptStatus.textContent = "";
+});
+
+receiptForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const fields = new FormData(receiptForm);
+  const customer = fields.get("customer").trim();
+  const purpose = fields.get("purpose").trim();
+  receiptResult.hidden = true;
+  if (!customer || !purpose) {
+    receiptStatus.textContent = "Enter both the customer and payment purpose.";
+    return;
+  }
+  const params = new URLSearchParams({
+    invoiceOutput: fields.get("invoiceOutput").trim(),
+    paymentHash: fields.get("paymentHash").trim(),
+  });
+  receiptRequest = new AbortController();
+  const { signal } = receiptRequest;
+  receiptStatus.textContent = "Checking Cardano Preprod…";
+  receiptButton.disabled = true;
+  try {
+    const response = await fetch(`/api/receipt?${params}`, { signal });
+    const evidence = await response.json();
+    if (!response.ok) throw new Error(evidence.error);
+    if (signal.aborted) return;
+    receiptRecord = { customer, purpose, evidence };
+    const asAda = lovelace => `${formatAda(BigInt(lovelace))} ADA`;
+    const details = [
+      ["Recorded customer", customer],
+      ["Payment purpose", purpose],
+      ["Confirmed at", new Date(evidence.recordedAt).toLocaleString()],
+      ["Confirmations reported", evidence.confirmations],
+      ["Invoice output", evidence.invoiceOutput],
+      ["Payment transaction", evidence.paymentHash],
+      ["Agency invoice share", asAda(evidence.agency.invoicedLovelace)],
+      ["Agency amount observed (includes deposit)", asAda(evidence.agency.receivedLovelace)],
+      ["Collaborator invoice share", asAda(evidence.collaborator.invoicedLovelace)],
+      ["Collaborator amount observed", asAda(evidence.collaborator.receivedLovelace)],
+      ["Agency deposit returned", asAda(evidence.depositLovelace)],
+    ];
+    receiptDetails.replaceChildren(...details.map(([label, value]) => {
+      const row = document.createElement("div");
+      const term = document.createElement("dt");
+      const description = document.createElement("dd");
+      term.textContent = label;
+      description.textContent = value;
+      row.append(term, description);
+      return row;
+    }));
+    receiptStatus.textContent = "Settlement verified against Cardano Preprod.";
+    receiptResult.hidden = false;
+  } catch (error) {
+    if (!signal.aborted) receiptStatus.textContent = error.message || "Payment verification failed.";
+  } finally {
+    if (receiptRequest.signal === signal) receiptButton.disabled = false;
+  }
+});
+
+document.querySelector("#receipt-download").addEventListener("click", () => {
+  const file = new Blob([JSON.stringify(receiptRecord, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `splitledger-${receiptRecord.evidence.paymentHash}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});

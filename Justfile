@@ -49,3 +49,8 @@ clean:
     just -f devnet/Justfile clean
     rm -f blueprint/plutus.json
     @echo '{{BOLD + GREEN}}✓ Clean complete{{NORMAL}}'
+
+# Start the English-language frontend with optional Preprod receipt verification.
+frontend:
+    @npm ci --no-audit --no-fund
+    @node --env-file-if-exists=.env.local server.js
