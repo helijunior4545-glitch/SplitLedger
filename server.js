@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { startMonitorRuntime } from "./lib/monitor-runtime.js";
 import { createLedgerPool, checkLedgerRuntime } from "./lib/database-runtime.js";
 import { publicOrigin } from "./lib/enterprise-identity.js";
 import { createIdentityHandler } from "./lib/identity-http.js";
@@ -96,6 +97,7 @@ async function ledgerStatus() {
   return ledgerProbe;
 }
 
+const monitorRuntime = startMonitorRuntime(ledgerPool,{ledgerStatus,log:event=>console.log(JSON.stringify(event))});
 const accountOrigin = publicOrigin(process.env.SPLITLEDGER_PUBLIC_ORIGIN);
 const handleIdentity = createIdentityHandler({pool:ledgerPool,origin:accountOrigin,ledgerStatus,readJson});
 const server = createServer(async (request, response) => {
@@ -143,7 +145,7 @@ const server = createServer(async (request, response) => {
       try { await loadSettlementValidator(); validatorReady = true; } catch { /* explicit unavailable status */ }
       return { network: "preprod", validator: validatorReady ? "ready" : "unavailable",
         provider: projectId?.startsWith("preprod") ? "configured" : "not_configured",
-        ledgerDatabase: await ledgerStatus(), organizationAccess: accountOrigin && ledgerPool && await ledgerStatus() === "ready" ? "enabled" : "not_enabled", workspace: "browser_local", backgroundMonitoring: "not_enabled", evidenceSchema: "splitledger.settlement.v1" };
+        ledgerDatabase: await ledgerStatus(), organizationAccess: accountOrigin && ledgerPool && await ledgerStatus() === "ready" ? "enabled" : "not_enabled", workspace: "browser_local", backgroundMonitoring: monitorRuntime.status(), evidenceSchema: "splitledger.settlement.v1" };
     });
     return;
   }
@@ -182,5 +184,8 @@ const server = createServer(async (request, response) => {
 }).listen(Number(process.env.PORT ?? 3000), "0.0.0.0");
 
 for (const signal of ["SIGTERM", "SIGINT"]) {
-  process.once(signal, () => server.close(() => { if (ledgerPool) ledgerPool.end().catch(() => { process.exitCode = 1; }); }));
+  process.once(signal, () => {
+    const stopped=monitorRuntime.stop();
+    server.close(() => { stopped.then(()=>ledgerPool?.end()).catch(()=>{process.exitCode=1;}); });
+  });
 }

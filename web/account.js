@@ -15,6 +15,7 @@ function updateAgencyOptions(rows){
  if([...agencySelect.options].some(o=>o.value===previous))agencySelect.value=previous;
  orgSubmit.disabled=!canWrite()||!agencySelect.options.length;
 }
+document.querySelector("#refresh-payments").addEventListener("click",()=>void showPayments());
 async function showPayments(run=generation){
  try{
   const rows=await call("/api/organization/payments");
@@ -26,7 +27,8 @@ async function showPayments(run=generation){
    title.textContent=row.reference+" · "+row.state;
    details.textContent="Agency "+row.agency_lovelace+" / collaborator "+row.collaborator_lovelace+" lovelace";
    li.append(title,details);
-   for(const [label,value] of [["Agency",row.agency_address],["Collaborator",row.collaborator_address],["Output",row.invoice_output],["Payment",row.payment_hash],["Latest observation",row.observation],["Confirmations",row.confirmations],["Last checked",row.checked_at]]){
+   if(row.state==="verified"&&(row.observation!=="verified"||!row.checked_at||Date.now()-Date.parse(row.checked_at)>300000)){const note=document.createElement("p");note.textContent="Historical verification; current chain visibility is stale or uncertain.";li.append(note);}
+   for(const [label,value] of [["Agency",row.agency_address],["Collaborator",row.collaborator_address],["Output",row.invoice_output],["Payment",row.payment_hash],["Latest observation",row.observation],["Confirmations",row.confirmations],["Last checked",row.checked_at?new Date(row.checked_at).toLocaleString():null]]){
     if(value===null||value===undefined)continue;
     const detail=document.createElement("code");detail.textContent=label+": "+value;li.append(detail);
    }

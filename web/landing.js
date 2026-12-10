@@ -131,6 +131,7 @@ const platformValidator=document.querySelector("#platform-validator");
 const platformProvider=document.querySelector("#platform-provider");
 const platformStatus=document.querySelector("#platform-status");
 const platformLedger=document.querySelector("#platform-ledger");
+const monitorRuntime=document.querySelector("#monitor-runtime");
 async function readPlatform(){
   try{
     const response=await fetch("/api/platform",{cache:"no-store",signal:AbortSignal.timeout(6000)});
@@ -143,8 +144,11 @@ async function readPlatform(){
     const ledgerStates={ready:"Ready",not_configured:"Not enabled",migration_required:"Migration required",unsafe_role:"Role rejected",unsafe_schema:"Schema rejected",unavailable:"Unavailable"};
     platformLedger.textContent=ledgerStates[data.ledgerDatabase]||"Unknown";
     platformLedger.dataset.state=data.ledgerDatabase||"unknown";
+    const monitorStates={not_enabled:"Background monitoring is not enabled.",misconfigured:"Background monitor configuration is invalid.",starting:"Background monitor is starting.",waiting_database:"Background monitor is waiting for the ledger.",standby:"Background monitor is on standby; another worker holds the lease.",running:"Background monitor has completed a cycle for configured organizations.",degraded:"Background monitor reports an incomplete cycle.",stalled:"Background monitor has not reported a recent cycle.",failed:"Background monitor failed.",stopped:"Background monitor stopped."};
+    monitorRuntime.textContent=monitorStates[data.backgroundMonitoring]||"Background monitor status unknown.";
     platformStatus.textContent="Server-reported configuration. Provider connectivity and transaction confirmation are checked separately.";
   }catch{
+    monitorRuntime.textContent="Background monitor status unknown.";
     platformValidator.textContent="Unknown";platformProvider.textContent="Unknown";platformLedger.textContent="Unknown";
     platformStatus.textContent="Runtime status could not be retrieved. No live availability is inferred.";
   }

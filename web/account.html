@@ -14,7 +14,7 @@
 </section>
 <section id="organization-payments" class="verification-feature wallet-bindings" hidden aria-labelledby="org-payment-title">
  <div class="demo-heading"><span class="symbol symbol-receipt" aria-hidden="true"></span><h2 id="org-payment-title">Organization payments</h2><span class="demo-label">Preprod · Persistent ledger</span></div>
- <p>Register expected payouts, issue through the local wallet workspace, then attach the observed invoice output here. Reconcile against the chain whenever needed.</p>
+ <p>Register expected payouts, issue through the local wallet workspace, then attach the observed invoice output here. Reconcile against the chain whenever needed, or inspect the latest background observation.</p>
  <form id="org-draft" class="verifier-form" hidden>
   <label>Invoice reference<input name="reference" maxlength="80" required></label>
   <label>Verified agency address<select name="agencyAddress" required></select></label>
@@ -24,6 +24,6 @@
   <button type="submit" class="button button-primary" disabled>Create persistent draft →</button>
   <small>1 ADA = 1,000,000 lovelace. Minimum 1 ADA per payout.</small>
  </form>
- <p id="org-payment-status" role="status"></p>
+ <button id="refresh-payments" type="button" class="button button-outline">Refresh ledger</button><p id="org-payment-status" role="status"></p>
  <ul id="org-payment-list" class="bound-wallets"></ul>
 </section></main></body></html>

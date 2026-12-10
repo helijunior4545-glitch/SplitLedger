@@ -20,6 +20,7 @@ const platform = await (await request("/api/platform",200)).json();
 assert.equal(platform.ledgerDatabase,"not_configured");
 assert.equal(platform.workspace,"browser_local");
 assert.equal(platform.organizationAccess,"not_enabled");
+assert.equal(platform.backgroundMonitoring,"not_enabled");
 await request("/api/session",503);
 await request("/api/wallets",503);
 await request("/api/organization/payments",503);
