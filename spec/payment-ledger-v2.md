@@ -21,3 +21,6 @@ Use separate migration and runtime database roles. The runtime must be a non-own
 6. Only after these gates, change the landing status to advertise shared persistence or automatic monitoring.
 
 Run `node --test lib/payment-state.test.js` for pure domain tests. These are not database integration tests.
+
+## Verification experience
+The public `/verify` page reads `/api/receipt`, requires no wallet or customer metadata, and exposes provider-reported confirmations, validator identity, block hash and redeemer data hash. The versioned `splitledger.settlement.v1` digest is SHA-256 over the UTF-8 JSON array defined in `settlementDigest`. Confirmation counts are deliberately excluded so that confirmation growth does not change the fingerprint. This is not a signature, proof of canonicality, or a substitute for querying a trusted chain provider. The landing sequence explicitly simulates valid and short-payout scenarios. The public inspector is not yet connected to the persistent tenant ledger. Funded Preprod validation remains required.
