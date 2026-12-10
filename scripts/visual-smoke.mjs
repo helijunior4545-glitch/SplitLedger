@@ -238,7 +238,7 @@ try {
       if(!url.searchParams.has("id"))return r.fulfill({json:imported?[{id:batchId,label:"December close",invoice_count:1}]:[]});
       return r.fulfill({json:{id:batchId,label:"December close",asOf:"2026-12-10T15:00:00Z",rows:[{
         id:invoiceId,order_reference:"ORDER-001",reference:"Services, December",customer_reference:"CUSTOMER-42",
-        state:"verified",agency_lovelace:"3000000",collaborator_lovelace:"1500000",accounting_state:"awaiting_posting",webhook_state:"dead",
+        state:"verified",agency_lovelace:"3000000",collaborator_lovelace:"1500000",accounting_state:"awaiting_posting",webhook_state:"delivered",exception_reason:"stale_observation",
       }]}});
     });
     await page.goto(base+"/batches");
@@ -264,6 +264,7 @@ try {
     await link.waitFor();
     assert.match(await link.getAttribute("href"),new RegExp(invoiceId));
     assert.equal(await page.locator("#batch-invoices .batch-row-state").textContent(),"Needs attention");
+    assert.equal(await page.locator("#batch-invoices .batch-row-state").getAttribute("title"),"stale observation");
     await page.locator("#batch-filter").selectOption("posted");
     assert.equal(await page.locator("#batch-invoices").textContent(),"No invoices match this view.");
     await page.locator("#batch-filter").selectOption("attention");

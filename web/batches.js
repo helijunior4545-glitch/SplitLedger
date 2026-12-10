@@ -34,7 +34,7 @@ function ada(lovelace) {
 const total = row => BigInt(row.agency_lovelace)+BigInt(row.collaborator_lovelace);
 const openStates = ["draft","issuing","issued","confirming"];
 function needsAttention(row) {
-  return ["mismatch","rolled_back"].includes(row.state) || row.accounting_state === "review" ||
+  return Boolean(row.exception_reason) || ["mismatch","rolled_back"].includes(row.state) || row.accounting_state === "review" ||
     row.webhook_state === "dead" || ["review_required","provider_unavailable","not_found"].includes(row.observation);
 }
 
@@ -61,6 +61,7 @@ function renderRows() {
     amount.textContent = ada(total(row));
     state.className = "batch-row-state";
     state.dataset.attention = String(needsAttention(row));
+    if(row.exception_reason)state.title=row.exception_reason.replaceAll("_"," ");
     state.textContent = needsAttention(row) ? "Needs attention" : row.accounting_state === "posted" ? "Posted to accounting" : row.state.replaceAll("_"," ");
     heading.append(link,context);
     item.append(heading,amount,state);
@@ -126,8 +127,13 @@ async function loadBatch() {
 async function loadBatches(selected) {
   const batches = await request("");
   select.replaceChildren(...batches.map(batch=>new Option(batch.label+" · "+batch.invoice_count+" invoices",batch.id)));
-  if (batches.some(batch=>batch.id===selected)) select.value=selected;
-  select.disabled = refresh.disabled = !batches.length;
+  if(selected&&!batches.some(batch=>batch.id===selected)){
+    // An idempotent retry may return an older batch outside the latest 50.
+    const data=await request("?"+new URLSearchParams({id:selected}));
+    select.add(new Option(data.label+" · "+data.rows.length+" invoices",selected));
+  }
+  if(selected)select.value=selected;
+  select.disabled = refresh.disabled = !select.options.length;
   await loadBatch();
 }
 
@@ -184,7 +190,7 @@ byId("batch-select-form").addEventListener("submit",event=>{event.preventDefault
 exportButton.addEventListener("click",()=>{
   if (!snapshot) return;
   const columns = ["id","order_reference","customer_reference","reference","agency_lovelace","collaborator_lovelace",
-    "state","accounting_state","accounting_reference","posted_at","webhook_state","observation","checked_at","invoice_output","payment_hash"];
+    "state","accounting_state","accounting_reference","posted_at","webhook_state","observation","checked_at","exception_reason","invoice_output","payment_hash"];
   const csv=spreadsheetCsv([["batch_id","snapshot_at",...columns],
     ...snapshot.rows.map(row=>[snapshot.id,snapshot.asOf,...columns.map(column=>row[column])])]);
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
