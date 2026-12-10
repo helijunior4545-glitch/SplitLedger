@@ -53,7 +53,7 @@ In the invoice workspace, enter the consumed invoice output reference and the pa
 
 Save an invoice draft to record the customer, payment purpose and expected split. Choose **Reconcile draft** from Payment activity to link a Preprod transaction. A verified settlement with a different split cannot update that draft. The panel shows the block timestamp and transaction hash for verified receipts, and leaves the payment date pending until verification succeeds. You can recheck a receipt against Preprod from its saved record.
 
-Payment activity is stored in the current browser. It is intended for a single operator and has no account sync or shared company database.
+The local workspace remains browser-local. Provisioned organizations can use the PostgreSQL ledger, verified wallet bindings, operations dashboard, reconciliation and optional developer integrations at `/account`. See [runtime configuration](spec/postgres-runtime-v3.md).
 
 The receipt view uses the provider-reported block time and confirmation count. Recheck a receipt after a rollback. A receipt records the settlement and cannot establish the customer's legal identity.
 
@@ -69,11 +69,11 @@ After `just build`, run `just test-wallet-flow` for a local transaction construc
 
 ## LojasNova Studio
 
-Create a web application from the repository root on the `main` branch. Select the OCI runtime, use the image command, expose container port `8000`, and check `/health/ready`. Disable database provisioning and migrations for the current browser-local workspace.
+Create a web application from the repository root on the `main` branch. Select the OCI runtime, use the image command, expose container port `8000`, and check `/health/ready`. For browser-local demonstrations no database is required. For organization operations, provision a dedicated PostgreSQL database and run the six checksummed migrations with the separate migration role before enabling the restricted runtime credential. See [runtime configuration](spec/postgres-runtime-v3.md).
 
 The Studio OCI workflow tests AMD64 and ARM64 images with a read-only filesystem and a non-root user. After both gates pass on `main`, it publishes the tested ARM64 image to GHCR and records the immutable digest under the `lojasnova/studio-web` commit status. The Studio runtime needs registry read access to the package. The workflow publishes the image; deployment is done in Studio.
 
-For live checkout, set `BLOCKFROST_PROJECT_ID` as a runtime secret with a Cardano Preprod project key, enable outbound HTTPS to `cardano-preprod.blockfrost.io`, and serve the app over HTTPS for wallet clients. The landing and draft workspace can run without the provider key. The readiness probe verifies the local validator blueprint and dependencies.
+For live checkout, set `BLOCKFROST_PROJECT_ID` as a runtime secret with a Cardano Preprod project key, enable outbound HTTPS to `cardano-preprod.blockfrost.io`, and serve the app over HTTPS for wallet clients. The landing and draft workspace can run without the provider key. The readiness probe verifies the local validator blueprint and dependencies and, when explicitly configured, the restricted PostgreSQL role and migration manifest.
 
 To smoke-test an image locally without a key:
 
@@ -83,3 +83,7 @@ docker run --rm -p 127.0.0.1:3105:8000 --read-only --cap-drop ALL splitledger-st
 # In a second terminal, after the health check is ready:
 node scripts/studio-http-smoke.mjs
 ```
+
+## Release validation (V3.7)
+
+The publication gate includes real disposable PostgreSQL, authenticated HTTP contract tests, browser smoke and local wallet transaction construction using the compiled validator inside the tested OCI image. These are not live funded transactions. See [live release checklist](spec/live-release-validation.md) for a read-only verification command and the remaining deployment prerequisites. A live result is not claimed until a real Preprod settlement has been independently re-read and matched to the enterprise ledger.
