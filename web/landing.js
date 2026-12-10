@@ -62,3 +62,84 @@ for (const step of workflowSteps) {
   });
   stepObserver.observe(step);
 }
+
+// A replayable explanation, never presented as a live verification result.
+const demo=document.querySelector("#evidence-demo");
+const demoSteps=[...demo.querySelectorAll("[data-check]")];
+const demoStatus=document.querySelector("#evidence-status");
+const validButton=document.querySelector("#simulate-valid"),invalidButton=document.querySelector("#simulate-invalid");
+let generation=0;
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function runEvidenceDemo(valid){
+  const run=++generation;
+  const delay=matchMedia("(prefers-reduced-motion: reduce)").matches?0:720;
+  for(const step of demoSteps){delete step.dataset.state;step.querySelector("[data-result]").textContent="Ready";}
+  for(let index=0;index<demoSteps.length;index++){
+    if(run!==generation)return;
+    const step=demoSteps[index],result=step.querySelector("[data-result]");
+    step.dataset.state="checking";result.textContent="Checking";
+    demoStatus.textContent="Simulation: "+step.querySelector("strong").textContent;
+    await wait(delay);if(run!==generation)return;
+    if(!valid&&index===2){
+      step.dataset.state="failed";result.textContent="Rejected";
+      for(const next of demoSteps.slice(index+1)){next.dataset.state="skipped";next.querySelector("[data-result]").textContent="Skipped";}
+      demoStatus.textContent="Simulated rejection: collaborator payout below invoice requirement. No evidence generated.";return;
+    }
+    step.dataset.state="passed";result.textContent="Passed";
+  }
+  demoStatus.textContent="Simulated success: all checks passed. A real fingerprint is available through public verification.";
+}
+validButton.disabled=false;invalidButton.disabled=false;
+validButton.addEventListener("click",()=>runEvidenceDemo(true));
+invalidButton.addEventListener("click",()=>runEvidenceDemo(false));
+
+const monitorConsole=document.querySelector(".monitor-console");
+const monitorBlocks=[...monitorConsole.querySelectorAll(".monitor-track i")];
+const monitorDepth=document.querySelector("#monitor-depth"),monitorFinance=document.querySelector("#monitor-finance"),monitorObservation=document.querySelector("#monitor-observation"),monitorStatus=document.querySelector("#monitor-status");
+let monitorGeneration=0;
+function paintMonitor(depth,finance,observation,label){
+  monitorBlocks.forEach((block,index)=>block.classList.toggle("is-confirmed",index<depth));
+  monitorDepth.textContent=depth+" / 8";monitorFinance.textContent=finance;monitorObservation.textContent=label;
+  monitorConsole.dataset.observation=observation;
+}
+async function playMonitor(scenario){
+  const run=++monitorGeneration,delay=matchMedia("(prefers-reduced-motion: reduce)").matches?0:380;
+  paintMonitor(0,"Issued","waiting","Waiting");
+  monitorStatus.textContent="Simulation: invoice registered; waiting for a matching settlement.";
+  await wait(delay);if(run!==monitorGeneration)return;
+  for(let depth=1;depth<=8;depth++){
+    paintMonitor(depth,depth===8?"Verified":"Confirming",depth===8?"verified":"confirming",depth===8?"Verified":"Confirming");
+    monitorStatus.textContent=depth===8?"Simulation: confirmation policy reached.":"Simulation: matching settlement observed; confirmation depth is increasing.";
+    await wait(delay);if(run!==monitorGeneration)return;
+  }
+  if(scenario==="outage"){
+    paintMonitor(8,"Verified","outage","Unavailable");monitorDepth.textContent="8 / 8 · last seen";
+    monitorStatus.textContent="Simulation: provider unavailable. Last verified state is retained, but current chain visibility is unknown.";
+  }else if(scenario==="review"){
+    paintMonitor(8,"Verified","review","Review required");monitorDepth.textContent="8 / 8 · last seen";
+    monitorStatus.textContent="Simulation: changed chain evidence. Reconciliation required before the stored financial state can change.";
+  }
+}
+for(const button of monitorConsole.querySelectorAll("[data-monitor]")){
+  button.disabled=false;button.addEventListener("click",()=>playMonitor(button.dataset.monitor));
+}
+
+const platformValidator=document.querySelector("#platform-validator");
+const platformProvider=document.querySelector("#platform-provider");
+const platformStatus=document.querySelector("#platform-status");
+async function readPlatform(){
+  try{
+    const response=await fetch("/api/platform",{cache:"no-store",signal:AbortSignal.timeout(6000)});
+    if(!response.ok)throw Error("Status unavailable");
+    const data=await response.json();
+    platformValidator.textContent=data.validator==="ready"?"Ready":"Unavailable";
+    platformValidator.dataset.state=data.validator==="ready"?"ready":"unavailable";
+    platformProvider.textContent=data.provider==="configured"?"Configured":"Not configured";
+    platformProvider.dataset.state=data.provider==="configured"?"configured":"not_configured";
+    platformStatus.textContent="Server-reported configuration. Provider connectivity and transaction confirmation are checked separately.";
+  }catch{
+    platformValidator.textContent="Unknown";platformProvider.textContent="Unknown";
+    platformStatus.textContent="Runtime status could not be retrieved. No live availability is inferred.";
+  }
+}
+readPlatform();

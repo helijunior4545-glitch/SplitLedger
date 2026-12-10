@@ -1,0 +1,74 @@
+name: Payment ledger validation
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ['v2/payment-ledger-foundation']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ledger:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-ci-only
+          POSTGRES_DB: splitledger_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d splitledger_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      SPLITLEDGER_TEST_DATABASE_URL: postgresql://postgres:disposable-ci-only@127.0.0.1:5432/splitledger_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Install temporary integration-test driver
+        run: npm install --no-save --package-lock=false --ignore-scripts pg@8.16.3
+      - run: npm run test:ledger-db
+      - name: Verification interface smoke test
+        run: |
+          set -euo pipefail
+          PORT=3105 node server.js > /tmp/splitledger-smoke.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat /tmp/splitledger-smoke.log' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3105/health/live
+          curl -fsS http://127.0.0.1:3105/verify | grep -q 'Settlement lookup'
+          curl -fsS http://127.0.0.1:3105/ > /tmp/splitledger-landing.html
+          grep -q 'Follow the proof' /tmp/splitledger-landing.html
+          grep -q 'Settlement lifecycle' /tmp/splitledger-landing.html
+          curl -fsS http://127.0.0.1:3105/art/settlement-network.svg | grep -q '<svg'
+          node --check web/landing.js
+          node --check web/verify.js
+          test "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:3105/api/receipt?invoiceOutput=bad&paymentHash=bad')" = 400
+      - name: Install browser for visual validation
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Browser interaction and responsive smoke test
+        run: |
+          set -euo pipefail
+          PORT=3105 node server.js > /tmp/splitledger-visual.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat /tmp/splitledger-visual.log' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3105/health/live
+          node scripts/visual-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: splitledger-visual-qa
+          path: artifacts/visual/
+          if-no-files-found: ignore

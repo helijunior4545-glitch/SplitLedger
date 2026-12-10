@@ -24,7 +24,7 @@ async function loadInvoice() {
       ["Collaborator", `${formatAda(BigInt(invoice.collaboratorAmount))} ADA`],
       ["Collaborator address", invoice.collaboratorAddress],
     ];
-    if (invoice.evidence) values.push(["Payment transaction", invoice.evidence.paymentHash]);
+    if (invoice.evidence) values.push(["Payment transaction", invoice.evidence.paymentHash], ["Evidence fingerprint (SHA-256)", invoice.evidence.evidenceDigest]);
     terms.replaceChildren(...values.map(([label, value]) => {
       const row = document.createElement("div");
       const name = document.createElement("dt");
