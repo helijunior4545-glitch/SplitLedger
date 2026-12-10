@@ -77,10 +77,10 @@ export function mountWallet() {
   });
 
   return {
-    async transact(action, data, beforeSubmit) {
+    async transact(action, data, beforeSubmit, onStage) {
       const wallet = active;
       if (!wallet) throw new Error("Connect a Cardano Preprod wallet first.");
-      return transactWallet(wallet,`/api/${action}`,data,{beforeSubmit,stillActive:()=>active===wallet});
+      return transactWallet(wallet,`/api/${action}`,data,{beforeSubmit,onStage,stillActive:()=>active===wallet});
     },
   };
 }

@@ -9,9 +9,21 @@ const invoiceStatus = document.querySelector("#checkout-status");
 const paymentStatus = document.querySelector("#payment-status");
 const query = new URLSearchParams({ invoiceOutput: new URLSearchParams(location.search).get("invoiceOutput") ?? "" });
 let invoice;
-let locked = false;
+let locked = false, busy = false;
+const progress=document.querySelector('#checkout-progress'),progressMessage=document.querySelector('#checkout-progress-message');
+const phaseNames=['prepare','authorize','submit','submitted'];
+function paintPayment(stage,message){
+ const index=phaseNames.indexOf(stage);
+ progress.hidden=false;
+ progress.querySelectorAll('li').forEach((li,i)=>li.dataset.progress=stage==='verified'||i<index?'done':i===index?'active':'waiting');
+ progressMessage.textContent=message;
+}
+function paintState(state){terms.parentElement.dataset.checkoutState=state;}
 
 async function loadInvoice() {
+  if(busy)return;
+  busy=true;
+  paintState('checking');
   refresh.disabled = true;
   pay.disabled = true;
   invoiceStatus.textContent = "Checking Cardano Preprod…";
@@ -31,10 +43,13 @@ async function loadInvoice() {
       const text = document.createElement("dd");
       name.textContent = label;
       text.textContent = value;
+      if(label==='Agency'||label==='Collaborator')row.dataset.recipient=label.toLowerCase();
       row.append(name, text);
       return row;
     }));
     terms.hidden = false;
+    paintState(invoice.state);
+    if(invoice.state==='verified')paintPayment('verified','Settlement verified against the current Preprod provider response. Recheck after a chain change.');
     invoiceStatus.textContent = {
       issued: "Issued on Preprod. Awaiting payment.",
       verified: "Settlement verified on Preprod.",
@@ -42,28 +57,31 @@ async function loadInvoice() {
     }[invoice.state];
     pay.disabled = locked || invoice.state !== "issued";
   } catch (error) {
-    terms.hidden = true;
+    invoice=undefined;terms.hidden = true;paintState('unavailable');
     invoiceStatus.textContent = error.message;
   } finally {
-    refresh.disabled = false;
+    busy=false;refresh.disabled = false;
   }
 }
 
 refresh.addEventListener("click", loadInvoice);
 pay.addEventListener("click", async () => {
+  if(busy||locked||invoice?.state!=="issued")return;
+  busy=true;
   pay.disabled = true;
   refresh.disabled = true;
   paymentStatus.textContent = "Preparing the transaction for wallet review…";
   try {
     const result = await wallet.transact("pay", { invoiceOutput: invoice.reference }, () => {
       locked = true;
-    });
+    }, stage=>paintPayment(stage,{prepare:'Building from the observed invoice output.',authorize:'Review both payouts and fees in your wallet.',submit:'Submitting the signed transaction.',submitted:'Wallet reported submission. Chain verification is still pending.'}[stage]));
     paymentStatus.textContent = `Submitted on Preprod: ${result.txHash}. Refresh after confirmation.`;
   } catch (error) {
     paymentStatus.textContent = error.message;
+    if(!progress.hidden)progressMessage.textContent=locked?'Submission uncertain. Refresh the invoice; do not create another payment.':'Authorization or preparation interrupted. Review the status before trying again.';
     pay.disabled = locked;
   } finally {
-    refresh.disabled = false;
+    busy=false;refresh.disabled = false;
   }
 });
 loadInvoice();

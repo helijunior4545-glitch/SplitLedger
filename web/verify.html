@@ -11,6 +11,6 @@
 <label>Payment transaction hash<input name="paymentHash" maxlength="64" required spellcheck="false"></label>
 <button class="button button-primary" type="submit">Verify on Preprod →</button><p id="verify-status" role="status" aria-live="polite">Enter both identifiers to begin.</p></form>
 <section class="verification-feature verifier-result" aria-labelledby="evidence-title"><span class="symbol symbol-approve" aria-hidden="true"></span><h2 id="evidence-title">Settlement evidence</h2>
-<p id="empty-evidence">Results will appear after the server checks the transaction, validator, payouts and block.</p><dl id="evidence-fields" hidden></dl>
+<p id="empty-evidence">Results will appear after the server checks the transaction, validator, payouts and block.</p><div id="verification-signal" class="verification-signal" data-verification="idle"><span class="signal-dot" aria-hidden="true"></span><strong id="verification-signal-label">Awaiting identifiers</strong><small id="verification-signal-detail">No evidence retrieved.</small></div><dl id="evidence-fields" hidden></dl>
 <button id="download-evidence" class="button button-outline" type="button" hidden>Download evidence JSON</button>
 <p class="verifier-disclaimer">The SHA-256 fingerprint identifies the versioned settlement facts, not the changing confirmation count. It is not a digital signature or a substitute for rechecking the chain.</p></section></div></main></body></html>

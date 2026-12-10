@@ -7,24 +7,24 @@
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/checkout.js"></script>
 </head>
-<body>
-  <header><a href="/">SplitLedger</a><span>Cardano Preprod checkout</span></header>
+<body class="checkout-page">
+  <header><a class="brand" href="/"><span class="symbol symbol-split" aria-hidden="true"></span>SplitLedger</a><span>Cardano Preprod · Non-custodial checkout</span></header>
   <main>
-    <h1>Pay an invoice</h1>
+    <p class="context">SETTLEMENT / CHECKOUT</p><h1>Pay an <em>invoice.</em></h1><div class="checkout-grid">
     <section aria-labelledby="terms-heading">
-      <h2 id="terms-heading">Invoice terms</h2>
+      <span class="symbol symbol-receipt" aria-hidden="true"></span><h2 id="terms-heading">Invoice terms</h2>
       <dl id="checkout-terms" hidden></dl>
       <button id="refresh-invoice" class="secondary-button">Refresh invoice status</button>
       <p id="checkout-status" role="status"></p>
     </section>
     <section class="wallet" aria-labelledby="wallet-heading">
-      <h2 id="wallet-heading">Pay with a Cardano wallet</h2>
+      <span class="symbol symbol-payment" aria-hidden="true"></span><h2 id="wallet-heading">Pay with a Cardano wallet</h2><p>Review the transaction and network fee in your own wallet. SplitLedger does not custody your assets.</p>
       <label>Wallet<select id="wallet"></select></label>
       <button id="connect" type="button" disabled>Connect wallet</button>
       <p id="wallet-status" role="status"></p>
       <button id="pay-invoice" type="button" disabled>Review and sign payment</button>
-      <p id="payment-status" role="status"></p>
-    </section>
+      <div id="checkout-progress" class="settlement-stages" hidden aria-label="Payment progress"><ol><li><span>01</span>Prepare</li><li><span>02</span>Authorize</li><li><span>03</span>Submit</li><li><span>04</span>Observe</li></ol><div id="checkout-progress-message" role="status"></div></div><p id="payment-status" role="status"></p>
+    </section></div>
   </main>
 </body>
 </html>
