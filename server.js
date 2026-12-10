@@ -11,7 +11,7 @@ const assets = new Map([
   ["/invoice.js", ["invoice.js", "text/javascript"]],
 ]);
 
-for (const name of ["git-fork", "wallet", "building-bank", "sparkles", "receipt"]) {
+for (const name of ["git-fork", "wallet", "building-bank", "sparkles", "receipt", "circle-check"]) {
   assets.set(`/icons/${name}.svg`, [
     `../node_modules/@tabler/icons/icons/outline/${name}.svg`,
     "image/svg+xml",

@@ -56,9 +56,51 @@
       <div class="shell">
         <h2 id="workflow-title">From invoice to settlement</h2>
         <ol class="steps">
-          <li><span class="symbol symbol-split" aria-hidden="true"></span><h3>Set the split</h3><p>Choose the agency and collaborator amounts and review the total in ADA.</p></li>
-          <li><span class="symbol symbol-payment" aria-hidden="true"></span><h3>Pay from a wallet</h3><p>The intended payment flow lets the client review and sign from a Cardano wallet.</p></li>
-          <li><span class="symbol symbol-receipt" aria-hidden="true"></span><h3>Verify the payouts</h3><p>The settlement design checks both recipients and records the confirmed transaction for reconciliation.</p></li>
+          <li class="workflow-step">
+            <div class="step-copy">
+              <span class="symbol symbol-split" aria-hidden="true"></span>
+              <h3>Set the split</h3>
+              <p>Set the agency and collaborator shares before the client pays.</p>
+              <button class="replay" type="button" disabled>Replay split <span aria-hidden="true">→</span></button>
+            </div>
+            <div class="step-diagram split-diagram">
+              <div class="diagram-label"><span>Example invoice</span><strong>100 ADA</strong></div>
+              <div class="allocation" aria-hidden="true"><span></span><span></span></div>
+              <div class="allocation-labels">
+                <div><span class="symbol symbol-agency" aria-hidden="true"></span><span>Agency <strong data-agency-amount>75 ADA</strong></span></div>
+                <div><span class="symbol symbol-collaborator" aria-hidden="true"></span><span>Collaborator <strong data-collaborator-amount>25 ADA</strong></span></div>
+              </div>
+            </div>
+          </li>
+          <li class="workflow-step">
+            <div class="step-copy">
+              <span class="symbol symbol-payment" aria-hidden="true"></span>
+              <h3>Pay from a wallet</h3>
+              <p>The client reviews the invoice total and authorizes the payment in their Cardano wallet.</p>
+              <button class="replay" type="button" disabled>Replay approval <span aria-hidden="true">→</span></button>
+            </div>
+            <div class="step-diagram wallet-diagram">
+              <div class="diagram-label"><span>Simulated wallet request</span><strong>100 ADA</strong></div>
+              <div class="wallet-flow">
+                <span class="flow-node"><span class="symbol symbol-payment" aria-hidden="true"></span>Review</span>
+                <span class="flow-track" aria-hidden="true"><i></i></span>
+                <span class="flow-node signed"><span class="symbol symbol-approve" aria-hidden="true"></span>Approved</span>
+              </div>
+            </div>
+          </li>
+          <li class="workflow-step">
+            <div class="step-copy">
+              <span class="symbol symbol-receipt" aria-hidden="true"></span>
+              <h3>Verify the payouts</h3>
+              <p>The settlement design checks the recipients and amounts. A confirmed transaction can serve as the receipt.</p>
+              <button class="replay" type="button" disabled>Replay verification <span aria-hidden="true">→</span></button>
+            </div>
+            <div class="step-diagram receipt-diagram">
+              <div class="diagram-label"><span class="symbol symbol-receipt" aria-hidden="true"></span><strong>Example receipt</strong></div>
+              <div class="receipt-row"><span>Agency payout</span><strong data-agency-amount>75 ADA</strong><span class="symbol symbol-approve" aria-hidden="true"></span></div>
+              <div class="receipt-row"><span>Collaborator payout</span><strong data-collaborator-amount>25 ADA</strong><span class="symbol symbol-approve" aria-hidden="true"></span></div>
+            </div>
+          </li>
         </ol>
       </div>
     </section>

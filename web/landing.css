@@ -75,13 +75,50 @@ h1 em { color: var(--ink); font-style: italic; }
 .demo-controls p { margin-top: .5rem; min-height: 1.4rem; font-size: .78rem; }
 .workflow { background: #191c19; padding-block: clamp(2rem, 4vw, 3.5rem); border-block: 1px solid var(--line); }
 .workflow h2 { font-size: clamp(1.9rem, 4vw, 3rem); line-height: 1.1; letter-spacing: -.055em; }
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; padding: 0; margin: 1.4rem 0 0; list-style: none; }
-.steps li { padding: .95rem 0; border-top: 1px solid var(--line); }
-.steps h3 { font-size: 1rem; margin-block: .55rem .25rem; }
-.steps p { color: var(--muted); font-size: .89rem; }
+.steps { list-style: none; padding: 0; margin: 2rem 0 0; }
+.workflow-step { display: grid; grid-template-columns: .8fr 1.2fr; align-items: center; gap: clamp(1.25rem, 5vw, 5rem); padding: clamp(1.5rem, 4vw, 3rem) 0; border-top: 1px solid var(--line); }
+.workflow-step:nth-child(2) .step-diagram { grid-column: 1; grid-row: 1; }
+.workflow-step:nth-child(2) { grid-template-columns: 1.2fr .8fr; }
+.steps h3 { font-size: clamp(1.35rem, 2.5vw, 2rem); margin-block: .6rem .25rem; }
+.steps p { color: var(--muted); max-width: 40ch; }
+.replay { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: .85rem; padding: .55rem 0; margin-top: .4rem; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
+.replay span { display: inline-block; margin-left: .35rem; }
+.replay:hover span { transform: translateX(.2rem); }
+.step-diagram { min-width: 0; padding: clamp(.9rem, 3vw, 1.6rem); background: #1e221e; border: 1px solid var(--line); border-radius: .55rem; }
+.diagram-label { display: flex; justify-content: space-between; align-items: center; gap: .65rem; padding-bottom: .9rem; font-size: .9rem; }
+.diagram-label > span:not(.symbol) { color: var(--muted); }
+.allocation { display: flex; gap: .3rem; height: .85rem; margin: .2rem 0 1rem; border-radius: .3rem; overflow: hidden; background: #363e37; }
+.allocation span { transform-origin: left; }
+.allocation span:first-child { flex: var(--agency, 75); background: #78aaff; }
+.allocation span:last-child { flex: var(--collaborator, 25); background: #f68add; }
+.allocation-labels { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.allocation-labels div { display: flex; align-items: center; gap: .5rem; font-size: .8rem; }
+.allocation-labels strong { display: block; font-size: .95rem; }
+.step-diagram .symbol { width: 1.75rem; }
+.symbol-approve { --symbol-image: url("/icons/circle-check.svg"); --symbol-color: #bbe575; }
+.wallet-flow { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .7rem; }
+.flow-node { display: grid; justify-items: center; gap: .25rem; border: 1px solid var(--line); border-radius: .4rem; padding: .55rem .7rem; font-size: .8rem; }
+.flow-track { position: relative; border-bottom: 2px solid #667168; }
+.flow-track i { position: absolute; top: -3px; left: 0; width: .5rem; aspect-ratio: 1; border-radius: 50%; background: #ffb655; opacity: 0; }
+.receipt-diagram { position: relative; overflow: hidden; }
+.receipt-diagram .diagram-label { justify-content: flex-start; }
+.receipt-row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .55rem; padding: .4rem 0; border-top: 1px solid var(--line); font-size: .83rem; }
+.receipt-row .symbol { width: 1.15rem; }
+.is-playing .allocation span { animation: allocate .8s ease-out both; }
+.is-playing .allocation span:last-child { animation-delay: .3s; }
+.is-playing .allocation-labels div { animation: annotate .35s .8s both; }
+.is-playing .allocation-labels div:last-child { animation-delay: 1.1s; }
+.is-playing .flow-track i { animation: authorize .85s .25s ease-in-out both; }
+.is-playing .signed { animation: annotate .4s 1s both; }
+.is-playing .receipt-row { animation: annotate .45s .3s both; }
+.is-playing .receipt-row:last-child { animation-delay: .75s; }
+@keyframes allocate { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes annotate { from { opacity: .2; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes authorize { 0% { opacity: 0; left: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; left: calc(100% - .5rem); } }
 .footer { padding-block: 1rem; font-size: .86rem; }
 @media (max-width: 48rem) {
-  .hero, .steps { grid-template-columns: 1fr; }
+  .hero, .workflow-step, .workflow-step:nth-child(2) { grid-template-columns: 1fr; }
+  .workflow-step:nth-child(2) .step-diagram { grid-column: auto; grid-row: auto; }
 }
 @media (max-width: 32rem) {
   .navigation { min-height: 4rem; gap: .5rem; }
