@@ -1,0 +1,23 @@
+# V2 payment ledger foundation
+
+Status: staged, not enabled in the HTTP runtime. The published browser-local workflow remains unchanged.
+
+## Components
+- `db/migrations/001_payment_ledger.sql`: PostgreSQL tenants, memberships, invoice projections, append-only payment events, RLS policies.
+- `lib/payment-state.js`: explicit Preprod transitions, configurable confirmation threshold, rollback invalidation.
+- `lib/payment-repository.js`: tenant-scoped transactional event recording with membership check, row lock, version increment, event idempotency and matching settlement evidence.
+
+## Security boundaries
+The runtime must derive actor identity from authenticated sessions or a verified service credential. Never trust a tenant, actor, payment state, confirmation count or evidence object supplied by a client. Only independently checked chain observations may enter the repository. An invoice must be bound to a verified agency identity and canonical output reference before it can be monitored. The schema and state machine are not a replacement for the Aiken validator or existing receipt verifier.
+
+Use separate migration and runtime database roles. The runtime must be a non-owner, non-superuser, NOBYPASSRLS role with SELECT on memberships and only necessary privileges on invoices and events. Do not grant UPDATE, DELETE, TRUNCATE or schema ownership on payment events. Use TLS and the Studio-managed database connection; tenant context must be transaction-local. Never run migrations concurrently from every web replica.
+
+## Gates before production activation
+1. Add a pinned PostgreSQL client and lockfile; wire Studio database configuration and explicit migration command.
+2. Implement authentication, tenant provisioning and membership management; enforce wallet ownership before attaching invoice outputs; canonicalize output references.
+3. Exercise real PostgreSQL integration tests for RLS, transaction rollback, concurrent event delivery, idempotency conflicts and privilege boundaries.
+4. Connect trusted chain observations to the repository; cover issuance rollback, cancellation rollback, canonical chain re-observation and provider outage/recovery.
+5. Integrate workspace and API without losing existing checkout behavior; verify the OCI pipeline and run a funded Preprod settlement.
+6. Only after these gates, change the landing status to advertise shared persistence or automatic monitoring.
+
+Run `node --test lib/payment-state.test.js` for pure domain tests. These are not database integration tests.
