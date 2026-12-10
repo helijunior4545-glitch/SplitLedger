@@ -62,3 +62,33 @@ for (const step of workflowSteps) {
   });
   stepObserver.observe(step);
 }
+
+// A replayable explanation, never presented as a live verification result.
+const demo=document.querySelector("#evidence-demo");
+const demoSteps=[...demo.querySelectorAll("[data-check]")];
+const demoStatus=document.querySelector("#evidence-status");
+const validButton=document.querySelector("#simulate-valid"),invalidButton=document.querySelector("#simulate-invalid");
+let generation=0;
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function runEvidenceDemo(valid){
+  const run=++generation;
+  const delay=matchMedia("(prefers-reduced-motion: reduce)").matches?0:720;
+  for(const step of demoSteps){delete step.dataset.state;step.querySelector("[data-result]").textContent="Ready";}
+  for(let index=0;index<demoSteps.length;index++){
+    if(run!==generation)return;
+    const step=demoSteps[index],result=step.querySelector("[data-result]");
+    step.dataset.state="checking";result.textContent="Checking";
+    demoStatus.textContent="Simulation: "+step.querySelector("strong").textContent;
+    await wait(delay);if(run!==generation)return;
+    if(!valid&&index===2){
+      step.dataset.state="failed";result.textContent="Rejected";
+      for(const next of demoSteps.slice(index+1)){next.dataset.state="skipped";next.querySelector("[data-result]").textContent="Skipped";}
+      demoStatus.textContent="Simulated rejection: collaborator payout below invoice requirement. No evidence generated.";return;
+    }
+    step.dataset.state="passed";result.textContent="Passed";
+  }
+  demoStatus.textContent="Simulated success: all checks passed. A real fingerprint is available through public verification.";
+}
+validButton.disabled=false;invalidButton.disabled=false;
+validButton.addEventListener("click",()=>runEvidenceDemo(true));
+invalidButton.addEventListener("click",()=>runEvidenceDemo(false));
