@@ -69,7 +69,7 @@ After `just build`, run `just test-wallet-flow` for a local transaction construc
 
 ## LojasNova Studio
 
-Create a web application from the repository root on the `main` branch. Select the OCI runtime, use the image command, expose container port `8000`, and check `/health/ready`. For browser-local demonstrations no database is required. For organization operations, provision a dedicated PostgreSQL database and run the six checksummed migrations with the separate migration role before enabling the restricted runtime credential. See [runtime configuration](spec/postgres-runtime-v3.md).
+Create a web application from the repository root on the `main` branch. Select the OCI runtime, use the image command, expose container port `8000`, and check `/health/ready`. For browser-local demonstrations no database is required. For organization operations, provision a dedicated PostgreSQL database and run the seven checksummed migrations with the separate migration role before enabling the restricted runtime credential. See [runtime configuration](spec/postgres-runtime-v3.md).
 
 The Studio OCI workflow tests AMD64 and ARM64 images with a read-only filesystem and a non-root user. After both gates pass on `main`, it publishes the tested ARM64 image to GHCR and records the immutable digest under the `lojasnova/studio-web` commit status. The Studio runtime needs registry read access to the package. The workflow publishes the image; deployment is done in Studio.
 

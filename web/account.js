@@ -1,3 +1,4 @@
+import { transactWallet } from "./wallet.js";
 const form=document.querySelector("#account-form");
 const submit=form.querySelector("button");
 const status=document.querySelector("#account-status");
@@ -7,7 +8,33 @@ const logout=document.querySelector("#sign-out");
 let available=false;
 const orgPanel=document.querySelector("#organization-payments"),orgForm=document.querySelector("#org-draft"),orgStatus=document.querySelector("#org-payment-status"),orgList=document.querySelector("#org-payment-list");
 const agencySelect=orgForm.elements.agencyAddress,orgSubmit=orgForm.querySelector("button");
-let draftRequestId=null;
+let draftRequestId=null,issuing=false;
+const issueProgress=document.querySelector("#issue-progress"),issueMessage=document.querySelector("#issue-progress-message");
+function issueStage(stage,message){
+ const phases=["prepare","authorize","submit","submitted"],index=phases.indexOf(stage);
+ issueProgress.hidden=false;issueProgress.querySelectorAll("li").forEach((li,i)=>li.dataset.progress=i<index?"done":i===index?"active":"waiting");issueMessage.textContent=message;
+}
+function issueControl(row,run){
+ const wrapper=document.createElement("div"),label=document.createElement("label"),select=document.createElement("select");wrapper.className="verifier-form";label.textContent="Funding wallet";label.append(select);wrapper.append(label);
+ for(const [key,provider] of wallets)select.add(new Option(provider.name||key,key));
+ const button=actionButton(row.state==="draft"?"Prepare & authorize issuance":"Resume same prepared transaction",async()=>{
+  if(issuing||run!==generation||!canWrite())return;
+  issuing=true;button.disabled=true;select.disabled=true;
+  try{
+   const wallet=await wallets.get(select.value).enable();
+   if(run!==generation)return;
+   await transactWallet(wallet,"/api/organization/prepare-issue",{id:row.id},{stillActive:()=>run===generation&&canWrite(),onStage(stage){
+    if(run!==generation)return;
+    const messages={prepare:"Building from registered invoice terms.",authorize:"Review the exact transaction in your wallet. Output reserved, not yet submitted.",submit:"Submitting the authorized transaction.",submitted:"Wallet reported submission. Waiting for independent Preprod observation."};
+    issueStage(stage,messages[stage]);
+   }});
+  }catch(error){if(run===generation){issueProgress.hidden=false;issueMessage.textContent=(error.message||"Issuance interrupted.")+" Check the ledger before retrying; any prepared output is retained.";}}
+  finally{issuing=false;button.disabled=!select.options.length;select.disabled=false;if(run===generation)await showPayments(run);}
+ });
+ button.disabled=!select.options.length;wrapper.append(button);
+ if(!select.options.length){const note=document.createElement("small");note.textContent="No CIP-30 browser wallet detected. Refresh after connecting a wallet.";wrapper.append(note);}
+ return wrapper;
+}
 function canWrite(){return ["owner","operator"].includes(identityState?.role);}
 function updateAgencyOptions(rows){
  const previous=agencySelect.value;agencySelect.replaceChildren();
@@ -91,7 +118,9 @@ async function showPayments(run=generation){
     if(value===null||value===undefined)continue;
     const detail=document.createElement("code");detail.textContent=label+": "+value;body.append(detail);
    }
+   if(row.invoice_output&&row.state==="issued"&&row.observation!=="review_required"&&row.observation!=="not_found"){const link=document.createElement("a");link.className="button button-outline";link.href="/pay?"+new URLSearchParams({invoiceOutput:row.invoice_output});link.textContent="Open payment link →";body.append(link);}
    if(canWrite()&&row.state==="draft"){
+    body.append(issueControl(row,run));
     const form=document.createElement("form");form.className="verifier-form";
     const label=document.createElement("label");label.textContent="Observed invoice output";
     const field=document.createElement("input");field.required=true;field.maxLength=70;field.placeholder="transaction hash#index";label.append(field);
@@ -99,6 +128,7 @@ async function showPayments(run=generation){
     form.append(label,button);body.append(form);
     form.addEventListener("submit",async event=>{event.preventDefault();button.disabled=true;try{await post("/api/organization/attach",{id:row.id,invoiceOutput:field.value.trim()});await showPayments(run);}catch(error){if(run===generation)orgStatus.textContent=error.message;}finally{button.disabled=false;}});
    }else if(canWrite()&&["issuing","issued","confirming","verified","rolled_back"].includes(row.state)){
+    if(row.state==="issuing"&&row.prepared_issuance)body.append(issueControl(row,run));
     const button=actionButton("Reconcile on Preprod",async()=>{button.disabled=true;try{await post("/api/organization/reconcile",{id:row.id});await showPayments(run);}catch(error){if(run===generation)orgStatus.textContent=error.message;}finally{button.disabled=false;}});
     body.append(button);
    }
@@ -176,7 +206,7 @@ async function call(path,options={}){
   return body;
 }
 function render(identity){
-  const run=++generation;identityState=identity;orgPanel.hidden=!identity;orgForm.hidden=!canWrite();draftDetails.hidden=!canWrite();draftDetails.open=false;metrics.replaceChildren();asOf.textContent="";filter.value="all";resetPage();orgList.replaceChildren();orgStatus.textContent="";draftRequestId=null;updateAgencyOptions([]);if(identity)void showPayments(run);bindings.hidden=!identity;bindingForm.hidden=identity?.role!=="owner";walletList.replaceChildren();bindingStatus.textContent="";detectProviders();if(identity)void showWallets(run);
+  const run=++generation;identityState=identity;issueProgress.hidden=true;issueMessage.textContent="";orgPanel.hidden=!identity;orgForm.hidden=!canWrite();draftDetails.hidden=!canWrite();draftDetails.open=false;metrics.replaceChildren();asOf.textContent="";filter.value="all";resetPage();orgList.replaceChildren();orgStatus.textContent="";draftRequestId=null;updateAgencyOptions([]);if(identity)void showPayments(run);bindings.hidden=!identity;bindingForm.hidden=identity?.role!=="owner";walletList.replaceChildren();bindingStatus.textContent="";detectProviders();if(identity)void showWallets(run);
   document.querySelector("#account-intro").textContent=identity?"Monitor the financial ledger for "+identity.organization+".":"Sign in with an individually provisioned organization access key. No wallet recovery phrase or private key is required.";fields.hidden=!identity;empty.hidden=Boolean(identity);logout.hidden=!identity;form.hidden=Boolean(identity);
   fields.replaceChildren();
   if(identity)for(const [name,value] of [["Organization",identity.organization],["Tenant ID",identity.tenantId],["Member",identity.subject],["Role",identity.role]]){

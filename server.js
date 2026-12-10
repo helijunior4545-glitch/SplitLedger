@@ -43,7 +43,7 @@ for (const name of ["git-fork", "wallet", "building-bank", "sparkles", "receipt"
 const landingAssets = new Map();
 const releaseHash = createHash("sha256");
 for (const [path, [file, type]] of assets) {
-  if (["/landing.css", "/landing.js", "/verify.js", "/account.js"].includes(path) || path.startsWith("/art/") || path.startsWith("/icons/")) {
+  if (["/landing.css", "/landing.js", "/verify.js", "/account.js", "/wallet.js"].includes(path) || path.startsWith("/art/") || path.startsWith("/icons/")) {
     const bytes = await readFile(new URL("./web/" + file, import.meta.url));
     landingAssets.set(path, { bytes, type });
     releaseHash.update(path).update("\0").update(bytes).update("\0");

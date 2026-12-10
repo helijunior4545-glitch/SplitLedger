@@ -11,7 +11,7 @@
  <p>Track registered payouts, confirmations and exceptions. Values represent invoice payouts, not wallet balances.</p>
  <dl id="operations-metrics" class="operations-metrics" aria-label="Organization-wide metrics"></dl>
  <p id="operations-as-of" class="operations-note" role="status"></p>
- <details id="draft-details" hidden><summary>Create an invoice</summary><p>Register expected payouts, issue through the local wallet workspace, then attach the observed invoice output.</p>
+ <details id="draft-details" hidden><summary>Create an invoice</summary><p>Register expected payouts, then authorize issuance directly in the organization ledger. The exact transaction output is reserved before submission.</p>
  <form id="org-draft" class="verifier-form" hidden>
   <label>Invoice reference<input name="reference" maxlength="80" required></label>
   <label>Verified agency address<select name="agencyAddress" required></select></label>
@@ -22,6 +22,7 @@
   <small>1 ADA = 1,000,000 lovelace. Minimum 1 ADA per payout.</small>
  </form></details>
  <div class="operations-toolbar"><label for="operation-filter">Payment status <select id="operation-filter"><option value="all">All invoices</option><option value="attention">Needs attention</option><option value="draft">Draft</option><option value="issuing">Issuing</option><option value="issued">Issued</option><option value="confirming">Confirming</option><option value="verified">Verified</option><option value="cancelled">Cancelled</option><option value="mismatch">Mismatch</option><option value="rolled_back">Rolled back</option></select></label><button id="refresh-payments" type="button" class="button button-outline">Refresh ledger</button></div><p id="org-payment-status" role="status"></p>
+ <div id="issue-progress" class="settlement-stages" hidden aria-label="Wallet issuance progress"><ol><li><span>01</span>Prepare</li><li><span>02</span>Authorize</li><li><span>03</span>Submit</li><li><span>04</span>Observe</li></ol><p id="issue-progress-message" role="status"></p></div>
  <ul id="org-payment-list" class="bound-wallets operations-list"></ul>
  <div class="operations-toolbar"><button id="previous-payments" type="button" class="button button-outline" disabled>Previous</button><button id="next-payments" type="button" class="button button-outline" disabled>Next</button></div>
 </section>

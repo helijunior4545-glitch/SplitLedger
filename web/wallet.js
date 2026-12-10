@@ -12,6 +12,31 @@ function post(path, data) {
   }).then(readJsonResponse);
 }
 
+// Shared wallet protocol for the local and enterprise workspaces.
+export async function transactWallet(wallet,path,data,{beforeSubmit,stillActive=()=>true,onStage=()=>{}}={}){
+  const assertActive=async()=>{if(!stillActive()||await wallet.getNetworkId()!==0||!stillActive())throw Error("The active wallet or session changed. Start again.");};
+  await assertActive();
+  onStage("prepare");
+  const [changeAddress,utxos]=await Promise.all([wallet.getChangeAddress(),wallet.getUtxos()]);
+  await assertActive();
+  const result=await post(path,{...data,wallet:{changeAddress,utxos}});
+  await assertActive();
+  onStage("authorize",result);
+  const witness=await wallet.signTx(result.tx,true);
+  await assertActive();
+  const signed=await post("/api/witness",{tx:result.tx,witness});
+  await assertActive();
+  await beforeSubmit?.(result);
+  await assertActive();
+  onStage("submit",result);
+  try{
+    const submittedHash=await wallet.submitTx(signed.tx);
+    if(submittedHash!==result.txHash)throw Error("Unknown transaction hash.");
+  }catch{throw Error("Submission could not be confirmed. Check the existing invoice output before retrying.");}
+  onStage("submitted",result);
+  return result;
+}
+
 export function mountWallet() {
   const select = document.querySelector("#wallet");
   const connect = document.querySelector("#connect");
@@ -55,21 +80,7 @@ export function mountWallet() {
     async transact(action, data, beforeSubmit) {
       const wallet = active;
       if (!wallet) throw new Error("Connect a Cardano Preprod wallet first.");
-      if (await wallet.getNetworkId() !== 0) throw new Error("Switch the wallet to Preprod.");
-      const [changeAddress, utxos] = await Promise.all([wallet.getChangeAddress(), wallet.getUtxos()]);
-      const result = await post(`/api/${action}`, { ...data, wallet: { changeAddress, utxos } });
-      if (active !== wallet || await wallet.getNetworkId() !== 0) throw new Error("The active wallet changed. Start again.");
-      const witness = await wallet.signTx(result.tx, true);
-      const signed = await post("/api/witness", { tx: result.tx, witness });
-      if (active !== wallet || await wallet.getNetworkId() !== 0) throw new Error("The active wallet changed. Start again.");
-      beforeSubmit?.(result);
-      try {
-        const submittedHash = await wallet.submitTx(signed.tx);
-        if (submittedHash !== result.txHash) throw new Error("Unknown transaction hash.");
-      } catch {
-        throw new Error("Submission could not be confirmed. Check the invoice or payment status before trying again.");
-      }
-      return result;
+      return transactWallet(wallet,`/api/${action}`,data,{beforeSubmit,stillActive:()=>active===wallet});
     },
   };
 }

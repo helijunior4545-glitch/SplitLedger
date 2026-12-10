@@ -106,6 +106,23 @@ try {
     assert.deepEqual(errors,[],name+" authenticated browser errors");
     await page.close();
   }
+  // Enterprise issue controls using a mocked wallet and HTTP responses, no actual transaction.
+  const issuePage=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:"reduce"});
+  const id="11111111-1111-4111-8111-111111111111",txHash="a".repeat(64);
+  await issuePage.addInitScript(({txHash})=>{window.cardano={qa:{name:"QA wallet",enable:async()=>({getNetworkId:async()=>0,getChangeAddress:async()=>"60"+"ab".repeat(28),getUtxos:async()=>["abcd"],signTx:async()=>"abcd",submitTx:async()=>txHash})}};},{txHash});
+  let prepared=false;
+  await issuePage.route("**/api/session",r=>r.fulfill({json:{organization:"QA",tenantId:id,subject:"operator",role:"operator"}}));
+  await issuePage.route("**/api/wallets",r=>r.fulfill({json:[]}));
+  await issuePage.route("**/api/organization/operations?**",r=>r.fulfill({json:{summary:{verified_lovelace:"0",recent_lovelace:"0",verified_count:"0",recent_count:"0",pending_count:prepared?"1":"0",attention_count:"0",total_count:"1"},asOf:"2026-12-10T15:00:00Z",nextCursor:null,rows:[{id,reference:"Issue QA",state:prepared?"issuing":"draft",agency_lovelace:"1000000",collaborator_lovelace:"2000000",prepared_issuance:prepared,invoice_output:prepared?txHash+"#0":null}]}}));
+  await issuePage.route("**/api/organization/prepare-issue",r=>{assert.equal(r.request().postDataJSON().id,id);prepared=true;return r.fulfill({json:{tx:"abcd",txHash,invoiceReference:txHash+"#0",feeLovelace:"200000"}});});
+  await issuePage.route("**/api/witness",r=>r.fulfill({json:{tx:"abcd"}}));
+  await issuePage.goto(base+"/account");
+  await issuePage.locator("#org-payment-list summary").filter({hasText:"Payment details & actions"}).click();
+  await issuePage.getByRole("button",{name:"Prepare & authorize issuance"}).click();
+  await issuePage.waitForFunction(()=>document.querySelector("#issue-progress-message").textContent.includes("Waiting for independent"));
+  await issuePage.waitForFunction(()=>document.querySelector("#org-payment-list").textContent.includes("Resume same prepared transaction"));
+  assert.equal(await issuePage.locator("#issue-progress [data-progress=done]").count(),3);
+  await issuePage.close();
   // Normal-motion test, in addition to the reduced-motion viewport matrix.
   const motion=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:"no-preference"});
   await motion.goto(base);
