@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Draft Cardano invoices with a defined split between your agency and collaborator.">
+  <meta name="description" content="Create Cardano invoices, define payout rules and inspect settlement evidence on Preprod.">
   <title>SplitLedger — Cardano invoicing for small agencies</title>
   <link rel="stylesheet" href="/landing.css">
   <script type="module" src="/landing.js"></script>
@@ -13,15 +13,16 @@
     <nav class="shell navigation" aria-label="Main navigation">
       <a class="brand" href="/" aria-label="SplitLedger home"><span class="symbol symbol-split" aria-hidden="true"></span>SplitLedger</a>
       <a class="navigation-link" href="#workflow">How it works</a>
+      <a class="navigation-link" href="#verification">Verification</a>
       <a class="button button-outline" href="/workspace">Open workspace <span aria-hidden="true">→</span></a>
     </nav>
   </header>
   <main>
     <section class="hero shell" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="context">Cardano invoicing for small agencies</p>
+        <p class="context">Cardano settlement &amp; payment verification</p>
         <h1 id="hero-title">One invoice.<br><em>Two payouts.</em></h1>
-        <p class="intro">Give your client one invoice. Set what your agency and collaborator should receive before the payment is made.</p>
+        <p class="intro">Create a single invoice, define two payouts and inspect the on-chain evidence behind each settlement.</p>
         <div class="hero-actions">
           <a id="draft-link" class="button button-primary" href="/workspace">Draft an invoice <span aria-hidden="true">→</span></a>
           <a class="text-link" href="#payment-demo">Try the split demo <span aria-hidden="true">↓</span></a>
@@ -111,6 +112,16 @@
         </ol>
       </div>
     </section>
+    <section id="verification" class="verification shell" aria-labelledby="verification-title">
+      <div class="verification-heading"><p class="context">THE SETTLEMENT LAYER / 01</p><h2 id="verification-title">Every payout has a trace.</h2><p>SplitLedger checks the transaction against the invoice, not just against a transaction hash.</p></div>
+      <div class="verification-grid">
+        <article class="verification-feature"><span class="symbol symbol-split" aria-hidden="true"></span><h3>Contract identity</h3><p>Match the consumed invoice output and its validator address, and inspect the settlement redeemer.</p></article>
+        <article class="verification-feature"><span class="symbol symbol-agency" aria-hidden="true"></span><h3>Recipient rules</h3><p>Compare the actual payout destinations and amounts with the invoice datum, including the agency deposit refund.</p></article>
+        <article class="verification-feature"><span class="symbol symbol-payment" aria-hidden="true"></span><h3>Chain evidence</h3><p>Read the recorded block timestamp and provider-reported confirmation count on Cardano Preprod.</p></article>
+        <article class="verification-feature"><span class="symbol symbol-receipt" aria-hidden="true"></span><h3>Exportable receipt</h3><p>Download the verification evidence as JSON. Customer labels and payment purpose are separate operator-supplied metadata.</p></article>
+      </div>
+      <div class="verification-note"><span class="symbol symbol-approve" aria-hidden="true"></span><p><strong>Current scope</strong> — Preprod verification requires a configured provider. Payment activity is currently browser-local; automated monitoring and shared accounts are not yet available.</p><a class="text-link" href="/workspace#receipt-heading">Open verification →</a></div>
+    </section>
   </main>
   <footer class="site-footer">
     <div class="shell footer-main">
@@ -123,6 +134,7 @@
         <a href="/workspace">Invoice workspace</a>
         <a href="#payment-demo">Payment split demo</a>
         <a href="#workflow">How it works</a>
+        <a href="#verification">Verification checks</a>
       </nav>
       <nav aria-label="Resources">
         <h2>Resources</h2>
