@@ -142,6 +142,15 @@
         </div>
       </div>
     </section>
+    <section class="shell monitor-section" id="monitoring" aria-labelledby="monitor-title">
+      <div class="monitor-copy"><p class="context">SETTLEMENT MONITOR / 03</p><h2 id="monitor-title">A payment is more than a moment.</h2><p>Follow the difference between detecting a settlement, reaching a confirmation policy and losing visibility of the chain.</p><p class="monitor-availability">Monitoring engine in development. Automated background execution is not enabled in the hosted workspace.</p></div>
+      <div class="monitor-console">
+        <div class="demo-heading"><span class="symbol symbol-split" aria-hidden="true"></span><h3>Settlement lifecycle</h3><span class="demo-label">Simulation · 8 confirmations</span></div>
+        <div class="monitor-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="monitor-metrics"><div><small>Observed depth</small><strong id="monitor-depth">0 / 8</strong></div><div><small>Financial state</small><strong id="monitor-finance">Issued</strong></div><div><small>Observation</small><strong id="monitor-observation">Waiting</strong></div></div>
+        <div class="monitor-controls"><button type="button" class="button button-primary" data-monitor="normal" disabled>Watch settlement</button><button type="button" class="button button-outline" data-monitor="outage" disabled>Provider outage</button><button type="button" class="button button-outline" data-monitor="review" disabled>Chain change</button><p id="monitor-status" role="status">Illustrative lifecycle. No live transaction is monitored here.</p></div>
+      </div>
+    </section>
   </main>
   <footer class="site-footer">
     <div class="shell footer-main">
@@ -156,6 +165,7 @@
         <a href="#workflow">How it works</a>
         <a href="#verification">Verification checks</a>
         <a href="/verify">Public verification</a>
+        <a href="#monitoring">Monitoring lifecycle</a>
       </nav>
       <nav aria-label="Resources">
         <h2>Resources</h2>
