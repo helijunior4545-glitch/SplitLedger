@@ -6,5 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test web/invoice.test.js"
+  },
+  "dependencies": {
+    "@tabler/icons": "3.57.0"
   }
 }

@@ -11,6 +11,13 @@ const assets = new Map([
   ["/invoice.js", ["invoice.js", "text/javascript"]],
 ]);
 
+for (const name of ["git-fork", "wallet", "building-bank", "sparkles", "receipt"]) {
+  assets.set(`/icons/${name}.svg`, [
+    `../node_modules/@tabler/icons/icons/outline/${name}.svg`,
+    "image/svg+xml",
+  ]);
+}
+
 createServer(async (request, response) => {
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Content-Security-Policy", "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");

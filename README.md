@@ -36,6 +36,7 @@ The settlement validator enforces the two ADA payouts and refunds the invoice de
 Use Node.js 22 or later.
 
 ```sh
+npm ci
 npm test
 npm start
 ```
