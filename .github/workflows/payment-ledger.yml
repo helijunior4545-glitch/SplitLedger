@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: ['v2/payment-ledger-foundation']
+    branches: ['v2/payment-ledger-foundation', 'v3/postgres-runtime']
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,8 +36,6 @@ jobs:
           node-version: '24'
       - run: npm ci --ignore-scripts
       - run: npm test
-      - name: Install temporary integration-test driver
-        run: npm install --no-save --package-lock=false --ignore-scripts pg@8.16.3
       - run: npm run test:ledger-db
       - name: Verification interface smoke test
         run: |

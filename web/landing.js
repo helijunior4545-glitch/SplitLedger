@@ -130,6 +130,7 @@ for(const button of monitorConsole.querySelectorAll("[data-monitor]")){
 const platformValidator=document.querySelector("#platform-validator");
 const platformProvider=document.querySelector("#platform-provider");
 const platformStatus=document.querySelector("#platform-status");
+const platformLedger=document.querySelector("#platform-ledger");
 async function readPlatform(){
   try{
     const response=await fetch("/api/platform",{cache:"no-store",signal:AbortSignal.timeout(6000)});
@@ -139,9 +140,12 @@ async function readPlatform(){
     platformValidator.dataset.state=data.validator==="ready"?"ready":"unavailable";
     platformProvider.textContent=data.provider==="configured"?"Configured":"Not configured";
     platformProvider.dataset.state=data.provider==="configured"?"configured":"not_configured";
+    const ledgerStates={ready:"Ready",not_configured:"Not enabled",migration_required:"Migration required",unsafe_role:"Role rejected",unsafe_schema:"Schema rejected",unavailable:"Unavailable"};
+    platformLedger.textContent=ledgerStates[data.ledgerDatabase]||"Unknown";
+    platformLedger.dataset.state=data.ledgerDatabase||"unknown";
     platformStatus.textContent="Server-reported configuration. Provider connectivity and transaction confirmation are checked separately.";
   }catch{
-    platformValidator.textContent="Unknown";platformProvider.textContent="Unknown";
+    platformValidator.textContent="Unknown";platformProvider.textContent="Unknown";platformLedger.textContent="Unknown";
     platformStatus.textContent="Runtime status could not be retrieved. No live availability is inferred.";
   }
 }

@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test web/invoice.test.js lib/receipt.test.js lib/payment-state.test.js lib/ledger-access.test.js lib/settlement-monitor.test.js lib/monitor-loop.test.js",
-    "test:ledger-db": "node --test lib/ledger-postgres.test.js"
+    "test": "node --test web/invoice.test.js lib/receipt.test.js lib/payment-state.test.js lib/ledger-access.test.js lib/settlement-monitor.test.js lib/monitor-loop.test.js lib/database-runtime.test.js",
+    "test:ledger-db": "node --test lib/ledger-postgres.test.js",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate-ledger.mjs"
   },
   "dependencies": {
-    "@tabler/icons": "3.57.0"
+    "@tabler/icons": "3.57.0",
+    "pg": "8.16.3"
   }
 }

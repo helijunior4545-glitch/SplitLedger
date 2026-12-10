@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { createLedgerPool, checkLedgerRuntime } from "./lib/database-runtime.js";
 import { createPreprodReader, loadSettlementValidator } from "./lib/preprod.js";
 import { assembleWalletTransaction, buildWalletTransaction, inspectInvoice } from "./lib/wallet-flow.js";
 import { parseReceiptRequest, ReceiptError, verifyReceipt } from "./lib/receipt.js";
@@ -79,6 +80,18 @@ async function sendJson(response, operation) {
   }
 }
 
+const ledgerPool = createLedgerPool();
+let ledgerProbe;
+let lastLedgerProbe = { status: "not_checked", at: 0 };
+async function ledgerStatus() {
+  if (!ledgerPool) return "not_configured";
+  if (Date.now() - lastLedgerProbe.at < 10000) return lastLedgerProbe.status;
+  if (!ledgerProbe) ledgerProbe = checkLedgerRuntime(ledgerPool).catch(() => "unavailable").then(status => {
+    lastLedgerProbe = {status, at: Date.now()}; return status;
+  }).finally(() => { ledgerProbe = undefined; });
+  return ledgerProbe;
+}
+
 const server = createServer(async (request, response) => {
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Cache-Control", "no-store, max-age=0");
@@ -110,6 +123,7 @@ const server = createServer(async (request, response) => {
     response.setHeader("Cache-Control", "no-store");
     try {
       await loadSettlementValidator();
+      if (ledgerPool && await ledgerStatus() !== "ready") { response.writeHead(503).end('{"status":"unavailable"}'); return; }
       response.writeHead(200).end('{"status":"ok"}');
     } catch {
       response.writeHead(503).end('{"status":"unavailable"}');
@@ -122,7 +136,7 @@ const server = createServer(async (request, response) => {
       try { await loadSettlementValidator(); validatorReady = true; } catch { /* explicit unavailable status */ }
       return { network: "preprod", validator: validatorReady ? "ready" : "unavailable",
         provider: projectId?.startsWith("preprod") ? "configured" : "not_configured",
-        workspace: "browser_local", backgroundMonitoring: "not_enabled", evidenceSchema: "splitledger.settlement.v1" };
+        ledgerDatabase: await ledgerStatus(), workspace: "browser_local", backgroundMonitoring: "not_enabled", evidenceSchema: "splitledger.settlement.v1" };
     });
     return;
   }
@@ -161,5 +175,5 @@ const server = createServer(async (request, response) => {
 }).listen(Number(process.env.PORT ?? 3000), "0.0.0.0");
 
 for (const signal of ["SIGTERM", "SIGINT"]) {
-  process.once(signal, () => server.close());
+  process.once(signal, () => server.close(() => { if (ledgerPool) ledgerPool.end().catch(() => { process.exitCode = 1; }); }));
 }
