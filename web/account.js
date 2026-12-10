@@ -12,7 +12,7 @@ let draftRequestId=null,issuing=false;
 const issueProgress=document.querySelector("#issue-progress"),issueMessage=document.querySelector("#issue-progress-message");
 function issueStage(stage,message){
  const phases=["prepare","authorize","submit","submitted"],index=phases.indexOf(stage);
- issueProgress.hidden=false;issueProgress.querySelectorAll("li").forEach((li,i)=>li.dataset.progress=i<index?"done":i===index?"active":"waiting");issueMessage.textContent=message;
+ issueProgress.hidden=false;issueProgress.querySelectorAll("li").forEach((li,i)=>{li.dataset.progress=i<index?"done":i===index?"active":"waiting";if(i===index)li.setAttribute("aria-current","step");else li.removeAttribute("aria-current");});issueMessage.textContent=message;
 }
 function issueControl(row,run){
  const wrapper=document.createElement("div"),label=document.createElement("label"),select=document.createElement("select");wrapper.className="verifier-form";label.textContent="Funding wallet";label.append(select);wrapper.append(label);
@@ -28,7 +28,7 @@ function issueControl(row,run){
     const messages={prepare:"Building from registered invoice terms.",authorize:"Review the exact transaction in your wallet. Output reserved, not yet submitted.",submit:"Submitting the authorized transaction.",submitted:"Wallet reported submission. Waiting for independent Preprod observation."};
     issueStage(stage,messages[stage]);
    }});
-  }catch(error){if(run===generation){issueProgress.hidden=false;issueMessage.textContent=(error.message||"Issuance interrupted.")+" Check the ledger before retrying; any prepared output is retained.";}}
+  }catch(error){if(run===generation){issueProgress.hidden=false;for(const step of issueProgress.querySelectorAll('li[data-progress="active"]')){step.dataset.progress="interrupted";step.removeAttribute("aria-current");}issueMessage.textContent=(error.message||"Issuance interrupted.")+" Check the ledger before retrying; any prepared output is retained.";}}
   finally{issuing=false;button.disabled=!select.options.length;select.disabled=false;if(run===generation)await showPayments(run);}
  });
  button.disabled=!select.options.length;wrapper.append(button);

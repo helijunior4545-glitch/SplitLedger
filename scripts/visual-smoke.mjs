@@ -305,5 +305,14 @@ try {
   assert.equal(await motion.locator(".connector i").first().evaluate(el=>getComputedStyle(el).animationName),"enter-payment");
   await motion.waitForFunction(()=>document.querySelector(".split-visual").dataset.phase==="5");
   assert.equal(await motion.locator("#payment-demo .settlement-stages [data-progress=done]").count(),5);
+  await motion.locator("#simulate-payment").click();
+  await motion.waitForFunction(()=>document.querySelector(".split-visual").dataset.phase==="2");
+  await motion.getByRole("button",{name:"Record",exact:true}).click();
+  await motion.waitForTimeout(1450);
+  assert.equal(await motion.locator(".split-visual").getAttribute("data-phase"),"4","cancelled choreography must not advance");
+  await motion.locator("#simulate-payment").click();
+  await motion.emulateMedia({reducedMotion:"reduce"});
+  await motion.waitForFunction(()=>document.querySelector(".split-visual").dataset.phase==="5");
+  assert.equal(await motion.locator(".connector i").first().evaluate(el=>getComputedStyle(el).animationName),"none");
   await motion.close();
 } finally {await browser.close();}

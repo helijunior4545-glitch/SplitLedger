@@ -80,3 +80,6 @@ The batch reconciliation view uses the same chain exception classification as th
 
 ### V6.2 design system refinement
 Shared semantic tokens define panel depth, financial state colors, focus, input surfaces and control radii in the existing base stylesheet. The application theme changes token values rather than overriding entire component groups. Landing remains dark and retains its illustration and motion logic. Browser tests compare the computed panel surface and theme tokens in light and dark modes at five viewport sizes. No new stylesheet or database migration.
+
+### V6.3 motion refinement
+Settlement demonstration uses synchronized arrival highlights, semantic branch colors and stage durations. Illustration timers are immediately cancelled when a new action replaces them; reduced-motion changes clear pending automatic starts and shorten the active sequence. Checkout and issuance expose the actual active stage to assistive technology and mark interruption rather than leaving a running indicator. A newly loaded externally settled invoice does not imply a local wallet flow was performed; a failed subsequent read clears a previously completed indicator. No new assets, schema changes or simulated financial writes.

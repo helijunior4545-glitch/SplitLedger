@@ -40,6 +40,7 @@ function setSymbol(element, symbol) {
 function paintSettlement(phase) {
   const state = phase < 0 ? readyPhase : settlementPhases[phase] ?? completePhase;
   panel.dataset.phase = String(phase);
+  panel.style.setProperty("--phase-duration",`${state.duration??650}ms`);
   paintStages(settlementStages, phase);
   phaseTitle.textContent = state.title;
   settlementPhase.textContent = state.message;
@@ -52,6 +53,7 @@ for (const [index, button] of phaseButtons.entries()) {
   button.addEventListener("click", () => {
     stopAutoDemo(panel);
     settlementRun++;
+    cancelDelay(panel);
     replayAnimation(panel, "is-simulating");
     paintSettlement(index);
     status.textContent = `Simulation · ${settlementPhases[index].title}. No funds are sent.`;
@@ -70,6 +72,7 @@ function updateSplit() {
   percent.value = `${agencyAmount}%`;
   draftLink.href = `/workspace?agencyAmount=${agencyAmount}&collaboratorAmount=${collaboratorAmount}`;
   settlementRun++;
+  cancelDelay(panel);
   panel.classList.remove("is-simulating");
   paintSettlement(-1);
   status.textContent = "Simulation only. No funds are sent.";
@@ -123,17 +126,38 @@ const demoSteps=[...demo.querySelectorAll("[data-check]")];
 const demoStatus=document.querySelector("#evidence-status");
 const validButton=document.querySelector("#simulate-valid"),invalidButton=document.querySelector("#simulate-invalid");
 let generation=0;
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-const motionDelay = ms => matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms;
+// Each illustration owns at most one timer. Manual interaction cancels the old
+// delay immediately; generation guards prevent obsolete runs painting a frame.
+const pendingDelays=new Map();
+const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+function cancelDelay(owner){
+ const pending=pendingDelays.get(owner);
+ if(pending){clearTimeout(pending.timer);pendingDelays.delete(owner);pending.resolve();}
+}
+function wait(owner,ms){
+ cancelDelay(owner);
+ return new Promise(resolve=>{
+  const timer=setTimeout(()=>{pendingDelays.delete(owner);resolve();},reducedMotion.matches?0:ms);
+  pendingDelays.set(owner,{timer,resolve});
+ });
+}
+reducedMotion.addEventListener("change",event=>{
+ if(event.matches){
+  for(const owner of pendingDelays.keys())cancelDelay(owner);
+  for(const owner of autoDemos.keys())autoObserver?.unobserve(owner);
+  autoDemos.clear();
+ }
+});
 // One finite, interruptible choreography. No actual signing, funding or writes.
 async function runSettlement() {
   const run = ++settlementRun;
+  cancelDelay(panel);
   replayAnimation(panel, "is-simulating");
   status.textContent = "Simulation only. No funds are sent.";
   for (const [index, phase] of settlementPhases.entries()) {
     if (run !== settlementRun) return;
     paintSettlement(index);
-    await wait(motionDelay(phase.duration));
+    await wait(panel,phase.duration);
   }
   if (run !== settlementRun) return;
   paintSettlement(settlementPhases.length);
@@ -143,14 +167,15 @@ updateSplit();
 
 async function runEvidenceDemo(valid){
   const run=++generation;
-  const delay=motionDelay(720);
+  cancelDelay(demo);
+  const delay=720;
   for(const step of demoSteps){delete step.dataset.state;step.querySelector("[data-result]").textContent="Ready";}
   for(let index=0;index<demoSteps.length;index++){
     if(run!==generation)return;
     const step=demoSteps[index],result=step.querySelector("[data-result]");
     step.dataset.state="checking";result.textContent="Checking";
     demoStatus.textContent="Simulation: "+step.querySelector("strong").textContent;
-    await wait(delay);if(run!==generation)return;
+    await wait(demo,delay);if(run!==generation)return;
     if(!valid&&index===2){
       step.dataset.state="failed";result.textContent="Rejected";
       for(const next of demoSteps.slice(index+1)){next.dataset.state="skipped";next.querySelector("[data-result]").textContent="Skipped";}
@@ -190,7 +215,7 @@ function stopAutoDemo(element) {
   autoObserver?.unobserve(element);
 }
 
-if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+if (!reducedMotion.matches) {
   for (const element of autoDemos.keys()) autoObserver?.observe(element);
 }
 
@@ -210,14 +235,15 @@ function paintMonitor(depth,finance,observation,label){
   }
 }
 async function playMonitor(scenario){
-  const run=++monitorGeneration,delay=motionDelay(380);
+  const run=++monitorGeneration,delay=380;
+  cancelDelay(monitorConsole);
   paintMonitor(0,"Issued","waiting","Waiting");
   monitorStatus.textContent="Simulation: invoice registered; waiting for a matching settlement.";
-  await wait(delay);if(run!==monitorGeneration)return;
+  await wait(monitorConsole,delay);if(run!==monitorGeneration)return;
   for(let depth=1;depth<=8;depth++){
     paintMonitor(depth,depth===8?"Verified":"Confirming",depth===8?"verified":"confirming",depth===8?"Verified":"Confirming");
     monitorStatus.textContent=depth===8?"Simulation: confirmation policy reached.":"Simulation: matching settlement observed; confirmation depth is increasing.";
-    await wait(delay);if(run!==monitorGeneration)return;
+    await wait(monitorConsole,delay);if(run!==monitorGeneration)return;
   }
   if(scenario==="outage"){
     paintMonitor(8,"Verified","outage","Unavailable");monitorDepth.textContent="8 / 8 · last seen";
@@ -243,7 +269,7 @@ const integrationSymbols = {
 };
 let integrationMode="receipt",integrationRun=0;
 function selectIntegration(mode){
- integrationRun++;integrationMode=mode;
+ integrationRun++;cancelDelay(integration);integrationMode=mode;
  const item=integrationExamples[mode],verb=document.createElement("span");verb.textContent=item.method;
  integrationCode.replaceChildren(verb,document.createTextNode(item.request));
  integrationFields.replaceChildren(...item.fields.map(field=>{const chip=document.createElement("span");chip.textContent=field;return chip;}));
@@ -254,12 +280,13 @@ function selectIntegration(mode){
 }
 async function playIntegration(){
  const run=++integrationRun,item=integrationExamples[integrationMode];
+ cancelDelay(integration);
  for(let i=0;i<item.messages.length;i++){
   if(run!==integrationRun)return;
   paintStages(integrationSteps,i);integrationStatus.textContent=item.messages[i];
   setSymbol(integrationSymbol,integrationSymbols[integrationMode][i]);
   replayAnimation(integrationSymbol,"symbol-response");
-  await wait(motionDelay(850));
+  await wait(integration,850);
  }
  if(run!==integrationRun)return;
  paintStages(integrationSteps,integrationSteps.length);integrationStatus.textContent="Illustration complete. No request or delivery occurred.";

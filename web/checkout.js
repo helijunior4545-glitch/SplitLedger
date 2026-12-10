@@ -15,7 +15,15 @@ const phaseNames=['prepare','authorize','submit','submitted'];
 function paintPayment(stage,message){
  const index=phaseNames.indexOf(stage);
  progress.hidden=false;
- progress.querySelectorAll('li').forEach((li,i)=>li.dataset.progress=stage==='verified'||i<index?'done':i===index?'active':'waiting');
+ progress.querySelectorAll('li').forEach((li,i)=>{
+  li.dataset.progress=stage==='verified'||i<index?'done':i===index?'active':'waiting';
+  if(i===index)li.setAttribute("aria-current","step");else li.removeAttribute("aria-current");
+ });
+ progressMessage.textContent=message;
+}
+function interruptPayment(message){
+ if(progress.hidden)return;
+ for(const step of progress.querySelectorAll('li[data-progress="active"]')){step.dataset.progress='interrupted';step.removeAttribute('aria-current');}
  progressMessage.textContent=message;
 }
 function paintState(state){terms.parentElement.dataset.checkoutState=state;}
@@ -49,7 +57,8 @@ async function loadInvoice() {
     }));
     terms.hidden = false;
     paintState(invoice.state);
-    if(invoice.state==='verified')paintPayment('verified','Settlement verified against the current Preprod provider response. Recheck after a chain change.');
+    if(invoice.state==='verified'&&!progress.hidden)paintPayment('verified','Invoice settlement verified against the current Preprod provider response. Recheck after a chain change.');
+    else if(invoice.state!=='verified'&&!progress.hidden&&progress.querySelectorAll('[data-progress="done"]').length===4){progress.hidden=true;progressMessage.textContent='';}
     invoiceStatus.textContent = {
       issued: "Issued on Preprod. Awaiting payment.",
       verified: "Settlement verified on Preprod.",
@@ -58,6 +67,8 @@ async function loadInvoice() {
     pay.disabled = locked || invoice.state !== "issued";
   } catch (error) {
     invoice=undefined;terms.hidden = true;paintState('unavailable');
+    if(!progress.hidden&&progress.querySelectorAll('[data-progress="done"]').length===4){progress.hidden=true;progressMessage.textContent='';}
+    else interruptPayment('Current chain observation unavailable. Refresh before taking another action.');
     invoiceStatus.textContent = error.message;
   } finally {
     busy=false;refresh.disabled = false;
@@ -78,7 +89,7 @@ pay.addEventListener("click", async () => {
     paymentStatus.textContent = `Submitted on Preprod: ${result.txHash}. Refresh after confirmation.`;
   } catch (error) {
     paymentStatus.textContent = error.message;
-    if(!progress.hidden)progressMessage.textContent=locked?'Submission uncertain. Refresh the invoice; do not create another payment.':'Authorization or preparation interrupted. Review the status before trying again.';
+    interruptPayment(locked?'Submission uncertain. Refresh the invoice; do not create another payment.':'Authorization or preparation interrupted. Review the status before trying again.');
     pay.disabled = locked;
   } finally {
     busy=false;refresh.disabled = false;
