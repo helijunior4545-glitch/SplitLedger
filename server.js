@@ -6,6 +6,9 @@ import { parseReceiptRequest, ReceiptError, verifyReceipt } from "./lib/receipt.
 
 const assets = new Map([
   ["/", ["index.html", "text/html"]],
+  ["/verify", ["verify.html", "text/html"]],
+  ["/verify.js", ["verify.js", "text/javascript"]],
+  ["/art/settlement-network.svg", ["art/settlement-network.svg", "image/svg+xml"]],
   ["/workspace", ["workspace.html", "text/html"]],
   ["/landing.css", ["landing.css", "text/css"]],
   ["/landing.js", ["landing.js", "text/javascript"]],
