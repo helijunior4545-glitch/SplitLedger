@@ -44,23 +44,23 @@ function playStep(step) {
   step.classList.add("is-playing");
 }
 
-const stepObserver = new IntersectionObserver(entries => {
+const stepObserver = typeof IntersectionObserver === "function" ? new IntersectionObserver(entries => {
   for (const { target, isIntersecting } of entries) {
     if (isIntersecting) {
       playStep(target);
       stepObserver.unobserve(target);
     }
   }
-}, { threshold: 0.5 });
+}, { threshold: 0.5 }) : null;
 
 for (const step of workflowSteps) {
   const replay = step.querySelector(".replay");
   replay.disabled = false;
   replay.addEventListener("click", () => {
-    stepObserver.unobserve(step);
+    stepObserver?.unobserve(step);
     playStep(step);
   });
-  stepObserver.observe(step);
+  if (stepObserver) stepObserver.observe(step);
 }
 
 // A replayable explanation, never presented as a live verification result.

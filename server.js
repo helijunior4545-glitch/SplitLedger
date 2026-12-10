@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { createPreprodReader, loadSettlementValidator } from "./lib/preprod.js";
 import { assembleWalletTransaction, buildWalletTransaction, inspectInvoice } from "./lib/wallet-flow.js";
 import { parseReceiptRequest, ReceiptError, verifyReceipt } from "./lib/receipt.js";
@@ -29,6 +30,18 @@ for (const name of ["git-fork", "wallet", "building-bank", "sparkles", "receipt"
   ]);
 }
 
+// A release-specific path prevents browser/CDN caches from mixing new HTML
+// with an older stylesheet or script. The same digest covers dependent artwork.
+const landingAssets = new Map();
+const releaseHash = createHash("sha256");
+for (const [path, [file, type]] of assets) {
+  if (["/landing.css", "/landing.js", "/verify.js"].includes(path) || path.startsWith("/art/") || path.startsWith("/icons/")) {
+    const bytes = await readFile(new URL("./web/" + file, import.meta.url));
+    landingAssets.set(path, { bytes, type });
+    releaseHash.update(path).update("\0").update(bytes).update("\0");
+  }
+}
+const releasePrefix = "/assets/" + releaseHash.digest("hex").slice(0, 24);
 async function readJson(request) {
   if (request.headers["content-type"]?.split(";")[0] !== "application/json") {
     throw new ReceiptError(415, "Use application/json.");
@@ -68,6 +81,7 @@ async function sendJson(response, operation) {
 
 const server = createServer(async (request, response) => {
   response.setHeader("X-Content-Type-Options", "nosniff");
+  response.setHeader("Cache-Control", "no-store, max-age=0");
   response.setHeader("Content-Security-Policy", "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
   const path = request.url.split("?")[0];
   const projectId = process.env.BLOCKFROST_PROJECT_ID;
@@ -123,13 +137,23 @@ const server = createServer(async (request, response) => {
     });
     return;
   }
+  if (path.startsWith(releasePrefix + "/")) {
+    const versioned = landingAssets.get(path.slice(releasePrefix.length));
+    if (!versioned) { response.writeHead(404).end(); return; }
+    response.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    response.writeHead(200, { "Content-Type": versioned.type + "; charset=utf-8" }).end(versioned.bytes);
+    return;
+  }
   const asset = assets.get(path);
   if (!asset) {
     response.writeHead(404).end();
     return;
   }
   try {
-    const content = await readFile(new URL(`./web/${asset[0]}`, import.meta.url));
+    let content = await readFile(new URL(`./web/${asset[0]}`, import.meta.url));
+    if (path === "/" || path === "/verify") {
+      content = content.toString("utf8").replace(/(href|src)="(\/(?:landing\.css|landing\.js|verify\.js))"/g, (_, attribute, file) => attribute + '="' + releasePrefix + file + '"');
+    }
     response.writeHead(200, { "Content-Type": `${asset[1]}; charset=utf-8` }).end(content);
   } catch {
     response.writeHead(500).end();

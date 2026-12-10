@@ -5,13 +5,23 @@ const base=process.env.STUDIO_SMOKE_URL ?? "http://127.0.0.1:3105";
 await mkdir("artifacts/visual",{recursive:true});
 const browser=await chromium.launch({headless:true});
 try {
-  for(const [name,width,height] of [["desktop",1440,1000],["mobile",390,844]]){
+  for(const [name,width,height] of [["desktop",1440,1000],["laptop",1024,768],["tablet",820,1180],["mobile",390,844],["small-mobile",320,740]]){
     const page=await browser.newPage({viewport:{width,height},reducedMotion:"reduce"});
     const errors=[];
     page.on("pageerror",error=>errors.push(error.message));
+    page.on("requestfailed",request=>errors.push(request.url()+": "+request.failure()?.errorText));
+    page.on("response",response=>{if(response.status()>=400 && new URL(response.url()).pathname.startsWith("/assets/"))errors.push(response.url()+" "+response.status());});
     await page.goto(base,{waitUntil:"networkidle"});
     await page.waitForFunction(()=>document.querySelector("#platform-provider").textContent==="Not configured");
     assert.equal(await page.locator("h1").count(),1);
+    assert.equal(await page.locator(".hero").evaluate(el=>getComputedStyle(el).display),"grid",name+" missing CSS");
+    assert.equal(await page.locator(".suite-grid").evaluate(el=>getComputedStyle(el).display),"grid");
+    assert.match(await page.locator("link[rel=stylesheet]").getAttribute("href"),/^\/assets\/[a-f0-9]{24}\/landing\.css$/);
+    assert.equal(await page.locator("#simulate-payment").isEnabled(),true);
+    assert.equal(await page.locator(".payouts").evaluate(el=>{
+      const bounds=el.getBoundingClientRect();
+      return [...el.children].every(child=>{const r=child.getBoundingClientRect();return r.left>=bounds.left-1&&r.right<=bounds.right+1&&child.scrollWidth<=child.clientWidth+1;});
+    }),true,name+" payout clipping");
     assert.equal(await page.locator(".suite-card").count(),3);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+" landing overflow");
     await page.locator("#simulate-invalid").click();

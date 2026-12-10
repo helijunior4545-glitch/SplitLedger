@@ -19,6 +19,24 @@ for (const path of ["/healthz", "/health/live", "/health/ready"]) {
 const landing = await (await request("/", 200)).text();
 assert.match(landing, /One invoice/);
 assert.match(landing, /Settlement lifecycle/);
+const stylesheet = landing.match(/href="(\/assets\/[a-f0-9]{24}\/landing\.css)"/)?.[1];
+const script = landing.match(/src="(\/assets\/[a-f0-9]{24}\/landing\.js)"/)?.[1];
+assert.ok(stylesheet && script,"Versioned CSS and JS must be referenced in HTML");
+const css = await request(stylesheet,200);
+assert.match(css.headers.get("content-type"), /text\/css/);
+assert.match(css.headers.get("cache-control"), /immutable/);
+assert.match(await css.text(), /Layout stabilization/);
+const js = await request(script,200);
+assert.match(js.headers.get("content-type"), /text\/javascript/);
+assert.match(await js.text(), /readPlatform/);
+const prefix = stylesheet.slice(0,-"/landing.css".length);
+for (const file of ["/art/settlement-atlas.svg","/art/settlement-network.svg","/icons/git-fork.svg"]) {
+  const response = await request(prefix+file,200);
+  assert.match(response.headers.get("content-type"), /image\/svg\+xml/);
+}
+assert.match((await request("/",200)).headers.get("cache-control"),/no-store/);
+assert.match((await request("/landing.css",200)).headers.get("cache-control"),/no-store/);
+await request("/assets/obsolete/landing.js",404);
 assert.match(await (await request("/workspace", 200)).text(), /Payment activity/);
 assert.match(await (await request("/verify", 200)).text(), /Settlement lookup/);
 assert.match(await (await request("/art/settlement-network.svg", 200)).text(), /<svg/);

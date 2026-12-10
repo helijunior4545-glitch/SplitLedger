@@ -27,6 +27,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+      - name: Install Chromium for OCI browser validation
+        if: matrix.arch == 'amd64'
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.55.0
+          npx playwright install --with-deps chromium
       - name: Build and smoke-test the OCI image
         env:
           EXPECT_ARCH: ${{ matrix.arch }}
@@ -40,6 +45,7 @@ jobs:
           trap 'docker logs "$cid" 2>/dev/null || true; docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
           curl --retry 20 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:3105/health/ready
           node scripts/studio-http-smoke.mjs
+          if [ "$EXPECT_ARCH" = amd64 ]; then node scripts/visual-smoke.mjs; fi
           docker stop --time 15 "$cid"
           test "$(docker inspect --format '{{.State.ExitCode}}' "$cid")" = 0
       - name: Export the tested Studio image
