@@ -9,7 +9,7 @@ The existing browser-local workspace remains functional. PostgreSQL runtime is e
 ```sql
 GRANT USAGE ON SCHEMA public TO splitledger_runtime;
 GRANT SELECT ON sl_schema_migrations,sl_tenants,sl_memberships,sl_api_credentials TO splitledger_runtime;
-GRANT SELECT,INSERT,UPDATE ON sl_invoices,sl_monitor_observations,sl_browser_sessions TO splitledger_runtime;
+GRANT SELECT,INSERT,UPDATE ON sl_invoices,sl_monitor_observations,sl_browser_sessions,sl_wallet_challenges,sl_verified_wallets TO splitledger_runtime;
 GRANT SELECT,INSERT ON sl_payment_events TO splitledger_runtime;
 ```
 
@@ -20,3 +20,6 @@ This is a readiness check, not a complete independent security audit. It verifie
 
 ## V3.1 controlled organization access
 Run migration 004 and apply the updated grants before deploying with an enabled DB. Set SPLITLEDGER_PUBLIC_ORIGIN to the exact HTTPS origin. Use `npm run db:provision-organization` in a private one-shot terminal with migration DSN, SPLITLEDGER_ORGANIZATION_NAME and SPLITLEDGER_OWNER_SUBJECT. The output contains an initial seven-day access key; deliver securely, never log or commit it. Each organization is new; no public self-registration, password recovery, member management UI or wallet ownership binding yet. The owner key can also authenticate internal ledger credential operations; it is not a wallet secret. The /account page exchanges the key for an independent eight-hour-or-shorter server-side session, with a Secure HttpOnly SameSite=Strict host-only cookie. Sessions recheck source credential expiry/revocation and current membership. Logout revokes the session; administrators can revoke the original credential to disable all related sessions. Provisioning and cleanup require administrative procedures. The login limit is per instance; an edge rate limit is required before public multi-replica exposure. Browser drafts remain local, and sign-in never implies migration of those records.
+
+## V3.2 wallet ownership
+Apply migration 005 and updated grants before enabling runtime. Owners alone can create five-minute challenges and revoke bindings; other current members can list them. Each challenge binds the origin, organization, session, address and random nonce; it is consumed atomically under a row lock. Verification checks CIP-30 un-hashed COSE_Sign1, Ed25519, protected address and payment key hash. Initially supports key-controlled testnet base (types 0/2) and enterprise (type 6) addresses only. Wallet ownership is not network funding proof: Preview and Preprod share testnet address encoding. The same address can be legitimately controlled by more than one organization. The record stores a proof fingerprint, not the full signature; it is a server verification record, not a standalone third-party proof. Revocation retains history. No payment issuance gate is enabled until V3.3, and no real wallet test or production migration is implied. Expired challenge/session cleanup and deployment edge limits must be configured before broad public access.
