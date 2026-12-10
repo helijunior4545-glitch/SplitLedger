@@ -47,7 +47,9 @@ jobs:
           trap 'kill "$pid" 2>/dev/null || true; cat /tmp/splitledger-smoke.log' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3105/health/live
           curl -fsS http://127.0.0.1:3105/verify | grep -q 'Settlement lookup'
-          curl -fsS http://127.0.0.1:3105/ | grep -q 'Follow the proof'
+          curl -fsS http://127.0.0.1:3105/ > /tmp/splitledger-landing.html
+          grep -q 'Follow the proof' /tmp/splitledger-landing.html
+          grep -q 'Settlement lifecycle' /tmp/splitledger-landing.html
           curl -fsS http://127.0.0.1:3105/art/settlement-network.svg | grep -q '<svg'
           node --check web/landing.js
           node --check web/verify.js
