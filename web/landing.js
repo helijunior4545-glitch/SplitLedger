@@ -29,19 +29,21 @@ share.disabled = false;
 simulate.disabled = false;
 share.addEventListener("input", updateSplit);
 simulate.addEventListener("click", () => {
-  panel.classList.remove("is-simulating");
-  void panel.offsetWidth;
-  panel.classList.add("is-simulating");
+  replayAnimation(panel, "is-simulating");
   status.textContent = `Simulated: ${agency.textContent} ADA to the agency and ${collaborator.textContent} ADA to the collaborator.`;
 });
 updateSplit();
 
 const workflowSteps = document.querySelectorAll(".workflow-step");
 
+function replayAnimation(element, className) {
+  element.classList.remove(className);
+  void element.offsetWidth;
+  element.classList.add(className);
+}
+
 function playStep(step) {
-  step.classList.remove("is-playing");
-  void step.offsetWidth;
-  step.classList.add("is-playing");
+  replayAnimation(step, "is-playing");
 }
 
 const stepObserver = typeof IntersectionObserver === "function" ? new IntersectionObserver(entries => {
@@ -69,10 +71,11 @@ const demoSteps=[...demo.querySelectorAll("[data-check]")];
 const demoStatus=document.querySelector("#evidence-status");
 const validButton=document.querySelector("#simulate-valid"),invalidButton=document.querySelector("#simulate-invalid");
 let generation=0;
-const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const motionDelay = ms => matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms;
 async function runEvidenceDemo(valid){
   const run=++generation;
-  const delay=matchMedia("(prefers-reduced-motion: reduce)").matches?0:720;
+  const delay=motionDelay(720);
   for(const step of demoSteps){delete step.dataset.state;step.querySelector("[data-result]").textContent="Ready";}
   for(let index=0;index<demoSteps.length;index++){
     if(run!==generation)return;
@@ -103,7 +106,7 @@ function paintMonitor(depth,finance,observation,label){
   monitorConsole.dataset.observation=observation;
 }
 async function playMonitor(scenario){
-  const run=++monitorGeneration,delay=matchMedia("(prefers-reduced-motion: reduce)").matches?0:380;
+  const run=++monitorGeneration,delay=motionDelay(380);
   paintMonitor(0,"Issued","waiting","Waiting");
   monitorStatus.textContent="Simulation: invoice registered; waiting for a matching settlement.";
   await wait(delay);if(run!==monitorGeneration)return;

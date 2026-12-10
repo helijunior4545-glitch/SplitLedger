@@ -14,6 +14,26 @@ try {
     await page.goto(base,{waitUntil:"networkidle"});
     await page.waitForFunction(()=>document.querySelector("#platform-provider").textContent==="Not configured");
     assert.equal(await page.locator("h1").count(),1);
+    const duplicates=await page.evaluate(()=>{
+      const found=[];
+      function inspect(rules,scope){
+        const seen=new Set();
+        for(const rule of rules){
+          if(rule.type===CSSRule.STYLE_RULE){
+            if(seen.has(rule.selectorText))found.push(scope+": "+rule.selectorText);
+            seen.add(rule.selectorText);
+          }else if(rule.type===CSSRule.MEDIA_RULE){
+            const key="@media "+rule.conditionText;
+            if(seen.has(key))found.push(scope+": "+key);
+            seen.add(key);
+            inspect(rule.cssRules,scope+" "+key);
+          }
+        }
+      }
+      for(const sheet of document.styleSheets)inspect(sheet.cssRules,sheet.href||"inline");
+      return found;
+    });
+    assert.deepEqual(duplicates,[],name+" duplicate CSS rules");
     assert.equal(await page.locator(".hero").evaluate(el=>getComputedStyle(el).display),"grid",name+" missing CSS");
     assert.equal(await page.locator(".suite-grid").evaluate(el=>getComputedStyle(el).display),"grid");
     assert.match(await page.locator("link[rel=stylesheet]").getAttribute("href"),/^\/assets\/[a-f0-9]{24}\/landing\.css$/);
