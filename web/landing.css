@@ -150,3 +150,20 @@ h1 em { color: var(--ink); font-style: italic; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Verification layer: same visual language as the existing settlement demo. */
+.verification { position: relative; isolation: isolate; padding-block: clamp(3rem,6vw,6rem); }
+.verification::before { content: ""; position: absolute; z-index: -1; pointer-events: none; inset: 1rem 0 auto auto; width: min(34rem,68%); aspect-ratio: 1; background: #59e5c9; mask: url("/icons/git-fork.svg") center / contain no-repeat; opacity: .035; }
+.verification-heading { max-width: 50rem; margin-bottom: 2rem; }
+.verification-heading h2 { font-family: Georgia,serif; font-size: clamp(2.5rem,5vw,4.3rem); font-weight: 400; letter-spacing: -.045em; line-height: 1; margin-block: .6rem 1rem; }
+.verification-heading > p:last-child { color: var(--muted); max-width: 44ch; }
+.verification-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; }
+.verification-feature { background: #1c1f1c; border: 1px solid var(--line); border-radius: .65rem; padding: clamp(1rem,3vw,2rem); }
+.verification-feature .symbol { width: 1.9rem; margin-bottom: .75rem; }
+.verification-feature h3 { font-size: 1.08rem; margin-bottom: .5rem; }
+.verification-feature p { color: var(--muted); font-size: .9rem; max-width: 46ch; }
+.verification-note { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.verification-note .symbol { width: 1.4rem; }
+.verification-note p { flex: 1 1 18rem; color: var(--muted); font-size: .85rem; }
+.verification-note strong { color: var(--ink); }
+@media (max-width: 40rem) { .verification-grid { grid-template-columns: 1fr; } .navigation > a[href="#verification"] { display: none; } }
