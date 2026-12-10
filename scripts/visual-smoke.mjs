@@ -226,7 +226,7 @@ try {
     let imported=false;
     await page.route("**/api/session",r=>r.fulfill({json:{role:"owner"}}));
     await page.route("**/api/wallets",r=>r.fulfill({json:[{address:"addr_test1example"}]}));
-    await page.route("**/api/organization/batches**",async r=>{
+    await page.route(/\/api\/organization\/batches(?:\/import)?(?:\?.*)?$/,async r=>{
       const url=new URL(r.request().url());
       if(url.pathname.endsWith("/import")){
         const input=r.request().postDataJSON();
@@ -251,7 +251,15 @@ try {
     await page.getByText("1 draft ready to register · 4.5 ADA total",{exact:true}).waitFor().catch(async error=>{
       assert.fail((await page.locator("#batch-control-status").textContent())||error.message);
     });
-    await page.getByRole("button",{name:"Register drafts"}).click();
+    const [importResponse]=await Promise.all([
+      page.waitForResponse(response=>new URL(response.url()).pathname==="/api/organization/batches/import"&&response.request().method()==="POST"),
+      page.getByRole("button",{name:"Register drafts"}).click(),
+    ]);
+    assert.equal(importResponse.status(),200,"Batch import response");
+    assert.equal(imported,true,"Batch import must reach the fixture");
+    await page.getByText("Batch ready · 1 registered draft.",{exact:true}).waitFor().catch(async error=>{
+      assert.fail("Batch load: "+(await page.locator("#batch-control-status").textContent())+" / "+(await page.locator("#batch-status").textContent())+" / "+error.message);
+    });
     const link=page.getByRole("link",{name:"ORDER-001"});
     await link.waitFor();
     assert.match(await link.getAttribute("href"),new RegExp(invoiceId));
