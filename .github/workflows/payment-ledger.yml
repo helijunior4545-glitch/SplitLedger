@@ -54,3 +54,21 @@ jobs:
           node --check web/landing.js
           node --check web/verify.js
           test "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:3105/api/receipt?invoiceOutput=bad&paymentHash=bad')" = 400
+      - name: Install browser for visual validation
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Browser interaction and responsive smoke test
+        run: |
+          set -euo pipefail
+          PORT=3105 node server.js > /tmp/splitledger-visual.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat /tmp/splitledger-visual.log' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3105/health/live
+          node scripts/visual-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: splitledger-visual-qa
+          path: artifacts/visual/
+          if-no-files-found: ignore
