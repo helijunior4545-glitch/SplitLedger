@@ -16,7 +16,9 @@ async function request(path, status, options = {}) {
 for (const path of ["/healthz", "/health/live", "/health/ready"]) {
   assert.deepEqual(await (await request(path, 200)).json(), { status: "ok" });
 }
-assert.match(await (await request("/", 200)).text(), /One invoice/);
+const landing = await (await request("/", 200)).text();
+assert.match(landing, /One invoice/);
+assert.match(landing, /Settlement lifecycle/);
 assert.match(await (await request("/workspace", 200)).text(), /Payment activity/);
 assert.match(await (await request("/verify", 200)).text(), /Settlement lookup/);
 assert.match(await (await request("/art/settlement-network.svg", 200)).text(), /<svg/);
