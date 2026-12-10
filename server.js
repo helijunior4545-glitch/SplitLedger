@@ -43,7 +43,7 @@ for (const name of ["git-fork", "wallet", "building-bank", "sparkles", "receipt"
 const landingAssets = new Map();
 const releaseHash = createHash("sha256");
 for (const [path, [file, type]] of assets) {
-  if (["/landing.css", "/landing.js", "/verify.js", "/account.js", "/wallet.js"].includes(path) || path.startsWith("/art/") || path.startsWith("/icons/")) {
+  if (type === "text/css" || type === "text/javascript" || path.startsWith("/art/") || path.startsWith("/icons/")) {
     const bytes = await readFile(new URL("./web/" + file, import.meta.url));
     landingAssets.set(path, { bytes, type });
     releaseHash.update(path).update("\0").update(bytes).update("\0");
@@ -180,8 +180,8 @@ const server = createServer(async (request, response) => {
   }
   try {
     let content = await readFile(new URL(`./web/${asset[0]}`, import.meta.url));
-    if (path === "/" || path === "/verify" || path === "/account") {
-      content = content.toString("utf8").replace(/(href|src)="(\/(?:landing\.css|landing\.js|verify\.js|account\.js))"/g, (_, attribute, file) => attribute + '="' + releasePrefix + file + '"');
+    if (asset[1] === "text/html") {
+      content = content.toString("utf8").replace(/(href|src)="(\/[^"?#]+)"/g, (original, attribute, file) => landingAssets.has(file) ? attribute + '="' + releasePrefix + file + '"' : original);
     }
     response.writeHead(200, { "Content-Type": `${asset[1]}; charset=utf-8` }).end(content);
   } catch {

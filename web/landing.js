@@ -12,9 +12,10 @@ const simulate = document.querySelector("#simulate-payment");
 const settlementStages=[...document.querySelectorAll(".settlement-stages li")];
 const settlementPhase=document.querySelector("#settlement-phase");
 let settlementRun=0;
+function paintStages(steps,phase){steps.forEach((step,index)=>{step.dataset.progress=index<phase?"done":index===phase?"active":"waiting";});}
 function paintSettlement(phase,message){
   panel.dataset.phase=String(phase);
-  settlementStages.forEach((step,index)=>{step.dataset.progress=index<phase?"done":index===phase?"active":"waiting";});
+  paintStages(settlementStages,phase);
   settlementPhase.textContent=message;
 }
 
@@ -155,6 +156,35 @@ async function playMonitor(scenario){
 for(const button of monitorConsole.querySelectorAll("[data-monitor]")){
   button.disabled=false;button.addEventListener("click",()=>playMonitor(button.dataset.monitor));
 }
+
+const integration=document.querySelector("#integration-demo"),integrationButtons=[...integration.querySelectorAll("[data-integration]")],integrationSteps=[...integration.querySelectorAll(".integration-stages li")],integrationCode=document.querySelector("#integration-code code"),integrationFields=document.querySelector("#integration-fields"),integrationStatus=document.querySelector("#integration-status"),integrationCaption=document.querySelector("#integration-caption"),integrationReplay=document.querySelector("#play-integration");
+const integrationExamples={
+ receipt:{method:"GET",request:" /api/receipt\n?invoiceOutput=TRANSACTION_HASH%230\n&paymentHash=PAYMENT_HASH",fields:["network","invoiceOutput","paymentHash","validatorHash","blockHash","evidenceDigest"],labels:["Request","Verify","Respond"],messages:["Receive the two public transaction identifiers.","Read and validate the invoice spend through the configured provider.","Return versioned JSON and its evidence fingerprint."],caption:"Schema: splitledger.settlement.v1 · Public chain data only."},
+ webhook:{method:"POST",request:" https://receiver.example/events\nX-SplitLedger-Signature: v1=<HMAC>\nType: payment.confirmed",fields:["id","invoiceId","paymentHash","evidenceDigest","confirmations"],labels:["Persist","Sign","Deliver"],messages:["Store the confirmation event and outbox row atomically.","Sign the exact body and timestamp with the configured secret.","Attempt delivery; the receiver must deduplicate the stable event ID."],caption:"Schema: splitledger.webhook.v1 · Requires administrator configuration. Duplicate deliveries are possible."}
+};
+let integrationMode="receipt",integrationRun=0;
+function selectIntegration(mode){
+ integrationRun++;integrationMode=mode;
+ const item=integrationExamples[mode],verb=document.createElement("span");verb.textContent=item.method;
+ integrationCode.replaceChildren(verb,document.createTextNode(item.request));
+ integrationFields.replaceChildren(...item.fields.map(field=>{const chip=document.createElement("span");chip.textContent=field;return chip;}));
+ integrationSteps.forEach((step,i)=>step.querySelector("b").textContent=item.labels[i]);
+ integrationButtons.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.integration===mode)));
+ paintStages(integrationSteps,-1);integrationStatus.textContent="Illustrative flow. No network call is made.";integrationCaption.textContent=item.caption;
+}
+async function playIntegration(){
+ const run=++integrationRun,item=integrationExamples[integrationMode];
+ for(let i=0;i<item.messages.length;i++){
+  if(run!==integrationRun)return;
+  paintStages(integrationSteps,i);integrationStatus.textContent=item.messages[i];
+  await wait(motionDelay(850));
+ }
+ if(run!==integrationRun)return;
+ paintStages(integrationSteps,integrationSteps.length);integrationStatus.textContent="Illustration complete. No request or delivery occurred.";
+}
+for(const button of integrationButtons){button.disabled=false;button.addEventListener("click",()=>selectIntegration(button.dataset.integration));}
+integrationReplay.disabled=false;integrationReplay.addEventListener("click",()=>void playIntegration());
+selectIntegration("receipt");
 
 const platformValidator=document.querySelector("#platform-validator");
 const platformProvider=document.querySelector("#platform-provider");
