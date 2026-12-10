@@ -1,0 +1,33 @@
+.batch-page { padding-block: clamp(1.75rem,5vw,4rem); }
+.batch-intro { margin-bottom: 1.6rem; }
+.batch-intro h1 { font-size: clamp(2.5rem,5vw,5.2rem); margin-block: .65rem; }
+.batch-intro p:last-child { color: var(--muted); }
+.batch-workspace { display: grid; grid-template-columns: minmax(15rem,.4fr) minmax(0,1fr); align-items: start; gap: 1rem; }
+.batch-sidebar,.batch-ledger { min-width: 0; }
+.batch-title { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.batch-title h2 { font-size: 1.1rem; overflow-wrap: anywhere; }
+.batch-title .symbol { margin: 0; width: 1.4rem; flex: none; }
+.batch-sidebar .verifier-form { margin-block: .8rem; }
+.batch-sidebar details { border-top: 1px solid var(--line); padding-top: .75rem; margin-top: .8rem; }
+.batch-sidebar summary { cursor: pointer; font-weight: 700; }
+#batch-template { display: inline-block; margin-top: .55rem; }
+#batch-preview { padding: .7rem; margin-top: .7rem; border: 1px solid var(--line); border-radius: .45rem; }
+#batch-preview p { margin-bottom: .55rem; }
+.batch-ledger-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem; }
+#batch-status,#batch-control-status { margin-top: .65rem; font-size: .8rem; overflow-wrap: anywhere; }
+#batch-result { animation: hero-arrive .24s ease-out both; }
+.batch-filter { display: flex; align-items: center; gap: .65rem; font-size: .86rem; color: var(--muted); }
+.batch-filter select { padding: .45rem .65rem; border: 1px solid var(--line); border-radius: .35rem; background: var(--paper); color: var(--ink); font: inherit; }
+.batch-invoices { list-style: none; padding: 0; margin: .8rem 0 0; }
+.batch-invoices li { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(7rem,auto); gap: .55rem .9rem; align-items: center; padding: .75rem .3rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.batch-invoices small { display: block; color: var(--muted); }
+.batch-invoices li > strong { font-variant-numeric: tabular-nums; font-size: .86rem; }
+.batch-row-state { color: var(--muted); font-size: .78rem; text-transform: capitalize; text-align: end; }
+.batch-row-state[data-attention="true"] { color: var(--amber,#ffb655); }
+@media (max-width: 48rem) {
+  .batch-workspace { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 30rem) {
+  .batch-invoices li { grid-template-columns: minmax(0,1fr) auto; }
+  .batch-row-state { grid-column: 1/-1; text-align: start; }
+}

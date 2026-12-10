@@ -56,6 +56,16 @@ const exceptionReasons = {
   confirmation_unverified: { label: "Confirmation not reverified", icon: "receipt", detail: "The stored verification remains in the audit trail. The latest observation does not confirm the policy." },
 };
 const recheckableStates = ["issuing", "issued", "confirming", "verified", "rolled_back"];
+let focusedInvoice = new URLSearchParams(location.search).get("invoice");
+const clearInvoice = actionButton("Show all invoices", () => {
+ focusedInvoice=null;
+ clearInvoice.hidden=true;
+ history.replaceState(null,"","/account#organization-payments");
+ resetPage();
+ void showPayments();
+});
+clearInvoice.hidden = !focusedInvoice;
+orgStatus.before(clearInvoice);
 let cursors=[null],nextCursor=null,paymentRequest=0,exceptionReason=null;
 
 function renderExceptionQueue(data) {
@@ -320,6 +330,7 @@ async function showPayments(run=generation){
  next.disabled=previous.disabled=true;nextCursor=null;
  try{
   const params=new URLSearchParams({filter:filter.value,limit:"25"});
+  if(focusedInvoice)params.set("invoice",focusedInvoice);
   if(cursors.at(-1))params.set("cursor",cursors.at(-1));
   if(filter.value==="attention"&&exceptionReason)params.set("reason",exceptionReason);
   const data=await call("/api/organization/operations?"+params);
@@ -349,7 +360,7 @@ async function showPayments(run=generation){
    if (row.attention) li.append(exceptionCard(row, expand, audit));
    summary.textContent="Payment details & actions";expand.append(summary);
    expand.dataset.invoice=row.id;
-   expand.open=openInvoices.has(row.id);
+   expand.open=openInvoices.has(row.id)||focusedInvoice===row.id;
    const body=document.createElement("div");body.className="operation-detail";
    const nextStep = document.createElement("p"), nextLabel = document.createElement("strong");
    nextStep.className = "invoice-next-step";

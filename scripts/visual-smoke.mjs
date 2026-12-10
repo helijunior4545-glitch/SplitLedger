@@ -219,6 +219,53 @@ try {
   await issuePage.waitForFunction(()=>document.querySelector("#org-payment-list").textContent.includes("Resume same prepared transaction"));
   assert.equal(await issuePage.locator("#issue-progress [data-progress=done]").count(),3);
   await issuePage.close();
+  for (const width of [1440,390]) {
+    const page=await browser.newPage({viewport:{width,height:900},reducedMotion:"reduce"});
+    const batchId="98765432-1111-4111-8111-111111111111";
+    const invoiceId="12345678-1111-4111-8111-111111111111";
+    let imported=false;
+    await page.route("**/api/session",r=>r.fulfill({json:{role:"owner"}}));
+    await page.route("**/api/wallets",r=>r.fulfill({json:[{address:"addr_test1example"}]}));
+    await page.route("**/api/organization/batches**",async r=>{
+      const url=new URL(r.request().url());
+      if(url.pathname.endsWith("/import")){
+        const input=r.request().postDataJSON();
+        assert.equal(input.rows[0].reference,"Services, December");
+        assert.equal(input.rows.length,1);
+        imported=true;
+        return r.fulfill({json:{id:batchId,count:1}});
+      }
+      if(!url.searchParams.has("id"))return r.fulfill({json:imported?[{id:batchId,label:"December close",invoice_count:1}]:[]});
+      return r.fulfill({json:{id:batchId,label:"December close",asOf:"2026-12-10T15:00:00Z",rows:[{
+        id:invoiceId,order_reference:"ORDER-001",reference:"Services, December",customer_reference:"CUSTOMER-42",
+        state:"verified",agency_lovelace:"3000000",collaborator_lovelace:"1500000",accounting_state:"awaiting_posting",webhook_state:"dead",
+      }]}});
+    });
+    await page.goto(base+"/batches");
+    await page.getByText("Import invoice drafts",{exact:true}).click();
+    await page.getByLabel("Batch name").fill("December close");
+    await page.getByLabel("Invoice CSV").setInputFiles({name:"orders.csv",mimeType:"text/csv",buffer:Buffer.from(
+      'orderReference,customerReference,reference,collaboratorAddress,agencyLovelace,collaboratorLovelace\r\nORDER-001,CUSTOMER-42,"Services, December",addr_test1other,3000000,1500000\r\n',
+    )});
+    await page.getByRole("button",{name:"Review import"}).click();
+    await page.getByText("1 draft ready to register · 4.5 ADA total",{exact:true}).waitFor().catch(async error=>{
+      assert.fail((await page.locator("#batch-control-status").textContent())||error.message);
+    });
+    await page.getByRole("button",{name:"Register drafts"}).click();
+    const link=page.getByRole("link",{name:"ORDER-001"});
+    await link.waitFor();
+    assert.match(await link.getAttribute("href"),new RegExp(invoiceId));
+    assert.equal(await page.locator("#batch-invoices .batch-row-state").textContent(),"Needs attention");
+    await page.locator("#batch-filter").selectOption("posted");
+    assert.equal(await page.locator("#batch-invoices").textContent(),"No invoices match this view.");
+    await page.locator("#batch-filter").selectOption("attention");
+    await link.waitFor();
+    const [download]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Export CSV"}).click()]);
+    assert.equal(download.suggestedFilename(),"splitledger-closing-"+batchId+".csv");
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+    await page.screenshot({path:"artifacts/visual/batches-"+width+".png",fullPage:true});
+    await page.close();
+  }
   // Normal-motion test, in addition to the reduced-motion viewport matrix.
   const motion=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:"no-preference"});
   await motion.goto(base);
