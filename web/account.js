@@ -5,6 +5,57 @@ const fields=document.querySelector("#identity-fields");
 const empty=document.querySelector("#identity-empty");
 const logout=document.querySelector("#sign-out");
 let available=false;
+const orgPanel=document.querySelector("#organization-payments"),orgForm=document.querySelector("#org-draft"),orgStatus=document.querySelector("#org-payment-status"),orgList=document.querySelector("#org-payment-list");
+const agencySelect=orgForm.elements.agencyAddress,orgSubmit=orgForm.querySelector("button");
+let draftRequestId=null;
+function canWrite(){return ["owner","operator"].includes(identityState?.role);}
+function updateAgencyOptions(rows){
+ const previous=agencySelect.value;agencySelect.replaceChildren();
+ for(const wallet of rows.filter(w=>!w.revoked_at&&w.address))agencySelect.add(new Option(wallet.address,wallet.address));
+ if([...agencySelect.options].some(o=>o.value===previous))agencySelect.value=previous;
+ orgSubmit.disabled=!canWrite()||!agencySelect.options.length;
+}
+async function showPayments(run=generation){
+ try{
+  const rows=await call("/api/organization/payments");
+  if(run!==generation)return;
+  orgList.replaceChildren();
+  orgStatus.textContent=rows.length?"Latest "+rows.length+" invoices.":"No organization invoices.";
+  for(const row of rows){
+   const li=document.createElement("li"),title=document.createElement("strong"),details=document.createElement("p");
+   title.textContent=row.reference+" · "+row.state;
+   details.textContent="Agency "+row.agency_lovelace+" / collaborator "+row.collaborator_lovelace+" lovelace";
+   li.append(title,details);
+   for(const [label,value] of [["Agency",row.agency_address],["Collaborator",row.collaborator_address],["Output",row.invoice_output],["Payment",row.payment_hash],["Latest observation",row.observation],["Confirmations",row.confirmations],["Last checked",row.checked_at]]){
+    if(value===null||value===undefined)continue;
+    const detail=document.createElement("code");detail.textContent=label+": "+value;li.append(detail);
+   }
+   if(canWrite()&&row.state==="draft"){
+    const form=document.createElement("form");form.className="verifier-form";
+    const label=document.createElement("label");label.textContent="Observed invoice output";
+    const field=document.createElement("input");field.required=true;field.maxLength=70;field.placeholder="transaction hash#index";label.append(field);
+    const button=document.createElement("button");button.className="button button-outline";button.textContent="Verify and attach output";
+    form.append(label,button);li.append(form);
+    form.addEventListener("submit",async event=>{event.preventDefault();button.disabled=true;try{await post("/api/organization/attach",{id:row.id,invoiceOutput:field.value.trim()});await showPayments(run);}catch(error){if(run===generation)orgStatus.textContent=error.message;}finally{button.disabled=false;}});
+   }else if(canWrite()&&["issuing","issued","confirming","verified","rolled_back"].includes(row.state)){
+    const button=document.createElement("button");button.type="button";button.className="button button-outline";button.textContent="Reconcile on Preprod";
+    button.addEventListener("click",async()=>{button.disabled=true;try{await post("/api/organization/reconcile",{id:row.id});await showPayments(run);}catch(error){if(run===generation)orgStatus.textContent=error.message;}finally{button.disabled=false;}});
+    li.append(button);
+   }
+   orgList.append(li);
+  }
+ }catch(error){if(run===generation)orgStatus.textContent=error.message;}
+}
+orgForm.addEventListener("submit",async event=>{
+ event.preventDefault();if(!canWrite()||orgSubmit.disabled)return;
+ const run=generation;orgSubmit.disabled=true;
+ draftRequestId??=crypto.randomUUID();
+ const payload={...Object.fromEntries(new FormData(orgForm)),id:draftRequestId};
+ try{await post("/api/organization/draft",payload);if(run!==generation)return;draftRequestId=null;orgForm.reset();await showPayments(run);}
+ catch(error){if(run===generation)orgStatus.textContent=error.message;}
+ finally{if(run===generation)orgSubmit.disabled=!agencySelect.options.length||!canWrite();}
+});
+
 const bindings=document.querySelector("#wallet-bindings"),bindingForm=document.querySelector("#bind-wallet"),providers=document.querySelector("#binding-provider"),bindingStatus=document.querySelector("#binding-status"),walletList=document.querySelector("#bound-wallets");
 const bindButton=bindingForm.querySelector("button");
 let identityState=null, generation=0;
@@ -20,7 +71,7 @@ async function showWallets(run=generation){
  try{
   const rows=await call("/api/wallets");
   if(run!==generation)return;
-  walletList.replaceChildren();
+  walletList.replaceChildren();updateAgencyOptions(rows);
   if(!rows.length){bindingStatus.textContent="No verified payment wallets.";return;}
   bindingStatus.textContent="";
   for(const wallet of rows){
@@ -63,7 +114,7 @@ async function call(path,options={}){
   return body;
 }
 function render(identity){
-  const run=++generation;identityState=identity;bindings.hidden=!identity;bindingForm.hidden=identity?.role!=="owner";walletList.replaceChildren();bindingStatus.textContent="";detectProviders();if(identity)void showWallets(run);
+  const run=++generation;identityState=identity;orgPanel.hidden=!identity;orgForm.hidden=!canWrite();orgList.replaceChildren();orgStatus.textContent="";draftRequestId=null;updateAgencyOptions([]);if(identity)void showPayments(run);bindings.hidden=!identity;bindingForm.hidden=identity?.role!=="owner";walletList.replaceChildren();bindingStatus.textContent="";detectProviders();if(identity)void showWallets(run);
   fields.hidden=!identity;empty.hidden=Boolean(identity);logout.hidden=!identity;form.hidden=Boolean(identity);
   fields.replaceChildren();
   if(identity)for(const [name,value] of [["Organization",identity.organization],["Tenant ID",identity.tenantId],["Member",identity.subject],["Role",identity.role]]){

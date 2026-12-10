@@ -5,10 +5,25 @@
 <body><header class="site-header"><nav class="shell navigation" aria-label="Main navigation"><a class="brand" href="/"><span class="symbol symbol-split" aria-hidden="true"></span>SplitLedger</a><a class="button button-outline" href="/workspace">Local workspace →</a></nav></header>
 <main class="shell public-verifier"><section class="verification-heading"><p class="context">ORGANIZATION / ACCESS</p><h1>Your financial <em>identity.</em></h1><p>Sign in with an individually provisioned organization access key. No wallet recovery phrase or private key is required.</p></section>
 <div class="verifier-layout"><form id="account-form" class="verification-feature verifier-form" method="post" action="/api/session/login"><span class="symbol symbol-agency" aria-hidden="true"></span><h2>Organization sign-in</h2><label>Access key<input type="password" name="accessKey" required maxlength="130" autocomplete="off" spellcheck="false"></label><button type="submit" class="button button-primary" disabled>Sign in →</button><p id="account-status" role="status">Checking organization access…</p></form>
-<section class="verification-feature verifier-result" aria-labelledby="identity-title"><span class="symbol symbol-approve" aria-hidden="true"></span><h2 id="identity-title">Session details</h2><p id="identity-empty">A verified session will display your organization and assigned role.</p><dl id="identity-fields" hidden></dl><button id="sign-out" type="button" class="button button-outline" hidden>Sign out</button><p class="verifier-disclaimer">The existing payment workspace still stores drafts locally in this browser. Signing in does not migrate or share those records.</p></section></div>
+<section class="verification-feature verifier-result" aria-labelledby="identity-title"><span class="symbol symbol-approve" aria-hidden="true"></span><h2 id="identity-title">Session details</h2><p id="identity-empty">A verified session will display your organization and assigned role.</p><dl id="identity-fields" hidden></dl><button id="sign-out" type="button" class="button button-outline" hidden>Sign out</button><p class="verifier-disclaimer">The organization ledger is separate from the local workspace. Local records are not imported automatically.</p></section></div>
 <section id="wallet-bindings" class="verification-feature wallet-bindings" hidden aria-labelledby="wallet-binding-title">
  <div class="demo-heading"><span class="symbol symbol-payment" aria-hidden="true"></span><h2 id="wallet-binding-title">Verified payment wallets</h2><span class="demo-label">CIP-30 / CIP-8</span></div>
  <p>Prove control of a testnet payment address with a short-lived signed message. No transaction, fees, private key or recovery phrase are required. This does not prove Preprod funding.</p>
  <form id="bind-wallet" class="verifier-form" hidden><label>Cardano browser wallet<select id="binding-provider"></select></label><button type="submit" class="button button-primary" disabled>Sign ownership challenge →</button></form>
  <p id="binding-status" role="status"></p><ul id="bound-wallets" class="bound-wallets"></ul>
+</section>
+<section id="organization-payments" class="verification-feature wallet-bindings" hidden aria-labelledby="org-payment-title">
+ <div class="demo-heading"><span class="symbol symbol-receipt" aria-hidden="true"></span><h2 id="org-payment-title">Organization payments</h2><span class="demo-label">Preprod · Persistent ledger</span></div>
+ <p>Register expected payouts, issue through the local wallet workspace, then attach the observed invoice output here. Reconcile against the chain whenever needed.</p>
+ <form id="org-draft" class="verifier-form" hidden>
+  <label>Invoice reference<input name="reference" maxlength="80" required></label>
+  <label>Verified agency address<select name="agencyAddress" required></select></label>
+  <label>Collaborator testnet address<input name="collaboratorAddress" maxlength="120" required spellcheck="false"></label>
+  <label>Agency payout (lovelace)<input name="agencyLovelace" inputmode="numeric" pattern="[0-9]+" required></label>
+  <label>Collaborator payout (lovelace)<input name="collaboratorLovelace" inputmode="numeric" pattern="[0-9]+" required></label>
+  <button type="submit" class="button button-primary" disabled>Create persistent draft →</button>
+  <small>1 ADA = 1,000,000 lovelace. Minimum 1 ADA per payout.</small>
+ </form>
+ <p id="org-payment-status" role="status"></p>
+ <ul id="org-payment-list" class="bound-wallets"></ul>
 </section></main></body></html>

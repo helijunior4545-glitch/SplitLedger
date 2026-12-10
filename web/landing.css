@@ -244,6 +244,7 @@ h1 em { color: var(--ink); font-style: italic; }
 .bound-wallets li { display: grid; gap: .5rem; border-top: 1px solid var(--line); padding-block: 1rem; min-width: 0; }
 .bound-wallets code { overflow-wrap: anywhere; color: #78aaff; font-size: .8rem; }
 .bound-wallets button { justify-self: start; }
+.bound-wallets .verifier-form { max-width: 42rem; }
 
 /* Layout stabilization: shared responsive rules, ordered by viewport size. */
 .hero > *, .evidence-layout > *, .monitor-section > *, .developer-layout > *, .workflow-step > * { min-width: 0; }
