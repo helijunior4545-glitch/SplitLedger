@@ -205,3 +205,26 @@ h1 em { color: var(--ink); font-style: italic; }
 .verifier-disclaimer { margin-top:1rem; }
 [hidden] { display:none !important; }
 @media(max-width:48rem){ .evidence-layout,.verifier-layout{grid-template-columns:1fr} .evidence-stage{background-position:center} }
+
+/* Settlement observatory: quiet network texture and color-coded observations. */
+.monitor-section { padding-block:clamp(3rem,7vw,6rem);display:grid;grid-template-columns:.85fr 1.15fr;gap:clamp(1.5rem,5vw,4rem);align-items:center; }
+.monitor-copy h2 { font:400 clamp(2.5rem,4.7vw,4.3rem)/1 Georgia,serif;letter-spacing:-.05em;margin:.8rem 0 1rem; }
+.monitor-copy p:not(.context) { color:var(--muted);max-width:40ch; }
+.monitor-copy .monitor-availability { font-size:.8rem;margin-top:1rem; }
+.monitor-console { overflow:hidden;background:linear-gradient(180deg,#1c1f1cf0,#1c1f1c),url("/art/settlement-network.svg") center/cover;border:1px solid var(--line);border-radius:.75rem;box-shadow:0 20px 50px #0003;min-width:0; }
+.monitor-console h3 { font-size:.9rem; }
+.monitor-track { display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.4rem;padding:1.5rem 1rem .7rem; }
+.monitor-track i { height:1.3rem;background:#323a33;border-radius:.2rem;border:1px solid #48524a;transition:background .25s,box-shadow .25s; }
+.monitor-track i.is-confirmed { background:#59e5c9;border-color:#59e5c9;box-shadow:0 0 12px #59e5c92b; }
+.monitor-metrics { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;padding:.5rem 1rem 1rem; }
+.monitor-metrics div { min-width:0;border:1px solid var(--line);padding:.65rem;border-radius:.35rem;background:#151715b8; }
+.monitor-metrics small,.monitor-metrics strong { display:block;overflow-wrap:anywhere; }
+.monitor-metrics small { color:var(--muted);font-size:.7rem; }
+.monitor-metrics strong { font-size:.9rem;margin-top:.25rem; }
+.monitor-controls { display:flex;flex-wrap:wrap;gap:.5rem;border-top:1px solid var(--line);padding:1rem; }
+.monitor-controls p { flex-basis:100%;color:var(--muted);font-size:.8rem; }
+.monitor-console[data-observation="verified"] #monitor-observation { color:#bbe575; }
+.monitor-console[data-observation="outage"] #monitor-observation { color:#ffb655; }
+.monitor-console[data-observation="review"] #monitor-observation { color:#ff90c7; }
+@media(max-width:48rem){.monitor-section{grid-template-columns:1fr}}
+@media(max-width:32rem){.monitor-metrics{grid-template-columns:1fr}.monitor-track{gap:.2rem}}
