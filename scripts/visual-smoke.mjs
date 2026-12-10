@@ -63,6 +63,12 @@ try {
       return found;
     });
     assert.equal(artwork.length,2,name+" decorative background count");
+    assert.ok(artwork.some(a=>a.image.includes("settlement-panorama.webp")&&a.image.includes("linear-gradient")),name+" hero panorama");
+    if(width>=1024){
+      const bottom=await page.locator("#payment-demo").evaluate(el=>el.getBoundingClientRect().bottom);
+      assert.ok(bottom<=height,name+" demo must fit in the first viewport");
+    }
+    if(name==="laptop") await page.screenshot({path:"artifacts/visual/hero-laptop-fold.png"});
     assert.ok(artwork.every(a=>a.pseudo==="::before"),name+" decorative artwork layer");
     assert.ok(artwork.some(a=>a.image.includes("verification-glass.webp")&&a.image.includes("linear-gradient")),name+" verification overlay");
     assert.equal(await page.locator(".workflow-step").count(),3);

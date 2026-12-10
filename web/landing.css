@@ -212,11 +212,27 @@ h1 em { color: var(--ink); font-style: italic; }
 
 /* Hero watermark, runtime strip and developer documentation. */
 .hero-atlas { position: relative; isolation: isolate; background: var(--paper); }
-.hero-atlas::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url("art/settlement-atlas.svg") right center / cover no-repeat; opacity: .16; mask-image: linear-gradient(90deg, transparent 8%, #000 75%); }
-.hero-atlas .hero { padding-block:clamp(3.8rem,8vw,8rem) clamp(2rem,4vw,4rem); }
+.hero-atlas::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(90deg, #151715 2%, #151715c9 34%, #15171528 100%),
+    url("art/settlement-panorama.webp") 66% 48% / cover no-repeat;
+  opacity: .83;
+}
+.hero-atlas .hero { padding-block: clamp(2rem, 4.2svh, 3.25rem) clamp(1.5rem, 3.4svh, 2.5rem); }
 .hero-kicker { display:flex;align-items:center;gap:.6rem;letter-spacing:.09em;font-size:.72rem; }
 .network-dot { display:inline-block;width:.45rem;height:.45rem;background:#59e5c9;border-radius:50%;box-shadow:0 0 10px #59e5c966;flex:none; }
-.hero-atlas .split-visual { box-shadow:0 26px 70px #0007,0 0 0 1px #ffffff05; }
+.hero-atlas .split-visual {
+  background: #191d19c9;
+  backdrop-filter: blur(9px);
+  box-shadow: 0 22px 58px #0007, inset 0 1px #ffffff0b;
+}
+.hero-atlas .visual-grid { background: radial-gradient(ellipse at 50% 20%, #29332bc9, #191d19a8 72%); }
+.hero-atlas .settlement-explorer { background: #151915c9; }
+.hero-atlas .demo-controls { background: #222622e6; }
 .platform-strip { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1rem;padding:1.15rem 0 1.4rem;border-top:1px solid var(--line); }
 .platform-strip small,.platform-strip strong { display:block; }
 .platform-strip small { font-size:.64rem;letter-spacing:.08em;color:var(--muted);margin-bottom:.35rem; }
@@ -326,7 +342,7 @@ h1 em { color: var(--ink); font-style: italic; }
 }
 @media (max-width: 48rem) {
   .verifier-layout { grid-template-columns: 1fr; }
-  .hero-atlas::before { background-position: center; opacity: .09; }
+  .hero-atlas::before { background-position: center, 65% top; opacity: .6; }
   .evidence-stage::before { background-position: center, 63% center; opacity: .52; }
   .platform-strip { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
@@ -403,4 +419,16 @@ h1 em { color: var(--ink); font-style: italic; }
 @media (max-width: 36rem) {
   .operation-exception { grid-template-columns: auto minmax(0, 1fr); }
   .operation-exception button { grid-column: 2; justify-self: start; }
+}
+
+
+@media (min-width: 56.01rem) {
+  .hero-atlas .hero { column-gap: clamp(1.5rem, 4vw, 3.75rem); }
+  .hero-atlas h1 { font-size: clamp(3.1rem, 5.6vw, 5.6rem); }
+  .hero-atlas .visual-grid { padding-block: .95rem; }
+  .hero-atlas .connector { height: 2.35rem; }
+  .hero-atlas .settlement-explorer { padding-block: .6rem; }
+  .hero-atlas .settlement-explorer button { min-height: 3.15rem; padding-block: .38rem; }
+  .hero-atlas .phase-readout { min-height: 4rem; }
+  .hero-atlas .demo-controls { padding-block: .68rem; }
 }

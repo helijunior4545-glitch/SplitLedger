@@ -73,10 +73,12 @@ for (const file of ["/art/settlement-atlas.svg","/art/settlement-network.svg","/
   const response = await request(prefix+file,200);
   assert.match(response.headers.get("content-type"), /image\/svg\+xml/);
 }
-const glass = await request(prefix+"/art/verification-glass.webp",200);
-assert.match(glass.headers.get("content-type"), /image\/webp/);
-assert.match(glass.headers.get("cache-control"), /immutable/);
-assert.equal(Buffer.from(await glass.arrayBuffer()).subarray(8,12).toString(),"WEBP");
+for (const file of ["verification-glass.webp","settlement-panorama.webp"]) {
+  const artwork = await request(prefix+"/art/"+file,200);
+  assert.match(artwork.headers.get("content-type"), /image\/webp/);
+  assert.match(artwork.headers.get("cache-control"), /immutable/);
+  assert.equal(Buffer.from(await artwork.arrayBuffer()).subarray(8,12).toString(),"WEBP");
+}
 assert.match((await request("/",200)).headers.get("cache-control"),/no-store/);
 assert.match((await request("/landing.css",200)).headers.get("cache-control"),/no-store/);
 await request("/assets/obsolete/landing.js",404);
