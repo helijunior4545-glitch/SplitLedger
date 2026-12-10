@@ -9,6 +9,8 @@ permissions:
   contents: read
 
 jobs:
+  ledger:
+    uses: ./.github/workflows/payment-ledger.yml
   validate:
     strategy:
       fail-fast: false
@@ -62,7 +64,7 @@ jobs:
           compression-level: 0
 
   publish:
-    needs: validate
+    needs: [validate, ledger]
     if: ${{ always() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -74,11 +76,11 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/download-artifact@v4
-        if: needs.validate.result == 'success'
+        if: needs.validate.result == 'success' && needs.ledger.result == 'success'
         with:
           name: studio-arm64
       - name: Publish the tested ARM64 image
-        if: needs.validate.result == 'success'
+        if: needs.validate.result == 'success' && needs.ledger.result == 'success'
         run: |
           set -euo pipefail
           image="ghcr.io/${GITHUB_REPOSITORY,,}-studio-web"
@@ -90,5 +92,5 @@ jobs:
           [[ "$digest" =~ @sha256:[a-f0-9]{64}$ ]]
           gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=success -f context=lojasnova/studio-web -f target_url="https://$digest" -f description="Verified ARM64 OCI runtime"
       - name: Report validation or publication failure
-        if: ${{ always() && (needs.validate.result != 'success' || failure()) }}
+        if: ${{ always() && (needs.validate.result != 'success' || needs.ledger.result != 'success' || failure()) }}
         run: gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=failure -f context=lojasnova/studio-web -f description="Studio OCI validation or publication failed"

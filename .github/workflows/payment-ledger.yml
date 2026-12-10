@@ -4,6 +4,7 @@ on:
     branches: [main]
   push:
     branches: ['main', 'v2/payment-ledger-foundation', 'v3/postgres-runtime']
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
