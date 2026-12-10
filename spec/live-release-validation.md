@@ -7,7 +7,7 @@
 - Existing Yaci devnet task may skip when its executable is missing. Do not describe a skip as a successful live devnet test.
 
 ## Real environment checklist
-1. Deploy the validated OCI digest via Studio, with a dedicated PostgreSQL database, seven migrations, restricted runtime grants and exact HTTPS origin. See postgres-runtime-v3.md. Do not put migration credentials into the web runtime.
+1. Deploy the validated OCI digest via Studio, with a dedicated PostgreSQL database, eight migrations, restricted runtime grants and exact HTTPS origin. See postgres-runtime-v3.md. Do not put migration credentials into the web runtime.
 2. Set a real Preprod provider key and provision a test organization. Enable read-only developer API and enroll its dedicated operator in monitor configuration. If testing webhook, configure a receiver under your control and verify HMAC, timestamp and durable deduplication.
 3. In /account sign in and prove control of the agency address; register a persistent draft. In the organization ledger prepare and authorize issuance with a funded Preprod wallet containing a UTxO at the verified agency address. Review/sign issuance yourself. The ledger reserves the exact output before submission; use reconciliation to observe it. In /pay use a funded payer wallet and suitable collateral. Review/sign yourself. Never share seed phrases or private keys.
 4. Confirm the monitored record progresses to verified with at least eight confirmations. Inspect the public /verify receipt and the stored audit events. If testing webhook, independently verify the receiver log and deduplication; HTTP 2xx in the outbox alone is not independent receiver evidence.
