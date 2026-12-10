@@ -87,3 +87,7 @@ node scripts/studio-http-smoke.mjs
 ## Release validation (V3.7)
 
 The publication gate includes real disposable PostgreSQL, authenticated HTTP contract tests, browser smoke and local wallet transaction construction using the compiled validator inside the tested OCI image. These are not live funded transactions. See [live release checklist](spec/live-release-validation.md) for a read-only verification command and the remaining deployment prerequisites. A live result is not claimed until a real Preprod settlement has been independently re-read and matched to the enterprise ledger.
+
+### Administrative database bootstrap
+
+With the dedicated database and two separate existing roles prepared, use `npm run db:bootstrap` for read-only planning and `npm run db:bootstrap -- --apply` for atomic migrations and runtime grants. See the [configuration guide](spec/postgres-runtime-v3.md#v41-administrative-bootstrap). Production activation remains an explicit operator action.

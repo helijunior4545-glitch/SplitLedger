@@ -10,3 +10,6 @@ The V3 codebase provides optional enterprise identity, persistent invoice terms,
 
 ## V4.0 first visual revision
 The existing hero now includes a five-stage illustrative sequence with coordinated movement. No new landing section, new image, or new stylesheet. The operations link opens /account. OCI test fixture is mounted read-only from the checked-out source to keep test files out of distributed images.
+
+## V4.1 operational bootstrap
+A one-shot administrative command plans or applies migrations and least-privilege grants using separate existing roles and explicit database confirmation. No automatic production migration, external provider activation or funded transaction is implied. The public landing is unchanged during this backend step.

@@ -1,6 +1,6 @@
 # PostgreSQL runtime integration (V3.0)
 
-The existing browser-local workspace remains functional. PostgreSQL runtime is explicitly opt-in. It Browser organization access is optional in V3.1; payment workspace persistence and continuous monitoring remain disabled.
+The existing browser-local workspace remains functional. PostgreSQL runtime is explicitly opt-in. Browser organization access is optional in V3.1; payment workspace persistence and continuous monitoring remain disabled.
 
 1. Provision a dedicated database. Use a separate migration owner and a LOGIN runtime role with NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION; never use the Studio administrative credential for the web runtime.
 2. Run `npm run db:migrate` once with SPLITLEDGER_MIGRATION_DATABASE_URL pointing at the migration owner. Do not put this variable in the web service. Migrations use a transaction advisory lock and record SHA-256 digests. Existing manually applied schemas without migration history require explicit reconciliation, not automatic adoption.
@@ -9,7 +9,7 @@ The existing browser-local workspace remains functional. PostgreSQL runtime is e
 ```sql
 GRANT USAGE ON SCHEMA public TO splitledger_runtime;
 GRANT SELECT ON sl_schema_migrations,sl_tenants,sl_memberships,sl_api_credentials TO splitledger_runtime;
-GRANT SELECT,INSERT,UPDATE ON sl_invoices,sl_monitor_observations,sl_browser_sessions,sl_wallet_challenges,sl_verified_wallets TO splitledger_runtime;
+GRANT SELECT,INSERT,UPDATE ON sl_invoices,sl_monitor_observations,sl_browser_sessions,sl_wallet_challenges,sl_verified_wallets,sl_webhook_outbox TO splitledger_runtime;
 GRANT SELECT,INSERT ON sl_payment_events TO splitledger_runtime;
 ```
 
@@ -41,3 +41,13 @@ The account UI reuses the existing payment list with collapsible invoice details
 Apply migration 006 before enabling the runtime; add GRANT SELECT,INSERT,UPDATE ON sl_webhook_outbox TO splitledger_runtime. The append-only confirmation event inserts an outbox row in the same transaction via an invoker trigger. Only confirmation events created after migration 006 are enqueued (no historical backfill). Enable SPLITLEDGER_DEVELOPER_API_ENABLED=1 for read-only GET /api/v1/operations and /api/v1/audit?id=<uuid> using Authorization: Bearer <provisioned ledger credential>. Existing credential expiry, revocation and membership apply. Browser cookie alone is not accepted. Do not put keys into URLs or client bundles. No separate scoped key-management UI or external payment mutations yet.
 
 For webhook delivery, set SPLITLEDGER_WEBHOOK_ENABLED=1 and SPLITLEDGER_WEBHOOK_TARGETS to a protected JSON array of tenantId, HTTPS url, and secret (32 random bytes encoded as 64 lowercase hex characters). Exactly one administrator-approved destination per tenant, no redirects, port 443 only, public IPv4 DNS answers only, pinned TLS connection. Deployment egress firewall is still required. Do not point targets at untrusted relays; do not change a target while its outbox contains pending events unless intentionally transferring delivery. No web UI accepts destination URLs. The body contains payment.confirmed, stable event ID, invoice and evidence references, not payout addresses or credentials. Header X-SplitLedger-Timestamp is Unix seconds; X-SplitLedger-Signature is v1=hex(HMAC-SHA256(secret bytes, timestamp + "." + exact raw body)). Receivers must verify in constant time, reject stale timestamps (e.g. beyond five minutes), deduplicate event IDs durably, and return 2xx only after persisting. At-least-once delivery within retry budget; duplicate delivery is possible after crash or timeout. Claims use SKIP LOCKED, 60s leases and bounded 8 attempts, retry delay 30s exponential up to one hour. Exhausted events are dead; administrative inspection/requeue procedures and destination rotation must be developed before broad rollout. The worker is optional and reports local process state. Tests use disposable PostgreSQL and local signing fixtures, not a live external receiver.
+
+## V4.1 administrative bootstrap
+On a dedicated database, create two distinct existing login roles through the trusted database administrator: a migration owner with schema DDL rights, and an unprivileged runtime role with no role memberships, no ownership and no public schema CREATE privilege. Run in a private one-shot environment containing both DSNs and SPLITLEDGER_BOOTSTRAP_CONFIRM_DATABASE set to the exact database name. Host, port and database must match in both DSNs. Names are limited to lowercase SQL identifiers. TLS follows the same verified TLS defaults as runtime; a private-network exception must be explicit. No credentials are generated or printed by this command.
+
+```sh
+npm run db:bootstrap
+npm run db:bootstrap -- --apply
+```
+
+The first command plans and inspects without writes; the second applies the six checksummed migrations and exact grants in one transaction, with advisory locking. It refuses unknown migration history, unexpected existing grants, privileged runtime roles and untracked schema. It does not revoke privileges, adopt untracked data, create databases or roles, change network settings or provision an organization. If the post-commit runtime probe fails, the command exits nonzero; applied schema changes remain committed and must be inspected before retrying. A backup and dedicated database are prerequisites. Run the existing db:provision-organization separately in a protected terminal after readiness succeeds. Keep the migration DSN out of the web service. No automatic production changes were performed.
