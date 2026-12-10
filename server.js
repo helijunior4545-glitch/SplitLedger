@@ -104,7 +104,7 @@ async function ledgerStatus() {
 const monitorRuntime = startMonitorRuntime(ledgerPool,{ledgerStatus,log:event=>console.log(JSON.stringify(event))});
 const webhookRuntime=startWebhookRuntime(ledgerPool,{ledgerStatus,log:event=>console.log(JSON.stringify(event))});
 const developerEnabled=process.env.SPLITLEDGER_DEVELOPER_API_ENABLED==="1";
-const handleDeveloper=createDeveloperHandler({pool:ledgerPool,ledgerStatus,enabled:developerEnabled});
+const handleDeveloper=createDeveloperHandler({pool:ledgerPool,ledgerStatus,readJson,enabled:developerEnabled});
 const accountOrigin = publicOrigin(process.env.SPLITLEDGER_PUBLIC_ORIGIN);
 const handleIdentity = createIdentityHandler({pool:ledgerPool,origin:accountOrigin,ledgerStatus,readJson,
   getPreprodReader:()=>createPreprodReader(process.env.BLOCKFROST_PROJECT_ID),

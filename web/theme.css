@@ -139,3 +139,16 @@
 #treasury-receipt-count { margin-inline-start: .5rem; }
 #treasury-receipts { margin-top: .55rem; }
 #treasury-receipts .text-link { justify-self: start; }
+
+.accounting-handoff {
+  display: inline-block;
+  width: fit-content;
+  padding: .2rem .55rem;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  color: var(--muted);
+  font-size: .78rem;
+  animation: hero-arrive .22s ease-out both;
+}
+.accounting-handoff[data-state="posted"] { color: var(--green, #bbe575); }
+.accounting-handoff[data-state="review"] { color: var(--amber, #ffb655); }

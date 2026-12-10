@@ -42,7 +42,9 @@
  <p id="operations-as-of" class="operations-note" role="status"></p>
  <details id="draft-details" hidden><summary>Create an invoice</summary><p>Register expected payouts, then authorize issuance directly in the organization ledger. The exact transaction output is reserved before submission.</p>
  <form id="org-draft" class="verifier-form" hidden>
-  <label>Invoice reference<input name="reference" maxlength="80" required></label>
+  <label>Invoice reference or purpose<input name="reference" maxlength="80" required></label>
+  <label>Customer reference <small>(optional)</small><input name="customerReference" maxlength="120" autocomplete="off"></label>
+  <label>Order or contract reference <small>(optional)</small><input name="orderReference" maxlength="120" autocomplete="off"></label>
   <label>Verified agency address<select name="agencyAddress" required></select></label>
   <label>Collaborator testnet address<input name="collaboratorAddress" maxlength="120" required spellcheck="false"></label>
   <label>Agency payout (lovelace)<input name="agencyLovelace" inputmode="numeric" pattern="[0-9]+" required></label>

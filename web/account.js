@@ -190,6 +190,12 @@ function auditControls(row,run){
     const item=document.createElement("p");item.textContent="#"+event.sequence+" · "+event.kind+" · "+new Date(event.created_at).toLocaleString();content.append(item);
     if(event.evidence?.evidenceDigest){const code=document.createElement("code");code.textContent=event.evidence.evidenceDigest;content.append(code);}
    }
+   if (audit.posting) {
+    const posting=document.createElement("p");
+    posting.textContent="Accounting posting · "+audit.posting.externalReference+" · "+new Date(audit.posting.recordedAt).toLocaleString()+
+     " · confirmation #"+audit.posting.sequence+(audit.posting.needsReview?" · Review required":"");
+    content.append(posting);
+   }
    if(Array.isArray(audit.deliveries)&&audit.deliveries.length){
     const heading=document.createElement("strong");heading.textContent="Recorded webhook deliveries";content.append(heading);
     for(const delivery of audit.deliveries){
@@ -233,11 +239,22 @@ async function showPayments(run=generation){
    heading.className="operation-row-heading";title.textContent=row.reference;state.className="operation-state";state.dataset.state=row.state;state.textContent=row.state.replaceAll("_"," ");heading.append(title,state);
    details.textContent=formatADA(row.agency_lovelace)+" agency · "+formatADA(row.collaborator_lovelace)+" collaborator";
    li.append(heading,details);
+   if (row.posting_status) {
+    const handoff=document.createElement("p");
+    handoff.className="accounting-handoff";
+    handoff.dataset.state=row.posting_status;
+    handoff.textContent={
+     posted:"Posted to accounting",
+     awaiting_posting:"Awaiting accounting confirmation",
+     review:"Accounting review required",
+    }[row.posting_status];
+    li.append(handoff);
+   }
    const audit = auditControls(row, run);
    if (row.attention) li.append(exceptionCard(row, expand, audit));
    summary.textContent="Payment details & actions";expand.append(summary);
    const body=document.createElement("div");body.className="operation-detail";
-   for(const [label,value] of [["Agency",row.agency_address],["Collaborator",row.collaborator_address],["Output",row.invoice_output],["Payment",row.payment_hash],["Latest observation",row.observation],["Confirmations",row.confirmations],["Last checked",row.checked_at?new Date(row.checked_at).toLocaleString():null]]){
+   for(const [label,value] of [["Customer reference",row.customer_reference],["Order or contract",row.order_reference],["Webhook delivery",row.delivery_state],["Accounting reference",row.posting_reference],["Posted on",row.posted_at?new Date(row.posted_at).toLocaleString():null],["Agency",row.agency_address],["Collaborator",row.collaborator_address],["Output",row.invoice_output],["Payment",row.payment_hash],["Latest observation",row.observation],["Confirmations",row.confirmations],["Last checked",row.checked_at?new Date(row.checked_at).toLocaleString():null]]){
     if(value===null||value===undefined)continue;
     const detail=document.createElement("code");detail.textContent=label+": "+value;body.append(detail);
    }
