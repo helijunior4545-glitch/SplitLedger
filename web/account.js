@@ -106,6 +106,7 @@ function exceptionCard(row, details, audit) {
   const canRecheck = canWrite() && recheckableStates.includes(row.state);
   const target = canRecheck ? details : audit;
   const action = actionButton(canRecheck ? "Review & recheck" : "Inspect audit evidence", () => {
+    details.open = true;
     target.open = true;
     target.querySelector("summary").focus();
   });
@@ -168,30 +169,122 @@ next.addEventListener("click",()=>{if(nextCursor){cursors.push(nextCursor);void 
 function actionButton(label,handler){
  const button=document.createElement("button");button.type="button";button.className="button button-outline";button.textContent=label;button.addEventListener("click",handler);return button;
 }
+const eventLabels = new Map([
+ ["issuance_prepared","Invoice transaction prepared"],
+ ["issuance_submitted","Issuance submitted"],
+ ["issuance_observed","Invoice observed on Preprod"],
+ ["settlement_observed","Payment observed on Preprod"],
+ ["confirmation_reached","Settlement verified"],
+ ["rollback_observed","Chain rollback recorded"],
+ ["cancellation_observed","Cancellation observed"],
+ ["mismatch_observed","Invoice mismatch recorded"],
+]);
+
+function addInvoiceTime(parent, value, prefix = "") {
+ if (!value || !Number.isFinite(Date.parse(value))) return;
+ const stamp = document.createElement("time");
+ stamp.dateTime = value;
+ stamp.textContent = prefix + new Date(value).toLocaleString();
+ parent.append(stamp);
+}
+
+function invoiceNextStep(row) {
+ if (row.posting_status === "review") return "Compare the current chain evidence with the accounting entry before making an adjustment.";
+ if (row.attention) return canWrite() && recheckableStates.includes(row.state)
+  ? "Reconcile on Preprod and inspect the latest evidence." : "Review the evidence and ask an operator to investigate.";
+ if (row.state === "draft") return canWrite()
+  ? "Issue with a Preprod wallet or attach a matching invoice output." : "An operator needs to issue this invoice.";
+ if (row.state === "issuing") return row.prepared_issuance && canWrite()
+  ? "Resume the prepared wallet transaction or reconcile its existing output." : "Wait for the issued output to be observed.";
+ if (row.state === "issued") return "Share the checkout link with the customer.";
+ if (row.state === "confirming") return "Wait for the settlement to reach the confirmation policy.";
+ if (row.posting_status === "posted") return "Open the audit evidence to review or export the completed record.";
+ if (row.state === "verified") {
+  if (row.delivery_state === "dead") return identityState?.role === "owner"
+   ? "Review the failed webhook delivery below and requeue it if recovery is available."
+   : "Ask an owner to review the failed webhook delivery.";
+  if (row.delivery_state === "delivered") return "The webhook was delivered. Wait for the accounting system to confirm its entry.";
+  return "Check webhook delivery and wait for accounting confirmation.";
+ }
+ return "Review the audit evidence before taking further action.";
+}
+
+function invoiceSummary(row) {
+ const grid = document.createElement("div");
+ grid.className = "invoice-summary";
+ const groups = [
+  ["Commercial record", [
+   ["Customer reference",row.customer_reference ?? "Not recorded"],
+   ["Order or contract",row.order_reference ?? "Not recorded"],
+   ["Invoice reference or purpose",row.reference],
+  ]],
+  ["Expected payouts", [
+   ["Total",formatADA(BigInt(row.agency_lovelace)+BigInt(row.collaborator_lovelace))],
+   ["Agency",formatADA(row.agency_lovelace)],
+   ["Collaborator",formatADA(row.collaborator_lovelace)],
+  ]],
+  ["Accounting handoff", [
+   ["Webhook delivery",row.delivery_state ?? "No delivery recorded"],
+   ["Accounting reference",row.posting_reference ?? "No posting recorded"],
+   ["Recorded at",row.posted_at ? new Date(row.posted_at).toLocaleString() : null],
+  ]],
+ ];
+ for (const [title, fields] of groups) {
+  const section = document.createElement("div");
+  const heading = document.createElement("h3");
+  const values = document.createElement("dl");
+  heading.textContent = title;
+  for (const [name, value] of fields) {
+   if (value === null) continue;
+   const term = document.createElement("dt"), detail = document.createElement("dd");
+   term.textContent = name;
+   detail.textContent = value;
+   values.append(term, detail);
+  }
+  section.append(heading, values);
+  grid.append(section);
+ }
+ return grid;
+}
+
 function auditControls(row,run){
  const panel=document.createElement("details"),summary=document.createElement("summary"),content=document.createElement("div");
- summary.textContent="Audit trail & evidence";panel.append(summary,content);
+ summary.textContent="Timeline & audit evidence";panel.className="invoice-timeline";panel.append(summary,content);
+ content.setAttribute("aria-live","polite");
  let loading=false,loaded=false;
  panel.addEventListener("toggle",async()=>{
   if(!panel.open||loaded||loading||run!==generation)return;
   loading=true;content.textContent="Loading stored events…";
   try{
    const audit=await call("/api/organization/audit?"+new URLSearchParams({id:row.id}));
-   if(run!==generation)return;
+   if(run!==generation||!panel.isConnected)return;
+   content.removeAttribute("aria-live");
    loaded=true;content.replaceChildren();
    const note=document.createElement("p");note.textContent=audit.truncated?"Latest 100 of "+audit.eventCount+" events. Export is partial.":audit.eventCount+" stored events. Not a fresh chain verification.";content.append(note);
-   if (audit.invoice?.expectedPayouts) {
-    const { agency, collaborator } = audit.invoice.expectedPayouts;
-    const terms = document.createElement("p");
-    terms.textContent = `Invoice terms: ${formatADA(agency.lovelace)} agency · ${formatADA(collaborator.lovelace)} collaborator.`;
-    content.append(terms);
+   const timeline = document.createElement("ol");
+   timeline.className = "invoice-events";
+   const addEvent = (label, date) => {
+    const item = document.createElement("li"), title = document.createElement("strong");
+    title.textContent = label;
+    item.append(title);
+    addInvoiceTime(item, date);
+    timeline.append(item);
+    return item;
+   };
+   if (audit.invoice?.createdAt) addEvent("Invoice registered", audit.invoice.createdAt);
+   for (const event of audit.events) {
+    const item = addEvent(eventLabels.get(event.kind) ?? event.kind.replaceAll("_"," "), event.created_at);
+    if (event.kind === "settlement_observed") addInvoiceTime(item, event.evidence?.recordedAt, "Block time · ");
+    if (event.evidence?.evidenceDigest) {
+     const code = document.createElement("code");
+     code.textContent = event.evidence.evidenceDigest;
+     item.append(code);
+    }
    }
-   for(const event of audit.events){
-    const item=document.createElement("p");item.textContent="#"+event.sequence+" · "+event.kind+" · "+new Date(event.created_at).toLocaleString();content.append(item);
-    if(event.evidence?.evidenceDigest){const code=document.createElement("code");code.textContent=event.evidence.evidenceDigest;content.append(code);}
-   }
+   content.append(timeline);
    if (audit.posting) {
     const posting=document.createElement("p");
+    posting.className="invoice-posting";
     posting.textContent="Accounting posting · "+audit.posting.externalReference+" · "+new Date(audit.posting.recordedAt).toLocaleString()+
      " · confirmation #"+audit.posting.sequence+(audit.posting.needsReview?" · Review required":"");
     content.append(posting);
@@ -232,6 +325,8 @@ async function showPayments(run=generation){
   const data=await call("/api/organization/operations?"+params);
   if(run!==generation||request!==paymentRequest)return;
   renderMetrics(data.summary);renderControlPlane(data);renderExceptionQueue(data);asOf.textContent="Ledger snapshot · "+new Date(data.asOf).toLocaleString()+". Indicators may overlap; recent observation is not absolute finality.";
+  const openInvoices = new Set([...orgList.querySelectorAll("details[data-invoice][open]")].map(el=>el.dataset.invoice));
+  const openTrails = new Set([...orgList.querySelectorAll(".invoice-timeline[open]")].map(el=>el.closest("[data-invoice]").dataset.invoice));
   orgList.replaceChildren();nextCursor=data.nextCursor;next.disabled=!nextCursor;previous.disabled=cursors.length===1;
   orgStatus.textContent=data.rows.length?"Page "+cursors.length+" · "+data.rows.length+" invoices.":"No invoices match this filter.";
   for(const row of data.rows){
@@ -253,10 +348,28 @@ async function showPayments(run=generation){
    const audit = auditControls(row, run);
    if (row.attention) li.append(exceptionCard(row, expand, audit));
    summary.textContent="Payment details & actions";expand.append(summary);
+   expand.dataset.invoice=row.id;
+   expand.open=openInvoices.has(row.id);
    const body=document.createElement("div");body.className="operation-detail";
-   for(const [label,value] of [["Customer reference",row.customer_reference],["Order or contract",row.order_reference],["Webhook delivery",row.delivery_state],["Accounting reference",row.posting_reference],["Posted on",row.posted_at?new Date(row.posted_at).toLocaleString():null],["Agency",row.agency_address],["Collaborator",row.collaborator_address],["Output",row.invoice_output],["Payment",row.payment_hash],["Latest observation",row.observation],["Confirmations",row.confirmations],["Last checked",row.checked_at?new Date(row.checked_at).toLocaleString():null]]){
+   const nextStep = document.createElement("p"), nextLabel = document.createElement("strong");
+   nextStep.className = "invoice-next-step";
+   nextLabel.textContent = "Next step";
+   nextStep.append(nextLabel, invoiceNextStep(row));
+   body.append(nextStep, invoiceSummary(row));
+   const identifiers = document.createElement("details"), identifierLabel = document.createElement("summary");
+   identifierLabel.textContent = "Chain identifiers & observation";
+   identifiers.append(identifierLabel);
+   for(const [label,value] of [["Agency address",row.agency_address],["Collaborator address",row.collaborator_address],["Invoice output",row.invoice_output],["Payment hash",row.payment_hash],["Latest observation",row.observation],["Confirmations",row.confirmations],["Last checked",row.checked_at?new Date(row.checked_at).toLocaleString():null]]){
     if(value===null||value===undefined)continue;
-    const detail=document.createElement("code");detail.textContent=label+": "+value;body.append(detail);
+    const detail=document.createElement("code");detail.textContent=label+": "+value;identifiers.append(detail);
+   }
+   if (identifiers.childElementCount > 1) body.append(identifiers);
+   if (row.invoice_output && row.payment_hash && row.state === "verified") {
+    const link = document.createElement("a");
+    link.className = "text-link";
+    link.href = "/verify?" + new URLSearchParams({invoiceOutput:row.invoice_output,paymentHash:row.payment_hash});
+    link.textContent = "Verify the settlement on Preprod →";
+    body.append(link);
    }
    if(row.invoice_output&&row.state==="issued"&&row.observation!=="review_required"&&row.observation!=="not_found"){const link=document.createElement("a");link.className="button button-outline";link.href="/pay?"+new URLSearchParams({invoiceOutput:row.invoice_output});link.textContent="Open payment link →";body.append(link);}
    if(canWrite()&&row.state==="draft"){
@@ -272,7 +385,8 @@ async function showPayments(run=generation){
     const button=actionButton("Reconcile on Preprod",async()=>{button.disabled=true;try{await post("/api/organization/reconcile",{id:row.id});await showPayments(run);}catch(error){if(run===generation)orgStatus.textContent=error.message;}finally{button.disabled=false;}});
     body.append(button);
    }
-   expand.append(body);li.append(expand,audit);orgList.append(li);
+   expand.append(body,audit);li.append(expand);orgList.append(li);
+   if (openTrails.has(row.id)) audit.open=true;
   }
  }catch(error){
   if(run===generation&&request===paymentRequest){orgStatus.textContent=error.message;metrics.replaceChildren();clearControlPlane();exceptionQueue.hidden=true;asOf.textContent="Current ledger snapshot unavailable.";orgList.replaceChildren();previous.disabled=cursors.length===1;}
