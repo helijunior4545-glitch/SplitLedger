@@ -117,7 +117,19 @@ function auditControls(row,run){
    }
    if(Array.isArray(audit.deliveries)&&audit.deliveries.length){
     const heading=document.createElement("strong");heading.textContent="Recorded webhook deliveries";content.append(heading);
-    for(const delivery of audit.deliveries){const item=document.createElement("p");item.textContent="#"+delivery.sequence+" · "+delivery.state+" · "+delivery.attempts+" attempts"+(delivery.delivered_at?" · "+new Date(delivery.delivered_at).toLocaleString():"");content.append(item);}
+    for(const delivery of audit.deliveries){
+     const item=document.createElement("p");item.textContent="#"+delivery.sequence+" · "+delivery.state+" · "+delivery.attempts+" attempts"+(delivery.delivered_at?" · "+new Date(delivery.delivered_at).toLocaleString():"")+(delivery.recoveries?" · "+delivery.recoveries+" recovery cycles":"");content.append(item);
+     if(identityState?.role==="owner"&&delivery.state==="dead"&&Number(delivery.recoveries)<2){
+      const button=actionButton("Requeue exhausted delivery",async()=>{
+       if(run!==generation||identityState?.role!=="owner")return;
+       if(!window.confirm("Requeue this existing confirmation notification? The receiver may receive a duplicate. No funds will move."))return;
+       button.disabled=true;
+       try{await post("/api/organization/requeue-webhook",{invoiceId:row.id,sequence:delivery.sequence,confirm:true});if(run===generation){await showPayments(run);orgStatus.textContent="Existing notification requeued. No payment was created.";}}
+       catch(error){if(run===generation)orgStatus.textContent=error.message;button.disabled=false;}
+      });content.append(button);
+     }
+    }
+    if(Array.isArray(audit.recoveries))for(const entry of audit.recoveries){const item=document.createElement("p");item.textContent="Recovery "+entry.recovery+" · event "+entry.sequence+" · "+entry.subject+" · "+new Date(entry.created_at).toLocaleString();content.append(item);}
    }
    content.append(actionButton("Export audit JSON",()=>{
     if(run!==generation)return;

@@ -32,6 +32,7 @@ await request("/api/organization/operations",503);
 await request("/api/organization/audit",503);
 await request("/api/organization/draft",405);
 await request("/api/organization/prepare-issue",405);
+await request("/api/organization/requeue-webhook",405);
 await request("/api/wallets/challenge",405);
 await request("/api/session/login",405);
 const account=await (await request("/account",200)).text();
