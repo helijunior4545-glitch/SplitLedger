@@ -17,7 +17,7 @@
 #batch-status,#batch-control-status { margin-top: .65rem; font-size: .8rem; overflow-wrap: anywhere; }
 #batch-result { animation: hero-arrive .24s ease-out both; }
 .batch-filter { display: flex; align-items: center; gap: .65rem; font-size: .86rem; color: var(--muted); }
-.batch-filter select { padding: .45rem .65rem; border: 1px solid var(--line); border-radius: .35rem; background: var(--paper); color: var(--ink); font: inherit; }
+.batch-filter select { width:auto; max-width:100%; padding:.45rem .65rem; }
 .batch-invoices { list-style: none; padding: 0; margin: .8rem 0 0; }
 .batch-invoices li { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(7rem,auto); gap: .55rem .9rem; align-items: center; padding: .75rem .3rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .batch-invoices small { display: block; color: var(--muted); }

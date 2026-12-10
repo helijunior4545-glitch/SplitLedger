@@ -15,6 +15,17 @@
   --pink: #8b306e;
   --green: #386320;
   --amber: #85500b;
+  --recipient-pink: var(--pink);
+  --panel: linear-gradient(145deg,#ffffff,#f7faf7 85%);
+  --panel-shadow: 0 14px 38px #10251f0e, inset 0 1px #fff;
+  --metric-shadow: 0 5px 18px #10251f09;
+  --field: #fff;
+  --hover-surface: #e5eee6;
+  --button-ink: #fff;
+  --disabled-surface: #dfe7df;
+  --focus: #397652;
+  --blue-tint: #e8effc;
+  --green-tint: #e7f1e0;
 }
 
 .theme-toggle {
@@ -42,67 +53,6 @@
 .workspace-page header nav { align-items: center; }
 .checkout-page .theme-toggle { margin-inline-start: auto; }
 
-:root:not([data-theme="dark"]) {
-  :focus-visible { outline-color: #397652; }
-  .button-primary, :is(.workspace-page, .checkout-page) main button:not(.secondary-button) {
-    color: white;
-  }
-  :is(.workspace-page, .checkout-page) main button:disabled {
-    background: #dfe7df;
-    color: var(--muted);
-  }
-  :is(.workspace-page, .checkout-page) main :is(section, form),
-  .verification-feature, .control-allocation, .control-infrastructure {
-    background: var(--paper);
-    box-shadow: 0 6px 22px #10251f0a;
-  }
-  .workspace-page main :is(.receipt form, #issue-form) {
-    background: transparent;
-    box-shadow: none;
-  }
-  .operations-metrics > div, .operations-list li, .reconciliation-queue,
-  .verification-signal, .settlement-stages, .secondary-button, .linked-record {
-    background: var(--surface);
-  }
-  .secondary-button:hover { background: #e5eee6; }
-  .record-state { background: #e8effc; color: var(--blue); }
-  .state-verified { background: #e7f1e0; color: var(--green); }
-
-  .symbol-split, .symbol-distribute { --symbol-color: var(--teal); }
-  .symbol-agency { --symbol-color: var(--blue); }
-  .symbol-collaborator, .symbol-attention { --symbol-color: var(--pink); }
-  .symbol-receipt, .symbol-approve { --symbol-color: var(--green); }
-  .symbol-payment, .symbol-offline { --symbol-color: var(--amber); }
-
-  .workspace-page #agency, .checkout-page #checkout-terms > div[data-recipient="agency"] dd,
-  .control-allocation dl > div:nth-child(odd) dd, .operation-state, .bound-wallets code {
-    color: var(--blue);
-  }
-  .workspace-page #collaborator, .checkout-page #checkout-terms > div[data-recipient="collaborator"] dd,
-  .control-allocation dl > div:nth-child(even) dd, .evidence-steps li[data-state="failed"] [data-result] {
-    color: var(--pink);
-  }
-  .workspace-page #total, .checkout-page #checkout-terms > div:first-child dd,
-  .control-infrastructure dd, .operations-metrics [data-metric="recent"] dd,
-  .settlement-stages li[data-progress="done"], #reconciliation-filters [aria-pressed="true"] {
-    color: var(--teal);
-  }
-  .settlement-stages li[data-progress="done"], #reconciliation-filters [aria-pressed="true"] {
-    border-color: var(--teal);
-  }
-  .operations-metrics [data-metric="verified"] dd, .operation-state[data-state="verified"],
-  .evidence-steps li[data-state="passed"] [data-result],
-  .checkout-page [data-checkout-state="verified"] #checkout-status {
-    color: var(--green);
-  }
-  .operations-metrics :is([data-metric="pending"], [data-metric="attention"]) dd,
-  .operation-warning, .operation-state[data-state="confirming"], .settlement-stages li[data-progress="active"],
-  .checkout-page :is([data-checkout-state="unavailable"], [data-checkout-state="closed"]) #checkout-status {
-    color: var(--amber);
-  }
-  .settlement-stages li[data-progress="active"] { border-color: var(--amber); }
-}
-
 .treasury-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -118,16 +68,7 @@
   font-size: .82rem;
   color: var(--muted);
 }
-.treasury-toolbar select {
-  width: 100%;
-  padding: .68rem .75rem;
-  border: 1px solid var(--line);
-  border-radius: .35rem;
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  text-overflow: ellipsis;
-}
+.treasury-toolbar select { text-overflow: ellipsis; padding:.68rem .75rem; }
 .treasury-values {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   animation: hero-arrive .24s ease-out both;

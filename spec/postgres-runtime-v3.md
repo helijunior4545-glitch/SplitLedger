@@ -77,3 +77,6 @@ An order reference identifies the same CSV-imported invoice within the organizat
 
 ### Operational hardening (V6.1)
 The batch reconciliation view uses the same chain exception classification as the operations dashboard, including stale observations and insufficient verification. Its export includes the exception reason and a database statement timestamp. Historical verified or posted amounts are not fresh chain finality guarantees. Retrying an older batch loads the exact batch even when it falls outside the recent 50. Webhook requests explicitly require certificate validation and hostname verification, pin the resolved public IPv4 address, remove the DNS abort listener after resolution, and never follow redirects. The existing egress firewall and independent receiver verification remain required. No migration changes.
+
+### V6.2 design system refinement
+Shared semantic tokens define panel depth, financial state colors, focus, input surfaces and control radii in the existing base stylesheet. The application theme changes token values rather than overriding entire component groups. Landing remains dark and retains its illustration and motion logic. Browser tests compare the computed panel surface and theme tokens in light and dark modes at five viewport sizes. No new stylesheet or database migration.

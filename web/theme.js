@@ -11,6 +11,7 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     const toggle = document.querySelector(".theme-toggle");
+    if (!toggle) return;
     function updateToggle() {
       toggle.setAttribute("aria-pressed", String(dark));
       toggle.title = dark ? "Switch to light theme" : "Switch to dark theme";
