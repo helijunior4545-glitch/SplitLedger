@@ -50,6 +50,7 @@ function paintSettlement(phase) {
 for (const [index, button] of phaseButtons.entries()) {
   button.disabled = false;
   button.addEventListener("click", () => {
+    stopAutoDemo(panel);
     settlementRun++;
     replayAnimation(panel, "is-simulating");
     paintSettlement(index);
@@ -76,8 +77,14 @@ function updateSplit() {
 
 share.disabled = false;
 simulate.disabled = false;
-share.addEventListener("input", updateSplit);
-simulate.addEventListener("click", () => void runSettlement());
+share.addEventListener("input", () => {
+  stopAutoDemo(panel);
+  updateSplit();
+});
+simulate.addEventListener("click", () => {
+  stopAutoDemo(panel);
+  void runSettlement();
+});
 
 const workflowSteps = document.querySelectorAll(".workflow-step");
 
@@ -154,8 +161,38 @@ async function runEvidenceDemo(valid){
   demoStatus.textContent="Simulated success: all checks passed. A real fingerprint is available through public verification.";
 }
 validButton.disabled=false;invalidButton.disabled=false;
-validButton.addEventListener("click",()=>runEvidenceDemo(true));
-invalidButton.addEventListener("click",()=>runEvidenceDemo(false));
+validButton.addEventListener("click", () => {
+  stopAutoDemo(demo);
+  void runEvidenceDemo(true);
+});
+invalidButton.addEventListener("click", () => {
+  stopAutoDemo(demo);
+  void runEvidenceDemo(false);
+});
+
+const autoDemos = new Map([[panel, runSettlement], [demo, () => runEvidenceDemo(true)]]);
+const autoObserver = typeof IntersectionObserver === "function" ? new IntersectionObserver(entries => {
+  for (const {target, isIntersecting} of entries) {
+    if (!isIntersecting || !autoDemos.has(target)) continue;
+    const play = autoDemos.get(target);
+    autoObserver.unobserve(target);
+    autoDemos.delete(target);
+    if (!document.hidden) {
+      target.querySelector('[role="status"]').setAttribute("aria-live", "off");
+      void play();
+    }
+  }
+}, {threshold: .3}) : null;
+
+function stopAutoDemo(element) {
+  element.querySelector('[role="status"]').removeAttribute("aria-live");
+  autoDemos.delete(element);
+  autoObserver?.unobserve(element);
+}
+
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  for (const element of autoDemos.keys()) autoObserver?.observe(element);
+}
 
 const monitorConsole=document.querySelector(".monitor-console");
 const monitorBlocks=[...monitorConsole.querySelectorAll(".monitor-track i")];

@@ -17,6 +17,7 @@ const assets = new Map([
   ["/account.js", ["account.js", "text/javascript"]],
   ["/verify", ["verify.html", "text/html"]],
   ["/verify.js", ["verify.js", "text/javascript"]],
+  ["/art/verification-glass.webp", ["art/verification-glass.webp", "image/webp"]],
   ["/art/settlement-atlas.svg", ["art/settlement-atlas.svg", "image/svg+xml"]],
   ["/art/settlement-network.svg", ["art/settlement-network.svg", "image/svg+xml"]],
   ["/workspace", ["workspace.html", "text/html"]],

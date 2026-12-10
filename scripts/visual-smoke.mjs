@@ -40,6 +40,7 @@ try {
     assert.equal(await page.locator(".evidence-layout").evaluate(el=>getComputedStyle(el).display),"grid");
     assert.match(await page.locator("link[rel=stylesheet]").getAttribute("href"),/^\/assets\/[a-f0-9]{24}\/landing\.css$/);
     assert.equal(await page.locator("#simulate-payment").isEnabled(),true);
+    assert.equal(await page.locator("#payment-demo").getAttribute("data-phase"),"-1",name+" reduced-motion autoplay");
     await page.getByRole("button",{name:"Verify",exact:true}).click();
     assert.equal(await page.locator("#phase-title").textContent(),"Verify the settlement");
     assert.equal(await page.locator("#payment-demo [aria-current=step]").count(),1);
@@ -56,13 +57,14 @@ try {
       for(const el of document.querySelectorAll("body *")){
         for(const pseudo of [null,"::before","::after"]){
           const style=getComputedStyle(el,pseudo);
-          if(style.backgroundImage.includes("/art/"))found.push({className:el.className,pseudo,opacity:Number(style.opacity)});
+          if(style.backgroundImage.includes("/art/"))found.push({className:el.className,pseudo,image:style.backgroundImage,opacity:Number(style.opacity)});
         }
       }
       return found;
     });
     assert.equal(artwork.length,2,name+" decorative background count");
-    assert.ok(artwork.every(a=>a.pseudo==="::before"&&a.opacity<=.16),name+" watermark restraint");
+    assert.ok(artwork.every(a=>a.pseudo==="::before"),name+" decorative artwork layer");
+    assert.ok(artwork.some(a=>a.image.includes("verification-glass.webp")&&a.image.includes("linear-gradient")),name+" verification overlay");
     assert.equal(await page.locator(".workflow-step").count(),3);
     await page.locator("#simulate-payment").click();
     await page.waitForFunction(()=>document.querySelector("#simulation-status").textContent.includes("Simulated:"));
@@ -210,6 +212,15 @@ try {
   // Normal-motion test, in addition to the reduced-motion viewport matrix.
   const motion=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:"no-preference"});
   await motion.goto(base);
+  await motion.waitForFunction(()=>document.querySelector(".split-visual").dataset.phase==="5");
+  await motion.locator("#evidence-demo").scrollIntoViewIfNeeded();
+  await motion.waitForFunction(()=>document.querySelectorAll("#evidence-demo [data-state=passed]").length===5);
+  await motion.locator("#verification").screenshot({path:"artifacts/visual/verification-glass-desktop.png"});
+  await motion.locator("#simulate-invalid").click();
+  await motion.waitForFunction(()=>document.querySelector("#evidence-status").textContent.includes("Simulated rejection"));
+  await motion.locator("#payment-demo").scrollIntoViewIfNeeded();
+  await motion.locator("#evidence-demo").scrollIntoViewIfNeeded();
+  assert.equal(await motion.locator("#evidence-demo [data-state=failed]").count(),1);
   await motion.locator("#simulate-payment").click();
   await motion.getByRole("button",{name:"Record",exact:true}).click();
   await motion.waitForFunction(()=>document.querySelector("#phase-symbol").classList.contains("symbol-receipt"));

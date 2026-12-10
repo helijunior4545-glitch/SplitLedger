@@ -151,14 +151,14 @@ h1 em { color: var(--ink); font-style: italic; }
 .verification-feature h3 { font-size: 1.08rem; margin-bottom: .5rem; }
 .verification-feature p { color: var(--muted); font-size: .9rem; max-width: 46ch; }
 
-/* Verification: a single explanation, with a restrained network watermark. */
+/* The dark overlay keeps the verification artwork behind the content. */
 .evidence-stage { position: relative; isolation: isolate; padding-block: clamp(3rem,7vw,7rem); border-block: 1px solid var(--line); background: var(--paper); }
-.evidence-stage::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url("art/settlement-network.svg") right center / cover no-repeat; opacity: .13; mask-image: linear-gradient(90deg, transparent, #000 75%); }
+.evidence-stage::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, var(--paper) 5%, #15171538 100%), url("art/verification-glass.webp") 70% 52% / cover no-repeat; opacity: .84; }
 .evidence-layout { display:grid;grid-template-columns:minmax(0,.87fr) minmax(0,1.13fr);align-items:center;gap:clamp(1.5rem,6vw,5rem); }
 .evidence-copy h2 { font-family:Georgia,serif;font-weight:400;font-size:clamp(2.7rem,5.3vw,5rem);line-height:.98;letter-spacing:-.05em;margin-block:.8rem 1rem; }
 .evidence-copy > p:not(.context) { color:var(--muted);max-width:36ch;margin-bottom:1.25rem; }
 .evidence-copy .evidence-caption { font-size:.8rem;margin-top:1rem; }
-.evidence-console { background:#1c1f1cf5;border:1px solid var(--line);border-radius:.75rem;box-shadow:0 20px 55px #0005;overflow:hidden; }
+.evidence-console { background:#171b18c9;backdrop-filter:blur(10px);border:1px solid #d4ead42e;border-radius:.75rem;box-shadow:0 20px 55px #0005,inset 0 1px #f0fff010;overflow:hidden; }
 .evidence-console h3 { font-size:.9rem; }
 .evidence-steps { list-style:none;margin:0;padding:.7rem 1.15rem; }
 .evidence-steps li { display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.75rem;padding:.65rem .4rem;border-bottom:1px solid var(--line);position:relative; }
@@ -326,7 +326,8 @@ h1 em { color: var(--ink); font-style: italic; }
 }
 @media (max-width: 48rem) {
   .verifier-layout { grid-template-columns: 1fr; }
-  .evidence-stage::before, .hero-atlas::before { background-position: center; opacity: .09; }
+  .hero-atlas::before { background-position: center; opacity: .09; }
+  .evidence-stage::before { background-position: center, 63% center; opacity: .52; }
   .platform-strip { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 32rem) {
