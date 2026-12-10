@@ -1,10 +1,20 @@
-# V3.7 — Live release validation
+# V5.0 — Live release validation
 
 ## Automated gates
 - Disposable PostgreSQL: migrations, runtime grants, tenant isolation, signed wallet challenges, versioned financial events, webhook outbox and retry.
 - HTTP requests against the real identity and developer handlers with the same disposable database: login, secure cookie attributes, origin rejection, replay, cross-tenant denial, audit and logout. The HTTP fixture uses loopback and explicit cookie transport; it is not an HTTPS browser security test.
 - OCI AMD64 and ARM64: compiled validator, local transaction construction and evaluation with fixture inputs, non-root read-only runtime, smoke tests; publication requires the financial suite.
 - Existing Yaci devnet task may skip when its executable is missing. Do not describe a skip as a successful live devnet test.
+
+## Public preflight before funding wallets
+
+From the checked-out repository or installed image, set the exact published HTTPS origin, then run:
+
+```sh
+SPLITLEDGER_VALIDATE_ORIGIN=https://your-approved-studio-origin npm run validate:live -- --preflight
+```
+
+The GET-only preflight checks liveness/readiness, compiled validator identity, the content-derived asset release, five HTML routes, immutable dependent assets, configured enterprise services, and (when supplied privately) a valid organization access key. It reports failed versus blocked separately. It does not verify provider connectivity merely from a configured key, prove a particular OCI digest from an asset hash, or perform a funded transaction. A blocked result is expected before the enterprise configuration is complete. No credential is sent to any other origin, and redirects are rejected.
 
 ## Real environment checklist
 1. Deploy the validated OCI digest via Studio, with a dedicated PostgreSQL database, eight migrations, restricted runtime grants and exact HTTPS origin. See postgres-runtime-v3.md. Do not put migration credentials into the web runtime.
@@ -20,7 +30,7 @@ SPLITLEDGER_VALIDATE_INVOICE_ID=<persistent invoice UUID>
 SPLITLEDGER_VALIDATE_REQUIRE_WEBHOOK=1
 ```
 
-The command fails on missing configuration, invalid readiness, tenant mismatch, incomplete audit, stale or changed chain evidence, fewer than eight confirmations, missing monitor status or (when requested) no delivered outbox entry. It emits a JSON report with transaction references and digest only on success, never credentials. Treat it as test evidence, not a signature, independent receiver receipt, or guarantee of future chain finality. Monitor status is local to the serving replica; use a single enabled replica for this release check. Set REQUIRE_WEBHOOK=0 only for an explicitly scoped non-webhook check.
+The command fails on missing configuration, invalid readiness, tenant mismatch, incomplete audit, missing ordered enterprise prepared-issuance lifecycle, stale current ledger observation (older than five minutes), changed chain evidence, fewer than eight confirmations, missing monitor status or (when requested) no delivered outbox entry. A passed automated report still includes acceptance: manual_required: wallet approval, automatic-versus-manual monitor provenance, and independent receiver evidence cannot be inferred from the API alone. It emits a JSON report with transaction references and digest only on success, never credentials. Treat it as test evidence, not a signature, independent receiver receipt, or guarantee of future chain finality. Monitor status is local to the serving replica; use a single enabled replica for this release check. Set REQUIRE_WEBHOOK=0 only for an explicitly scoped non-webhook check.
 
 ## Current evidence
 The live verification is not executed by normal CI. Deployment credentials, actual funded wallets, and receiver access are external prerequisites. No funded Preprod transaction or production database activation is inferred from passing tests.

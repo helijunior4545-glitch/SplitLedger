@@ -147,9 +147,9 @@ const server = createServer(async (request, response) => {
   }
   if (path === "/api/platform") {
     await sendJson(response, async () => {
-      let validatorReady = false;
-      try { await loadSettlementValidator(); validatorReady = true; } catch { /* explicit unavailable status */ }
-      return { network: "preprod", validator: validatorReady ? "ready" : "unavailable",
+      let validator=null;
+      try { validator=await loadSettlementValidator(); } catch { /* explicit unavailable status */ }
+      return { network: "preprod", validator: validator ? "ready" : "unavailable", validatorHash:validator?.hash??null,validatorAddress:validator?.address??null,assetRelease:releasePrefix.split("/").at(-1),
         provider: projectId?.startsWith("preprod") ? "configured" : "not_configured",
         ledgerDatabase: await ledgerStatus(), organizationAccess: accountOrigin && ledgerPool && await ledgerStatus() === "ready" ? "enabled" : "not_enabled", workspace: "browser_local", backgroundMonitoring: monitorRuntime.status(), developerApi: developerEnabled && ledgerPool && await ledgerStatus()==="ready" ? "enabled":"not_enabled", webhookDelivery: webhookRuntime.status(), evidenceSchema: "splitledger.settlement.v1" };
     });

@@ -18,6 +18,9 @@ for (const path of ["/healthz", "/health/live", "/health/ready"]) {
 }
 const platform = await (await request("/api/platform",200)).json();
 assert.equal(platform.ledgerDatabase,"not_configured");
+assert.match(platform.assetRelease,/^[a-f0-9]{24}$/);
+assert.match(platform.validatorHash,/^[a-f0-9]{56}$/);
+assert.match(platform.validatorAddress,/^addr_test1/);
 assert.equal(platform.workspace,"browser_local");
 assert.equal(platform.organizationAccess,"not_enabled");
 assert.equal(platform.backgroundMonitoring,"not_enabled");
@@ -65,6 +68,7 @@ const js = await request(script,200);
 assert.match(js.headers.get("content-type"), /text\/javascript/);
 assert.match(await js.text(), /readPlatform/);
 const prefix = stylesheet.slice(0,-"/landing.css".length);
+assert.equal(prefix,"/assets/"+platform.assetRelease);
 for (const file of ["/art/settlement-atlas.svg","/art/settlement-network.svg","/icons/git-fork.svg"]) {
   const response = await request(prefix+file,200);
   assert.match(response.headers.get("content-type"), /image\/svg\+xml/);
