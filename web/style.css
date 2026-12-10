@@ -1,0 +1,36 @@
+:root {
+  color-scheme: light;
+  font: 16px/1.5 system-ui, sans-serif;
+  color: #10251f;
+  background: #f0f5ee;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem clamp(1rem, 5vw, 4rem);
+  border-bottom: 1px solid #cad8cf;
+}
+header a { color: inherit; font-weight: 750; text-decoration: none; }
+header span { color: #49645a; }
+main { width: min(60rem, calc(100% - 2rem)); margin: 3rem auto; }
+h1 { font-size: clamp(2rem, 6vw, 3.5rem); line-height: 1.1; margin: 0 0 1.5rem; }
+h2 { margin-top: 0; font-size: 1.25rem; }
+.workspace { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+section, form { min-width: 0; border: 1px solid #cad8cf; background: #fff; border-radius: .75rem; padding: 1.5rem; }
+label { display: block; margin-bottom: .85rem; font-weight: 600; }
+input, select, button { font: inherit; border-radius: .35rem; padding: .5rem .7rem; }
+input, select { display: block; width: 100%; margin-top: .25rem; border: 1px solid #9aafa4; background: white; }
+button { background: #195c46; color: white; border: 1px solid transparent; cursor: pointer; }
+button:disabled { background: #687972; cursor: default; }
+:focus-visible { outline: 3px solid #397652; outline-offset: 3px; }
+dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .65rem 0; }
+dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.total { border-top: 1px solid #cad8cf; font-weight: 750; }
+.wallet { margin-top: 1rem; }
+.wallet select { max-width: 20rem; }
+p { overflow-wrap: anywhere; }
+@media (max-width: 36rem) { .workspace { grid-template-columns: 1fr; } }
