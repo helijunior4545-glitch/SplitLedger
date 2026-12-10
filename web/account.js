@@ -61,6 +61,36 @@ function renderMetrics(summary){
   card.dataset.metric=state;dt.textContent=label;dd.textContent=value;note.textContent=explanation;card.append(dt,dd,note);metrics.append(card);
  }
 }
+const controlPlane=document.querySelector("#control-plane"),allocationValues=document.querySelector("#allocation-values"),allocationBar=document.querySelector("#agency-allocation"),allocationNote=document.querySelector("#allocation-note"),infra=document.querySelector("#control-infrastructure");
+function recordMetric(parent,label,value,detail){
+ const div=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");
+ dt.textContent=label;dd.textContent=value;div.append(dt,dd);
+ if(detail){const small=document.createElement("small");small.textContent=detail;div.append(small);}
+ parent.append(div);
+}
+function clearControlPlane(){
+ controlPlane.hidden=true;allocationValues.replaceChildren();infra.replaceChildren();allocationBar.value=0;allocationNote.textContent="";
+}
+function renderControlPlane(data){
+ const s=data.summary,w=data.wallets,d=data.deliveries;
+ // An older server or incomplete response must not produce fictitious zero values.
+ if(!w||!d||typeof s.agency_verified_lovelace!=="string"){clearControlPlane();return;}
+ const agency=BigInt(s.agency_verified_lovelace),collaborator=BigInt(s.collaborator_verified_lovelace),total=agency+collaborator;
+ allocationValues.replaceChildren();infra.replaceChildren();
+ recordMetric(allocationValues,"Agency · verified",formatADA(agency),"Registered invoice share");
+ recordMetric(allocationValues,"Collaborator · verified",formatADA(collaborator),"Registered distributed share");
+ recordMetric(allocationValues,"Agency · awaiting settlement",formatADA(s.agency_pending_lovelace),"Issued or confirming only");
+ recordMetric(allocationValues,"Collaborator · awaiting settlement",formatADA(s.collaborator_pending_lovelace),"Issued or confirming only");
+ allocationBar.hidden=total===0n;
+ allocationBar.value=total?Number(agency*10000n/total):0;
+ allocationNote.textContent=total?"Allocation of historically verified invoice terms. Excludes deposits, fees and wallet balances.":"No historically verified invoice payouts yet.";
+ recordMetric(infra,"Active wallet bindings",w.active,w.revoked+" revoked");
+ recordMetric(infra,"Issuance pending",s.issuing_count,"Prepared or submitted, not observed");
+ recordMetric(infra,"Webhook deliveries",d.delivered,"Recorded HTTP 2xx");
+ recordMetric(infra,"Webhook queue",(BigInt(d.pending)+BigInt(d.sending)).toString(),d.dead+" exhausted");
+ controlPlane.hidden=false;
+}
+document.querySelector("#review-queue").addEventListener("click",()=>{filter.value="attention";resetPage();void showPayments();});
 function resetPage(){cursors=[null];nextCursor=null;}
 document.querySelector("#refresh-payments").addEventListener("click",()=>void showPayments());
 filter.addEventListener("change",()=>{resetPage();void showPayments();});
@@ -85,6 +115,10 @@ function auditControls(row,run){
     const item=document.createElement("p");item.textContent="#"+event.sequence+" · "+event.kind+" · "+new Date(event.created_at).toLocaleString();content.append(item);
     if(event.evidence?.evidenceDigest){const code=document.createElement("code");code.textContent=event.evidence.evidenceDigest;content.append(code);}
    }
+   if(Array.isArray(audit.deliveries)&&audit.deliveries.length){
+    const heading=document.createElement("strong");heading.textContent="Recorded webhook deliveries";content.append(heading);
+    for(const delivery of audit.deliveries){const item=document.createElement("p");item.textContent="#"+delivery.sequence+" · "+delivery.state+" · "+delivery.attempts+" attempts"+(delivery.delivered_at?" · "+new Date(delivery.delivered_at).toLocaleString():"");content.append(item);}
+   }
    content.append(actionButton("Export audit JSON",()=>{
     if(run!==generation)return;
     const url=URL.createObjectURL(new Blob([JSON.stringify(audit,null,2)+"\n"],{type:"application/json"}));
@@ -103,7 +137,7 @@ async function showPayments(run=generation){
   if(cursors.at(-1))params.set("cursor",cursors.at(-1));
   const data=await call("/api/organization/operations?"+params);
   if(run!==generation||request!==paymentRequest)return;
-  renderMetrics(data.summary);asOf.textContent="Ledger snapshot · "+new Date(data.asOf).toLocaleString()+". Indicators may overlap; recent observation is not absolute finality.";
+  renderMetrics(data.summary);renderControlPlane(data);asOf.textContent="Ledger snapshot · "+new Date(data.asOf).toLocaleString()+". Indicators may overlap; recent observation is not absolute finality.";
   orgList.replaceChildren();nextCursor=data.nextCursor;next.disabled=!nextCursor;previous.disabled=cursors.length===1;
   orgStatus.textContent=data.rows.length?"Page "+cursors.length+" · "+data.rows.length+" invoices.":"No invoices match this filter.";
   for(const row of data.rows){
@@ -135,7 +169,7 @@ async function showPayments(run=generation){
    expand.append(body);li.append(expand,auditControls(row,run));orgList.append(li);
   }
  }catch(error){
-  if(run===generation&&request===paymentRequest){orgStatus.textContent=error.message;metrics.replaceChildren();asOf.textContent="Current ledger snapshot unavailable.";orgList.replaceChildren();previous.disabled=cursors.length===1;}
+  if(run===generation&&request===paymentRequest){orgStatus.textContent=error.message;metrics.replaceChildren();clearControlPlane();asOf.textContent="Current ledger snapshot unavailable.";orgList.replaceChildren();previous.disabled=cursors.length===1;}
  }
 }
 orgForm.addEventListener("submit",async event=>{
@@ -206,7 +240,7 @@ async function call(path,options={}){
   return body;
 }
 function render(identity){
-  const run=++generation;identityState=identity;issueProgress.hidden=true;issueMessage.textContent="";orgPanel.hidden=!identity;orgForm.hidden=!canWrite();draftDetails.hidden=!canWrite();draftDetails.open=false;metrics.replaceChildren();asOf.textContent="";filter.value="all";resetPage();orgList.replaceChildren();orgStatus.textContent="";draftRequestId=null;updateAgencyOptions([]);if(identity)void showPayments(run);bindings.hidden=!identity;bindingForm.hidden=identity?.role!=="owner";walletList.replaceChildren();bindingStatus.textContent="";detectProviders();if(identity)void showWallets(run);
+  const run=++generation;identityState=identity;issueProgress.hidden=true;issueMessage.textContent="";orgPanel.hidden=!identity;orgForm.hidden=!canWrite();draftDetails.hidden=!canWrite();draftDetails.open=false;metrics.replaceChildren();clearControlPlane();asOf.textContent="";filter.value="all";resetPage();orgList.replaceChildren();orgStatus.textContent="";draftRequestId=null;updateAgencyOptions([]);if(identity)void showPayments(run);bindings.hidden=!identity;bindingForm.hidden=identity?.role!=="owner";walletList.replaceChildren();bindingStatus.textContent="";detectProviders();if(identity)void showWallets(run);
   document.querySelector("#account-intro").textContent=identity?"Monitor the financial ledger for "+identity.organization+".":"Sign in with an individually provisioned organization access key. No wallet recovery phrase or private key is required.";fields.hidden=!identity;empty.hidden=Boolean(identity);logout.hidden=!identity;form.hidden=Boolean(identity);
   fields.replaceChildren();
   if(identity)for(const [name,value] of [["Organization",identity.organization],["Tenant ID",identity.tenantId],["Member",identity.subject],["Role",identity.role]]){

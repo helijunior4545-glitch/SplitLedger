@@ -91,16 +91,22 @@ try {
     await page.route("**/api/session",route=>route.fulfill({json:{organization:"Visual QA",tenantId:sampleId,subject:"viewer",role:"viewer"}}));
     await page.route("**/api/wallets",route=>route.fulfill({json:[]}));
     await page.route("**/api/organization/operations?**",route=>route.fulfill({json:{
-      summary:{verified_lovelace:"9007199254740993",recent_lovelace:"0",verified_count:"1",recent_count:"0",pending_count:"0",attention_count:"1",total_count:"1"},
+      summary:{verified_lovelace:"9007199254740993",recent_lovelace:"0",verified_count:"1",recent_count:"0",pending_count:"0",attention_count:"1",total_count:"1",agency_verified_lovelace:"4503599627370497",collaborator_verified_lovelace:"4503599627370496",agency_pending_lovelace:"0",collaborator_pending_lovelace:"0",issuing_count:"0"},wallets:{active:"2",revoked:"1"},deliveries:{pending:"1",sending:"1",delivered:"1",dead:"1"},
       asOf:"2026-12-10T15:00:00Z",nextCursor:null,rows:[{id:sampleId,reference:"QA invoice",state:"verified",agency_lovelace:"1000000",collaborator_lovelace:"2000000",attention:true,observation:"provider_unavailable"}]
     }}));
-    await page.route("**/api/organization/audit?**",route=>route.fulfill({json:{eventCount:"1",truncated:false,events:[{sequence:"1",kind:"confirmation_reached",created_at:"2026-12-10T15:00:00Z",evidence:{evidenceDigest:"a".repeat(64)}}]}}));
+    await page.route("**/api/organization/audit?**",route=>route.fulfill({json:{eventCount:"1",truncated:false,deliveries:[{sequence:"1",state:"delivered",attempts:2}],events:[{sequence:"1",kind:"confirmation_reached",created_at:"2026-12-10T15:00:00Z",evidence:{evidenceDigest:"a".repeat(64)}}]}}));
     await page.reload();
     await page.waitForFunction(()=>document.querySelector("#operations-metrics")?.textContent.includes("9,007,199,254.740993 ADA"));
     assert.equal(await page.locator("#org-draft").isVisible(),false);
+    assert.equal(await page.locator("#control-plane").isVisible(),true);
+    assert.match(await page.locator("#allocation-values").textContent(),/4,503,599,627.370497 ADA/);
+    assert.equal(await page.locator("#agency-allocation").evaluate(el=>el.value),5000);
+    await page.locator("#review-queue").click();
+    assert.equal(await page.locator("#operation-filter").inputValue(),"attention");
     assert.equal(await page.locator("#org-payment-list .operation-warning").count(),1);
     await page.locator("#org-payment-list summary").filter({hasText:"Audit trail & evidence"}).click();
     await page.waitForFunction(()=>document.querySelector("#org-payment-list").textContent.includes("confirmation_reached"));
+    assert.match(await page.locator("#org-payment-list").textContent(),/delivered · 2 attempts/);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+" authenticated operations overflow");
     await page.screenshot({path:"artifacts/visual/operations-"+name+".png",fullPage:true});
     assert.deepEqual(errors,[],name+" authenticated browser errors");

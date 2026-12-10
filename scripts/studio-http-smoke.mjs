@@ -39,6 +39,8 @@ assert.match(account,/Organization sign-in/);
 assert.match(account,/Verified payment wallets/);
 assert.match(account,/Organization payments/);
 assert.match(account,/id="operations-metrics"/);
+assert.match(account,/id="control-plane"/);
+assert.match(account,/id="review-queue"/);
 assert.match(account,/Needs attention/);
 assert.match(account,/id="issue-progress"/);
 const accountScript=account.match(/src="(\/assets\/[a-f0-9]{24}\/account\.js)"/)[1];
