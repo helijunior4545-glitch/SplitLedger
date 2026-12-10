@@ -18,6 +18,10 @@ for (const path of ["/healthz", "/health/live", "/health/ready"]) {
 }
 assert.match(await (await request("/", 200)).text(), /One invoice/);
 assert.match(await (await request("/workspace", 200)).text(), /Payment activity/);
+assert.match(await (await request("/verify", 200)).text(), /Settlement lookup/);
+assert.match(await (await request("/art/settlement-network.svg", 200)).text(), /<svg/);
+await request("/verify.js", 200);
+await request("/api/receipt?invoiceOutput=bad", 400);
 assert.match(await (await request("/pay", 200)).text(), /Pay an invoice/);
 const icon = await request("/icons/wallet.svg", 200);
 assert.match(icon.headers.get("content-type"), /image\/svg\+xml/);
