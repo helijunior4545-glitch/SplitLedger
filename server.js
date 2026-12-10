@@ -8,6 +8,7 @@ const assets = new Map([
   ["/", ["index.html", "text/html"]],
   ["/verify", ["verify.html", "text/html"]],
   ["/verify.js", ["verify.js", "text/javascript"]],
+  ["/art/settlement-atlas.svg", ["art/settlement-atlas.svg", "image/svg+xml"]],
   ["/art/settlement-network.svg", ["art/settlement-network.svg", "image/svg+xml"]],
   ["/workspace", ["workspace.html", "text/html"]],
   ["/landing.css", ["landing.css", "text/css"]],
@@ -99,6 +100,16 @@ const server = createServer(async (request, response) => {
     } catch {
       response.writeHead(503).end('{"status":"unavailable"}');
     }
+    return;
+  }
+  if (path === "/api/platform") {
+    await sendJson(response, async () => {
+      let validatorReady = false;
+      try { await loadSettlementValidator(); validatorReady = true; } catch { /* explicit unavailable status */ }
+      return { network: "preprod", validator: validatorReady ? "ready" : "unavailable",
+        provider: projectId?.startsWith("preprod") ? "configured" : "not_configured",
+        workspace: "browser_local", backgroundMonitoring: "not_enabled", evidenceSchema: "splitledger.settlement.v1" };
+    });
     return;
   }
   if (path === "/api/invoice" || path === "/api/receipt") {
