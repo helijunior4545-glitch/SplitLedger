@@ -2,12 +2,16 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { createLedgerPool, checkLedgerRuntime } from "./lib/database-runtime.js";
+import { publicOrigin } from "./lib/enterprise-identity.js";
+import { createIdentityHandler } from "./lib/identity-http.js";
 import { createPreprodReader, loadSettlementValidator } from "./lib/preprod.js";
 import { assembleWalletTransaction, buildWalletTransaction, inspectInvoice } from "./lib/wallet-flow.js";
 import { parseReceiptRequest, ReceiptError, verifyReceipt } from "./lib/receipt.js";
 
 const assets = new Map([
   ["/", ["index.html", "text/html"]],
+  ["/account", ["account.html", "text/html"]],
+  ["/account.js", ["account.js", "text/javascript"]],
   ["/verify", ["verify.html", "text/html"]],
   ["/verify.js", ["verify.js", "text/javascript"]],
   ["/art/settlement-atlas.svg", ["art/settlement-atlas.svg", "image/svg+xml"]],
@@ -36,7 +40,7 @@ for (const name of ["git-fork", "wallet", "building-bank", "sparkles", "receipt"
 const landingAssets = new Map();
 const releaseHash = createHash("sha256");
 for (const [path, [file, type]] of assets) {
-  if (["/landing.css", "/landing.js", "/verify.js"].includes(path) || path.startsWith("/art/") || path.startsWith("/icons/")) {
+  if (["/landing.css", "/landing.js", "/verify.js", "/account.js"].includes(path) || path.startsWith("/art/") || path.startsWith("/icons/")) {
     const bytes = await readFile(new URL("./web/" + file, import.meta.url));
     landingAssets.set(path, { bytes, type });
     releaseHash.update(path).update("\0").update(bytes).update("\0");
@@ -92,12 +96,15 @@ async function ledgerStatus() {
   return ledgerProbe;
 }
 
+const accountOrigin = publicOrigin(process.env.SPLITLEDGER_PUBLIC_ORIGIN);
+const handleIdentity = createIdentityHandler({pool:ledgerPool,origin:accountOrigin,ledgerStatus,readJson});
 const server = createServer(async (request, response) => {
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Cache-Control", "no-store, max-age=0");
   response.setHeader("Content-Security-Policy", "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
   const path = request.url.split("?")[0];
   const projectId = process.env.BLOCKFROST_PROJECT_ID;
+  if (await handleIdentity(request,response,path)) return;
   if (["/api/issue", "/api/pay", "/api/witness"].includes(path)) {
     if (request.method !== "POST") {
       response.writeHead(405, { Allow: "POST" }).end();
@@ -136,7 +143,7 @@ const server = createServer(async (request, response) => {
       try { await loadSettlementValidator(); validatorReady = true; } catch { /* explicit unavailable status */ }
       return { network: "preprod", validator: validatorReady ? "ready" : "unavailable",
         provider: projectId?.startsWith("preprod") ? "configured" : "not_configured",
-        ledgerDatabase: await ledgerStatus(), workspace: "browser_local", backgroundMonitoring: "not_enabled", evidenceSchema: "splitledger.settlement.v1" };
+        ledgerDatabase: await ledgerStatus(), organizationAccess: accountOrigin && ledgerPool && await ledgerStatus() === "ready" ? "enabled" : "not_enabled", workspace: "browser_local", backgroundMonitoring: "not_enabled", evidenceSchema: "splitledger.settlement.v1" };
     });
     return;
   }
@@ -165,8 +172,8 @@ const server = createServer(async (request, response) => {
   }
   try {
     let content = await readFile(new URL(`./web/${asset[0]}`, import.meta.url));
-    if (path === "/" || path === "/verify") {
-      content = content.toString("utf8").replace(/(href|src)="(\/(?:landing\.css|landing\.js|verify\.js))"/g, (_, attribute, file) => attribute + '="' + releasePrefix + file + '"');
+    if (path === "/" || path === "/verify" || path === "/account") {
+      content = content.toString("utf8").replace(/(href|src)="(\/(?:landing\.css|landing\.js|verify\.js|account\.js))"/g, (_, attribute, file) => attribute + '="' + releasePrefix + file + '"');
     }
     response.writeHead(200, { "Content-Type": `${asset[1]}; charset=utf-8` }).end(content);
   } catch {

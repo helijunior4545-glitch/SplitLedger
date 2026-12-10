@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: ['v2/payment-ledger-foundation', 'v3/postgres-runtime']
+    branches: ['main', 'v2/payment-ledger-foundation', 'v3/postgres-runtime']
   workflow_dispatch:
 permissions:
   contents: read

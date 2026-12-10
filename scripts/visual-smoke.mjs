@@ -73,6 +73,11 @@ try {
     await page.goto(base+"/verify");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+" verifier overflow");
     await page.screenshot({path:"artifacts/visual/verify-"+name+".png",fullPage:true});
+    await page.goto(base+"/account");
+    await page.waitForFunction(()=>document.querySelector("#account-status").textContent.includes("not enabled"));
+    assert.equal(await page.locator("#account-form button").isDisabled(),true);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+" account overflow");
+    await page.screenshot({path:"artifacts/visual/account-"+name+".png",fullPage:true});
     assert.deepEqual(errors,[],name+" browser errors");
     await page.close();
   }

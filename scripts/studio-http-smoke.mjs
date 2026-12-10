@@ -19,6 +19,12 @@ for (const path of ["/healthz", "/health/live", "/health/ready"]) {
 const platform = await (await request("/api/platform",200)).json();
 assert.equal(platform.ledgerDatabase,"not_configured");
 assert.equal(platform.workspace,"browser_local");
+assert.equal(platform.organizationAccess,"not_enabled");
+await request("/api/session",503);
+await request("/api/session/login",405);
+const account=await (await request("/account",200)).text();
+assert.match(account,/Organization sign-in/);
+assert.match(account,/src="\/assets\/[a-f0-9]{24}\/account\.js"/);
 const landing = await (await request("/", 200)).text();
 assert.match(landing, /One invoice/);
 assert.match(landing, /Settlement lifecycle/);
