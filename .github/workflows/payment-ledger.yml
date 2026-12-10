@@ -39,3 +39,16 @@ jobs:
       - name: Install temporary integration-test driver
         run: npm install --no-save --package-lock=false --ignore-scripts pg@8.16.3
       - run: npm run test:ledger-db
+      - name: Verification interface smoke test
+        run: |
+          set -euo pipefail
+          PORT=3105 node server.js > /tmp/splitledger-smoke.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat /tmp/splitledger-smoke.log' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3105/health/live
+          curl -fsS http://127.0.0.1:3105/verify | grep -q 'Settlement lookup'
+          curl -fsS http://127.0.0.1:3105/ | grep -q 'Follow the proof'
+          curl -fsS http://127.0.0.1:3105/art/settlement-network.svg | grep -q '<svg'
+          node --check web/landing.js
+          node --check web/verify.js
+          test "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:3105/api/receipt?invoiceOutput=bad&paymentHash=bad')" = 400
