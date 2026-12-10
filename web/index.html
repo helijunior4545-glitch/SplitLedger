@@ -3,38 +3,56 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SplitLedger</title>
-  <link rel="stylesheet" href="/style.css">
-  <script type="module" src="/app.js"></script>
+  <meta name="description" content="Draft Cardano invoices with a defined split between your agency and collaborator.">
+  <title>SplitLedger — Cardano invoicing for small agencies</title>
+  <link rel="stylesheet" href="/landing.css">
 </head>
 <body>
-  <header><a href="/">SplitLedger</a><span>Cardano invoice workspace</span></header>
+  <header class="site-header">
+    <nav class="shell navigation" aria-label="Main navigation">
+      <a class="brand" href="/" aria-label="SplitLedger home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>SplitLedger</a>
+      <a class="navigation-link" href="#workflow">How it works</a>
+      <a class="button button-outline" href="/workspace">Open workspace <span aria-hidden="true">→</span></a>
+    </nav>
+  </header>
   <main>
-    <h1>Draft an invoice</h1>
-    <div class="workspace">
-      <form id="invoice">
-        <label>Invoice reference<input name="reference" maxlength="80" placeholder="e.g. Website redesign" required></label>
-        <label>Agency payout (ADA)<input name="agencyAmount" inputmode="decimal" placeholder="0.00" required></label>
-        <label>Collaborator payout (ADA)<input name="collaboratorAmount" inputmode="decimal" placeholder="0.00" required></label>
-        <button>Calculate split</button>
-        <p id="invoice-status" role="status"></p>
-      </form>
-      <section aria-labelledby="summary-heading">
-        <h2 id="summary-heading">Split summary</h2>
-        <dl>
-          <div><dt>Agency</dt><dd id="agency">—</dd></div>
-          <div><dt>Collaborator</dt><dd id="collaborator">—</dd></div>
-          <div class="total"><dt>Total</dt><dd id="total">—</dd></div>
-        </dl>
-      </section>
-    </div>
-    <section class="wallet" aria-labelledby="wallet-heading">
-      <h2 id="wallet-heading">Testnet wallet</h2>
-      <label>Wallet<select id="wallet"></select></label>
-      <button id="connect" type="button" disabled>Connect wallet</button>
-      <p id="wallet-status" role="status"></p>
-      <p>Invoice drafts calculate payouts. On-chain settlement is pending implementation.</p>
+    <section class="hero shell" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="context"><span></span> Cardano invoicing for agencies</p>
+        <h1 id="hero-title">One invoice.<br><em>Two payouts.</em></h1>
+        <p class="intro">Set your agency and collaborator shares upfront. Draft a Cardano invoice with a clear breakdown of where the payment should go.</p>
+        <a class="button button-primary" href="/workspace">Draft an invoice <span aria-hidden="true">→</span></a>
+        <p class="availability">Invoice drafting is available. Preprod payments are in development.</p>
+      </div>
+      <figure class="split-visual" aria-labelledby="example-caption">
+        <div class="visual-grid">
+          <figcaption id="example-caption">Example invoice</figcaption>
+          <div class="invoice-total">
+            <span>Client payment</span>
+            <strong>100 <small>ADA</small></strong>
+          </div>
+          <div class="connector" aria-hidden="true"></div>
+          <dl class="payouts">
+            <div class="payout"><dt>Agency</dt><dd>75 <span>ADA</span></dd></div>
+            <div class="payout"><dt>Collaborator</dt><dd>25 <span>ADA</span></dd></div>
+          </dl>
+        </div>
+      </figure>
+    </section>
+    <section class="workflow" id="workflow" aria-labelledby="workflow-title">
+      <div class="shell">
+        <h2 id="workflow-title">From invoice to settlement</h2>
+        <ol class="steps">
+          <li><h3>Set the split</h3><p>Choose the agency and collaborator amounts and review the total in ADA.</p></li>
+          <li><h3>Pay from a wallet</h3><p>The intended payment flow lets the client review and sign from a Cardano wallet.</p></li>
+          <li><h3>Verify the payouts</h3><p>The settlement design checks both recipients and records the confirmed transaction for reconciliation.</p></li>
+        </ol>
+      </div>
     </section>
   </main>
+  <footer class="shell footer">
+    <span>SplitLedger</span>
+    <a href="https://github.com/helijunior4545-glitch/SplitLedger">GitHub <span aria-hidden="true">→</span></a>
+  </footer>
 </body>
 </html>

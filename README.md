@@ -40,4 +40,4 @@ npm test
 npm start
 ```
 
-Open the application on port 3000. Use the `PORT` environment variable to change the port.
+Open the landing page on port 3000. The invoice workspace is available at `/workspace`. Use the `PORT` environment variable to change the port.
