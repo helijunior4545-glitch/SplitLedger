@@ -25,13 +25,15 @@ const assets = new Map([
   ["/pay", ["pay.html", "text/html"]],
   ["/checkout.js", ["checkout.js", "text/javascript"]],
   ["/wallet.js", ["wallet.js", "text/javascript"]],
+  ["/theme.css", ["theme.css", "text/css"]],
+  ["/theme.js", ["theme.js", "text/javascript"]],
   ["/style.css", ["style.css", "text/css"]],
   ["/app.js", ["app.js", "text/javascript"]],
   ["/ledger.js", ["ledger.js", "text/javascript"]],
   ["/invoice.js", ["invoice.js", "text/javascript"]],
 ]);
 
-for (const name of ["git-fork", "wallet", "building-bank", "sparkles", "receipt", "circle-check", "arrows-split", "cloud-off", "alert-triangle"]) {
+for (const name of ["git-fork", "wallet", "building-bank", "sparkles", "receipt", "circle-check", "arrows-split", "cloud-off", "alert-triangle", "moon", "sun"]) {
   assets.set(`/icons/${name}.svg`, [
     `../node_modules/@tabler/icons/icons/outline/${name}.svg`,
     "image/svg+xml",

@@ -7,6 +7,8 @@ const browser=await chromium.launch({headless:true});
 try {
   for(const [name,width,height] of [["desktop",1440,1000],["laptop",1024,768],["tablet",820,1180],["mobile",390,844],["small-mobile",320,740]]){
     const page=await browser.newPage({viewport:{width,height},reducedMotion:"reduce"});
+    const scheme=()=>page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme);
+    const themeToggle=page.getByRole("button",{name:"Dark theme"});
     const errors=[];
     page.on("pageerror",error=>errors.push(error.message));
     page.on("requestfailed",request=>errors.push(request.url()+": "+request.failure()?.errorText));
@@ -92,17 +94,18 @@ try {
     await page.screenshot({path:"artifacts/visual/landing-"+name+".png",fullPage:true});
     await page.goto(base+"/verify");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+" verifier overflow");
+    assert.equal(await scheme(),"light");
     await page.screenshot({path:"artifacts/visual/verify-"+name+".png",fullPage:true});
     await page.goto(base+"/workspace");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+" local workspace overflow");
-    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),"dark");
+    assert.equal(await scheme(),"light");
     await page.screenshot({path:"artifacts/visual/workspace-"+name+".png",fullPage:true});
     await page.route("**/api/invoice?**",r=>r.fulfill({json:{reference:"a".repeat(64)+"#0",state:"issued",agencyAmount:"75000000",collaboratorAmount:"25000000",agencyAddress:"addr_test_agency",collaboratorAddress:"addr_test_collaborator"}}));
     await page.goto(base+"/pay?invoiceOutput="+encodeURIComponent("a".repeat(64)+"#0"));
     await page.waitForFunction(()=>document.querySelector("#checkout-status").textContent.includes("Awaiting payment"));
     assert.match(await page.locator("#checkout-terms").textContent(),/100 ADA/);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+" checkout overflow");
-    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),"dark");
+    assert.equal(await scheme(),"light");
     await page.screenshot({path:"artifacts/visual/checkout-"+name+".png",fullPage:true});
     await page.unroute("**/api/invoice?**");
     await page.goto(base+"/account");
@@ -110,6 +113,24 @@ try {
     assert.equal(await page.locator("#account-form button").isDisabled(),true);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+" account overflow");
     await page.screenshot({path:"artifacts/visual/account-"+name+".png",fullPage:true});
+    assert.equal(await scheme(),"light");
+    await themeToggle.focus();
+    await page.keyboard.press("Space");
+    assert.equal(await themeToggle.getAttribute("aria-pressed"),"true");
+    assert.equal(await scheme(),"dark");
+    await page.screenshot({path:"artifacts/visual/account-dark-"+name+".png",fullPage:true});
+    await page.reload();
+    assert.equal(await scheme(),"dark");
+    await page.goto(base+"/workspace");
+    assert.equal(await scheme(),"dark");
+    await page.goto(base);
+    assert.equal(await scheme(),"dark");
+    assert.equal(await themeToggle.count(),0);
+    await page.goto(base+"/account");
+    await themeToggle.click();
+    assert.equal(await themeToggle.getAttribute("aria-pressed"),"false");
+    await page.reload();
+    assert.equal(await scheme(),"light");
     assert.deepEqual(errors,[],name+" browser errors");
     // Authenticated UI contract with deterministic mocked responses; real SQL is tested separately.
     const sampleId="11111111-1111-4111-8111-111111111111";
