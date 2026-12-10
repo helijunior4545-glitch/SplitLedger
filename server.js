@@ -58,6 +58,15 @@ for (const [path, [file, type]] of assets) {
   }
 }
 const releasePrefix = "/assets/" + releaseHash.digest("hex").slice(0, 24);
+// The deployed image is immutable. Prepare HTML once, keeping client caching
+// disabled; legacy asset paths reuse the already-loaded release bytes.
+const htmlPages = new Map();
+for (const [path, [file, type]] of assets) {
+  if (type !== "text/html") continue;
+  const html=await readFile(new URL("./web/"+file,import.meta.url),"utf8");
+  htmlPages.set(path,Buffer.from(html.replace(/(href|src)="(\/[^"?#]+)"/g,
+    (original,attribute,file)=>landingAssets.has(file)?attribute+'="'+releasePrefix+file+'"':original)));
+}
 async function readJson(request) {
   if (request.headers["content-type"]?.split(";")[0] !== "application/json") {
     throw new ReceiptError(415, "Use application/json.");
@@ -159,9 +168,10 @@ const server = createServer(async (request, response) => {
     await sendJson(response, async () => {
       let validator=null;
       try { validator=await loadSettlementValidator(); } catch { /* explicit unavailable status */ }
+      const database=await ledgerStatus();
       return { network: "preprod", validator: validator ? "ready" : "unavailable", validatorHash:validator?.hash??null,validatorAddress:validator?.address??null,assetRelease:releasePrefix.split("/").at(-1),
         provider: projectId?.startsWith("preprod") ? "configured" : "not_configured",
-        ledgerDatabase: await ledgerStatus(), organizationAccess: accountOrigin && ledgerPool && await ledgerStatus() === "ready" ? "enabled" : "not_enabled", workspace: "browser_local", backgroundMonitoring: monitorRuntime.status(), developerApi: developerEnabled && ledgerPool && await ledgerStatus()==="ready" ? "enabled":"not_enabled", webhookDelivery: webhookRuntime.status(), evidenceSchema: "splitledger.settlement.v1" };
+        ledgerDatabase: database, organizationAccess: accountOrigin && ledgerPool && database === "ready" ? "enabled" : "not_enabled", workspace: "browser_local", backgroundMonitoring: monitorRuntime.status(), developerApi: developerEnabled && ledgerPool && database==="ready" ? "enabled":"not_enabled", webhookDelivery: webhookRuntime.status(), evidenceSchema: "splitledger.settlement.v1" };
     });
     return;
   }
@@ -188,15 +198,9 @@ const server = createServer(async (request, response) => {
     response.writeHead(404).end();
     return;
   }
-  try {
-    let content = await readFile(new URL(`./web/${asset[0]}`, import.meta.url));
-    if (asset[1] === "text/html") {
-      content = content.toString("utf8").replace(/(href|src)="(\/[^"?#]+)"/g, (original, attribute, file) => landingAssets.has(file) ? attribute + '="' + releasePrefix + file + '"' : original);
-    }
-    response.writeHead(200, { "Content-Type": `${asset[1]}; charset=utf-8` }).end(content);
-  } catch {
-    response.writeHead(500).end();
-  }
+  const content=htmlPages.get(path)??landingAssets.get(path)?.bytes;
+  if(!content){response.writeHead(500).end();return;}
+  response.writeHead(200, { "Content-Type": `${asset[1]}; charset=utf-8` }).end(content);
 }).listen(Number(process.env.PORT ?? 3000), "0.0.0.0");
 
 for (const signal of ["SIGTERM", "SIGINT"]) {

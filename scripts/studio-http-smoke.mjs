@@ -80,7 +80,10 @@ for (const file of ["verification-glass.webp","settlement-panorama.webp"]) {
   assert.equal(Buffer.from(await artwork.arrayBuffer()).subarray(8,12).toString(),"WEBP");
 }
 assert.match((await request("/",200)).headers.get("cache-control"),/no-store/);
-assert.match((await request("/landing.css",200)).headers.get("cache-control"),/no-store/);
+const legacyCss=await request("/landing.css",200);
+assert.match(legacyCss.headers.get("cache-control"),/no-store/);
+assert.equal(await legacyCss.text(),await (await request(stylesheet,200)).text());
+assert.equal(await (await request("/",200)).text(),landing);
 await request("/assets/obsolete/landing.js",404);
 const workspace=await (await request("/workspace", 200)).text();
 assert.match(workspace, /Payment activity/);
