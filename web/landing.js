@@ -92,3 +92,34 @@ async function runEvidenceDemo(valid){
 validButton.disabled=false;invalidButton.disabled=false;
 validButton.addEventListener("click",()=>runEvidenceDemo(true));
 invalidButton.addEventListener("click",()=>runEvidenceDemo(false));
+
+const monitorConsole=document.querySelector(".monitor-console");
+const monitorBlocks=[...monitorConsole.querySelectorAll(".monitor-track i")];
+const monitorDepth=document.querySelector("#monitor-depth"),monitorFinance=document.querySelector("#monitor-finance"),monitorObservation=document.querySelector("#monitor-observation"),monitorStatus=document.querySelector("#monitor-status");
+let monitorGeneration=0;
+function paintMonitor(depth,finance,observation,label){
+  monitorBlocks.forEach((block,index)=>block.classList.toggle("is-confirmed",index<depth));
+  monitorDepth.textContent=depth+" / 8";monitorFinance.textContent=finance;monitorObservation.textContent=label;
+  monitorConsole.dataset.observation=observation;
+}
+async function playMonitor(scenario){
+  const run=++monitorGeneration,delay=matchMedia("(prefers-reduced-motion: reduce)").matches?0:380;
+  paintMonitor(0,"Issued","waiting","Waiting");
+  monitorStatus.textContent="Simulation: invoice registered; waiting for a matching settlement.";
+  await wait(delay);if(run!==monitorGeneration)return;
+  for(let depth=1;depth<=8;depth++){
+    paintMonitor(depth,depth===8?"Verified":"Confirming",depth===8?"verified":"confirming",depth===8?"Verified":"Confirming");
+    monitorStatus.textContent=depth===8?"Simulation: confirmation policy reached.":"Simulation: matching settlement observed; confirmation depth is increasing.";
+    await wait(delay);if(run!==monitorGeneration)return;
+  }
+  if(scenario==="outage"){
+    paintMonitor(8,"Verified","outage","Unavailable");monitorDepth.textContent="8 / 8 · last seen";
+    monitorStatus.textContent="Simulation: provider unavailable. Last verified state is retained, but current chain visibility is unknown.";
+  }else if(scenario==="review"){
+    paintMonitor(8,"Verified","review","Review required");monitorDepth.textContent="8 / 8 · last seen";
+    monitorStatus.textContent="Simulation: changed chain evidence. Reconciliation required before the stored financial state can change.";
+  }
+}
+for(const button of monitorConsole.querySelectorAll("[data-monitor]")){
+  button.disabled=false;button.addEventListener("click",()=>playMonitor(button.dataset.monitor));
+}
