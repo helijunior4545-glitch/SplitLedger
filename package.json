@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test web/invoice.test.js lib/receipt.test.js lib/payment-state.test.js lib/ledger-access.test.js lib/settlement-monitor.test.js lib/monitor-loop.test.js lib/database-runtime.test.js lib/enterprise-identity.test.js lib/wallet-ownership.test.js lib/organization-payments.test.js lib/monitor-runtime.test.js lib/financial-operations.test.js",
+    "test": "node --test web/invoice.test.js lib/receipt.test.js lib/payment-state.test.js lib/ledger-access.test.js lib/settlement-monitor.test.js lib/monitor-loop.test.js lib/database-runtime.test.js lib/enterprise-identity.test.js lib/wallet-ownership.test.js lib/organization-payments.test.js lib/monitor-runtime.test.js lib/financial-operations.test.js lib/webhook-delivery.test.js",
     "test:ledger-db": "node --test lib/ledger-postgres.test.js",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate-ledger.mjs",
     "db:provision-organization": "node --env-file-if-exists=.env.local scripts/provision-organization.mjs"

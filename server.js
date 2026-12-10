@@ -1,6 +1,8 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { startWebhookRuntime } from "./lib/webhook-delivery.js";
+import { createDeveloperHandler } from "./lib/developer-api.js";
 import { startMonitorRuntime } from "./lib/monitor-runtime.js";
 import { createLedgerPool, checkLedgerRuntime } from "./lib/database-runtime.js";
 import { publicOrigin } from "./lib/enterprise-identity.js";
@@ -98,6 +100,9 @@ async function ledgerStatus() {
 }
 
 const monitorRuntime = startMonitorRuntime(ledgerPool,{ledgerStatus,log:event=>console.log(JSON.stringify(event))});
+const webhookRuntime=startWebhookRuntime(ledgerPool,{ledgerStatus,log:event=>console.log(JSON.stringify(event))});
+const developerEnabled=process.env.SPLITLEDGER_DEVELOPER_API_ENABLED==="1";
+const handleDeveloper=createDeveloperHandler({pool:ledgerPool,ledgerStatus,enabled:developerEnabled});
 const accountOrigin = publicOrigin(process.env.SPLITLEDGER_PUBLIC_ORIGIN);
 const handleIdentity = createIdentityHandler({pool:ledgerPool,origin:accountOrigin,ledgerStatus,readJson});
 const server = createServer(async (request, response) => {
@@ -106,6 +111,7 @@ const server = createServer(async (request, response) => {
   response.setHeader("Content-Security-Policy", "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
   const path = request.url.split("?")[0];
   const projectId = process.env.BLOCKFROST_PROJECT_ID;
+  if (await handleDeveloper(request,response,path)) return;
   if (await handleIdentity(request,response,path)) return;
   if (["/api/issue", "/api/pay", "/api/witness"].includes(path)) {
     if (request.method !== "POST") {
@@ -145,7 +151,7 @@ const server = createServer(async (request, response) => {
       try { await loadSettlementValidator(); validatorReady = true; } catch { /* explicit unavailable status */ }
       return { network: "preprod", validator: validatorReady ? "ready" : "unavailable",
         provider: projectId?.startsWith("preprod") ? "configured" : "not_configured",
-        ledgerDatabase: await ledgerStatus(), organizationAccess: accountOrigin && ledgerPool && await ledgerStatus() === "ready" ? "enabled" : "not_enabled", workspace: "browser_local", backgroundMonitoring: monitorRuntime.status(), evidenceSchema: "splitledger.settlement.v1" };
+        ledgerDatabase: await ledgerStatus(), organizationAccess: accountOrigin && ledgerPool && await ledgerStatus() === "ready" ? "enabled" : "not_enabled", workspace: "browser_local", backgroundMonitoring: monitorRuntime.status(), developerApi: developerEnabled && ledgerPool && await ledgerStatus()==="ready" ? "enabled":"not_enabled", webhookDelivery: webhookRuntime.status(), evidenceSchema: "splitledger.settlement.v1" };
     });
     return;
   }
@@ -185,7 +191,7 @@ const server = createServer(async (request, response) => {
 
 for (const signal of ["SIGTERM", "SIGINT"]) {
   process.once(signal, () => {
-    const stopped=monitorRuntime.stop();
+    const stopped=Promise.all([monitorRuntime.stop(),webhookRuntime.stop()]);
     server.close(() => { stopped.then(()=>ledgerPool?.end()).catch(()=>{process.exitCode=1;}); });
   });
 }
