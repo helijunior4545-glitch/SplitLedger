@@ -37,7 +37,7 @@
             <label>Batch name<input name="label" required maxlength="120" placeholder="December partner invoices"></label>
             <label>Verified agency address<select name="agencyAddress" required></select></label>
             <label>Invoice CSV<input name="file" type="file" accept=".csv,text/csv" required></label>
-            <small>Up to 100 rows. Amounts use whole lovelace. Imports create drafts.</small>
+            <small>Up to 100 rows. Each payout must be at least 1 ADA, entered in whole lovelace. Imports create drafts, not transactions.</small>
             <button class="button button-primary" disabled>Review import</button>
           </form>
           <div id="batch-preview" hidden>

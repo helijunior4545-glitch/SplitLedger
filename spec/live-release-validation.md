@@ -14,7 +14,7 @@ From the checked-out repository or installed image, set the exact published HTTP
 SPLITLEDGER_VALIDATE_ORIGIN=https://your-approved-studio-origin npm run validate:live -- --preflight
 ```
 
-The GET-only preflight checks liveness/readiness, compiled validator identity, the content-derived asset release, five HTML routes, immutable dependent assets, configured enterprise services, and (when supplied privately) a valid organization access key. It reports failed versus blocked separately. It does not verify provider connectivity merely from a configured key, prove a particular OCI digest from an asset hash, or perform a funded transaction. A blocked result is expected before the enterprise configuration is complete. No credential is sent to any other origin, and redirects are rejected.
+The GET-only preflight checks liveness/readiness, compiled validator identity, the content-derived asset release, six HTML routes, including batch reconciliation, immutable theme, batch, artwork and other dependent assets, configured enterprise services, and (when supplied privately) a valid organization access key. It reports failed versus blocked separately. It does not verify provider connectivity merely from a configured key, prove a particular OCI digest from an asset hash, or perform a funded transaction. A blocked result is expected before the enterprise configuration is complete. No credential is sent to any other origin, and redirects are rejected.
 
 ## Real environment checklist
 1. Deploy the validated OCI digest via Studio, with a dedicated PostgreSQL database, all required migrations, restricted runtime grants and exact HTTPS origin. See postgres-runtime-v3.md. Do not put migration credentials into the web runtime.

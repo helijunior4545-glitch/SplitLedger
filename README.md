@@ -27,6 +27,8 @@ The invoice draft calculates exact ADA splits in lovelace. A browser wallet can 
 
 The settlement validator enforces the two ADA payouts and refunds the invoice deposit to the agency. It also supports agency-authorized cancellation. The workspace builds Preprod issuance and payment transactions with MeshJS. A CIP-30 browser wallet reviews, signs and submits each transaction. Verification against a live Preprod wallet and funded settlement is pending.
 
+The enterprise account also supports persistent drafts, wallet ownership checks, confirmation monitoring, signed delivery, accounting acknowledgements and batch reconciliation at `/batches`. Imported orders remain drafts until individually authorized in a wallet. These capabilities are tested in CI, not yet accepted on a funded live Preprod pilot.
+
 ## Contract checks
 
 `just test-on-chain` runs the Aiken suite. The SplitLedger tests cover valid settlement, changed recipients, insufficient payouts, multiple invoice inputs, authorized cancellation and cancellation without authorization or a full refund.
@@ -69,7 +71,7 @@ After `just build`, run `just test-wallet-flow` for a local transaction construc
 
 ## LojasNova Studio
 
-Create a web application from the repository root on the `main` branch. Select the OCI runtime, use the image command, expose container port `8000`, and check `/health/ready`. For browser-local demonstrations no database is required. For organization operations, provision a dedicated PostgreSQL database and run the eight checksummed migrations with the separate migration role before enabling the restricted runtime credential. See [runtime configuration](spec/postgres-runtime-v3.md).
+Create a web application from the repository root on the `main` branch. Select the OCI runtime, use the image command, expose container port `8000`, and check `/health/ready`. For browser-local demonstrations no database is required. For organization operations, provision a dedicated PostgreSQL database and run the ten checksummed migrations with the separate migration role before enabling the restricted runtime credential. See [runtime configuration](spec/postgres-runtime-v3.md).
 
 The Studio OCI workflow tests AMD64 and ARM64 images with a read-only filesystem and a non-root user. After both gates pass on `main`, it publishes the tested ARM64 image to GHCR and records the immutable digest under the `lojasnova/studio-web` commit status. The Studio runtime needs registry read access to the package. The workflow publishes the image; deployment is done in Studio.
 

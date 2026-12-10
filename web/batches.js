@@ -1,4 +1,4 @@
-import { batchColumns, parseBatchCsv, spreadsheetCsv } from "./batch-csv.js";
+import { batchColumns, parseBatchCsv, spreadsheetCsv, validateBatchRows } from "./batch-csv.js";
 
 const byId = id => document.getElementById(id);
 const workspace = byId("batch-workspace");
@@ -39,6 +39,7 @@ function needsAttention(row) {
 }
 
 function renderRows() {
+  if (!snapshot) return;
   const list = byId("batch-invoices");
   list.replaceChildren();
   const predicates = {
@@ -144,13 +145,11 @@ form.addEventListener("submit",async event=>{
   try {
     if (file.size > 128*1024) throw new Error("Choose a CSV file below 128 KB.");
     const rows = parseBatchCsv(await file.text());
+    const amount=validateBatchRows(rows);
     if (revision!==previewRevision) return;
     pending = {label,agencyAddress,rows};
     sidebarStatus.textContent = "";
-    byId("batch-preview-count").textContent = rows.length+(rows.length===1?" draft":" drafts")+" ready to register · "+ada(rows.reduce((sum,row)=>{
-      if (!/^\d{1,16}$/.test(row.agencyLovelace)||!/^\d{1,16}$/.test(row.collaboratorLovelace)) throw new Error("Use whole lovelace amounts.");
-      return sum+BigInt(row.agencyLovelace)+BigInt(row.collaboratorLovelace);
-    },0n))+" total";
+    byId("batch-preview-count").textContent = rows.length+(rows.length===1?" draft":" drafts")+" ready to register · "+ada(amount)+" total";
     preview.hidden = false;
   } catch (error) {
     if (revision!==previewRevision) return;
@@ -159,7 +158,7 @@ form.addEventListener("submit",async event=>{
   }
 });
 confirm.addEventListener("click",async()=>{
-  if (!pending) return;
+  if (!pending || confirm.disabled) return;
   confirm.disabled = true;
   for (const field of form.elements) field.disabled = true;
   sidebarStatus.textContent = "Registering drafts…";

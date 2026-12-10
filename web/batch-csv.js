@@ -38,3 +38,25 @@ export function spreadsheetCsv(rows) {
     return '"'+safe.replaceAll('"','""')+'"';
   }).join(",")).join("\r\n")+"\r\n";
 }
+
+// Shared basic import rules; canonical address and verified-wallet checks remain server-side.
+export function validateBatchRows(rows) {
+ if (!Array.isArray(rows)||!rows.length||rows.length>100) throw Error("Import between 1 and 100 invoice rows.");
+ const seen=new Set();
+ let total=0n;
+ for(const [index,row] of rows.entries()){
+  const fail=message=>{throw Error("Row "+(index+2)+": "+message);};
+  const order=typeof row?.orderReference==="string"?row.orderReference.trim():"";
+  if(!order||row.orderReference.length>120||/[\x00-\x1f\x7f]/.test(row.orderReference)||seen.has(order))fail("Order references must be present and unique within the file (maximum 120 characters).");
+  seen.add(order);
+  const customer=row.customerReference;
+  if(customer!=null&&(typeof customer!=="string"||customer.length>120||/[\x00-\x1f\x7f]/.test(customer)))fail("Invalid customer reference.");
+  if(typeof row.reference!=="string"||!row.reference.trim()||row.reference.trim().length>80)fail("Enter an invoice reference of up to 80 characters.");
+  if(typeof row.collaboratorAddress!=="string"||!row.collaboratorAddress.startsWith("addr_test1")||row.collaboratorAddress.length>120)fail("Enter a Cardano testnet collaborator address.");
+  for(const value of [row.agencyLovelace,row.collaboratorLovelace]){
+   if(typeof value!=="string"||!/^[1-9][0-9]{0,15}$/.test(value)||BigInt(value)<1000000n)fail("Each payout must be at least 1 ADA, in whole lovelace.");
+   total+=BigInt(value);
+  }
+ }
+ return total;
+}
