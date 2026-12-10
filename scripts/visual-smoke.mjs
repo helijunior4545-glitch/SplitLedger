@@ -38,6 +38,11 @@ try {
     assert.equal(await page.locator(".evidence-layout").evaluate(el=>getComputedStyle(el).display),"grid");
     assert.match(await page.locator("link[rel=stylesheet]").getAttribute("href"),/^\/assets\/[a-f0-9]{24}\/landing\.css$/);
     assert.equal(await page.locator("#simulate-payment").isEnabled(),true);
+    await page.getByRole("button",{name:"Verify",exact:true}).click();
+    assert.equal(await page.locator("#phase-title").textContent(),"Verify the settlement");
+    assert.equal(await page.locator("#payment-demo [aria-current=step]").count(),1);
+    assert.equal(await page.locator("#integration-demo [aria-current=step]").count(),0);
+
     assert.equal(await page.locator(".payouts").evaluate(el=>{
       const bounds=el.getBoundingClientRect();
       return [...el.children].every(child=>{const r=child.getBoundingClientRect();return r.left>=bounds.left-1&&r.right<=bounds.right+1&&child.scrollWidth<=child.clientWidth+1;});
@@ -76,6 +81,7 @@ try {
     await page.locator('[data-monitor="outage"]').click();
     await page.waitForFunction(()=>document.querySelector("#monitor-observation").textContent==="Unavailable");
     assert.equal(await page.locator("#monitor-finance").textContent(),"Verified");
+    assert.equal(await page.locator("#monitor-symbol").evaluate(element=>element.classList.contains("symbol-offline")),true);
     await page.locator("[data-integration=webhook]").click();
     await page.locator("#play-integration").click();
     await page.waitForFunction(()=>document.querySelector("#integration-status").textContent.includes("Illustration complete"));
@@ -151,6 +157,10 @@ try {
   // Normal-motion test, in addition to the reduced-motion viewport matrix.
   const motion=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:"no-preference"});
   await motion.goto(base);
+  await motion.locator("#simulate-payment").click();
+  await motion.getByRole("button",{name:"Record",exact:true}).click();
+  await motion.waitForFunction(()=>document.querySelector("#phase-symbol").classList.contains("symbol-receipt"));
+  assert.equal(await motion.locator(".split-visual").getAttribute("data-phase"),"4");
   await motion.locator("#simulate-payment").click();
   await motion.waitForFunction(()=>document.querySelector(".split-visual").dataset.phase==="2");
   assert.equal(await motion.locator(".connector i").first().evaluate(el=>getComputedStyle(el).animationName),"enter-payment");

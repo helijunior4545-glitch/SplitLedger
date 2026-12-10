@@ -9,14 +9,52 @@ const agencyAmounts = document.querySelectorAll("[data-agency-amount]");
 const collaboratorAmounts = document.querySelectorAll("[data-collaborator-amount]");
 const status = document.querySelector("#simulation-status");
 const simulate = document.querySelector("#simulate-payment");
-const settlementStages=[...document.querySelectorAll(".settlement-stages li")];
-const settlementPhase=document.querySelector("#settlement-phase");
-let settlementRun=0;
-function paintStages(steps,phase){steps.forEach((step,index)=>{step.dataset.progress=index<phase?"done":index===phase?"active":"waiting";});}
-function paintSettlement(phase,message){
-  panel.dataset.phase=String(phase);
-  paintStages(settlementStages,phase);
-  settlementPhase.textContent=message;
+const settlementStages = [...panel.querySelectorAll(".settlement-stages li")];
+const phaseButtons = settlementStages.map(stage => stage.querySelector("button"));
+const settlementPhase = document.querySelector("#settlement-phase");
+const phaseTitle = document.querySelector("#phase-title");
+const phaseSymbol = document.querySelector("#phase-symbol");
+const settlementPhases = [
+  { title: "Set the invoice terms", symbol: "split", message: "Fix two recipients and their exact payout amounts before the client pays.", duration: 650 },
+  { title: "Authorize from a wallet", symbol: "payment", message: "The payer reviews the terms and signs the settlement in their wallet.", duration: 780 },
+  { title: "Distribute the payouts", symbol: "distribute", message: "A single settlement distributes the amount to both specified recipients.", duration: 1350 },
+  { title: "Verify the settlement", symbol: "approve", message: "Check the consumed invoice, contract action and both payouts.", duration: 800 },
+  { title: "Record the evidence", symbol: "receipt", message: "Retain the confirmation event and evidence fingerprint in the organization ledger when configured.", duration: 850 },
+];
+const readyPhase = { title: "Explore the settlement", symbol: "split", message: "Choose a stage or run the full demo." };
+const completePhase = { title: "Simulation complete", symbol: "receipt", message: "The sample receipt is ready. No transaction was submitted." };
+let settlementRun = 0;
+
+function paintStages(steps, phase) {
+  steps.forEach((step, index) => {
+    step.dataset.progress = index < phase ? "done" : index === phase ? "active" : "waiting";
+    if (index === phase) step.setAttribute("aria-current", "step");
+    else step.removeAttribute("aria-current");
+  });
+}
+
+function setSymbol(element, symbol) {
+  element.className = `symbol symbol-${symbol}`;
+}
+
+function paintSettlement(phase) {
+  const state = phase < 0 ? readyPhase : settlementPhases[phase] ?? completePhase;
+  panel.dataset.phase = String(phase);
+  paintStages(settlementStages, phase);
+  phaseTitle.textContent = state.title;
+  settlementPhase.textContent = state.message;
+  setSymbol(phaseSymbol, state.symbol);
+  replayAnimation(phaseSymbol, "symbol-response");
+}
+
+for (const [index, button] of phaseButtons.entries()) {
+  button.disabled = false;
+  button.addEventListener("click", () => {
+    settlementRun++;
+    replayAnimation(panel, "is-simulating");
+    paintSettlement(index);
+    status.textContent = `Simulation · ${settlementPhases[index].title}. No funds are sent.`;
+  });
 }
 
 function updateSplit() {
@@ -32,7 +70,7 @@ function updateSplit() {
   draftLink.href = `/workspace?agencyAmount=${agencyAmount}&collaboratorAmount=${collaboratorAmount}`;
   settlementRun++;
   panel.classList.remove("is-simulating");
-  paintSettlement(-1,"Ready to illustrate the flow.");
+  paintSettlement(-1);
   status.textContent = "Simulation only. No funds are sent.";
 }
 
@@ -81,24 +119,17 @@ let generation=0;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const motionDelay = ms => matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms;
 // One finite, interruptible choreography. No actual signing, funding or writes.
-async function runSettlement(){
-  const run=++settlementRun;
-  replayAnimation(panel,"is-simulating");
-  status.textContent="Simulation only. No funds are sent.";
-  const phases=[
-    ["Invoice terms fixed · two recipients and exact amounts.",650],
-    ["Wallet authorization · illustrative approval only.",780],
-    ["Contract distributes the specified payouts.",1350],
-    ["Verify the output, redeemer and payout conditions.",800],
-    ["Record evidence and confirmation event in the configured ledger.",850]
-  ];
-  for(let i=0;i<phases.length;i++){
-    if(run!==settlementRun)return;
-    paintSettlement(i,phases[i][0]);
-    await wait(motionDelay(phases[i][1]));
+async function runSettlement() {
+  const run = ++settlementRun;
+  replayAnimation(panel, "is-simulating");
+  status.textContent = "Simulation only. No funds are sent.";
+  for (const [index, phase] of settlementPhases.entries()) {
+    if (run !== settlementRun) return;
+    paintSettlement(index);
+    await wait(motionDelay(phase.duration));
   }
-  if(run!==settlementRun)return;
-  paintSettlement(5,"Illustrative cycle complete · no transaction submitted.");
+  if (run !== settlementRun) return;
+  paintSettlement(settlementPhases.length);
   status.textContent = `Simulated: ${agency.textContent} ADA to the agency and ${collaborator.textContent} ADA to the collaborator.`;
 }
 updateSplit();
@@ -129,11 +160,17 @@ invalidButton.addEventListener("click",()=>runEvidenceDemo(false));
 const monitorConsole=document.querySelector(".monitor-console");
 const monitorBlocks=[...monitorConsole.querySelectorAll(".monitor-track i")];
 const monitorDepth=document.querySelector("#monitor-depth"),monitorFinance=document.querySelector("#monitor-finance"),monitorObservation=document.querySelector("#monitor-observation"),monitorStatus=document.querySelector("#monitor-status");
+const monitorSymbol = document.querySelector("#monitor-symbol");
+const observationSymbols = { waiting: "split", confirming: "payment", verified: "approve", outage: "offline", review: "attention" };
 let monitorGeneration=0;
 function paintMonitor(depth,finance,observation,label){
   monitorBlocks.forEach((block,index)=>block.classList.toggle("is-confirmed",index<depth));
   monitorDepth.textContent=depth+" / 8";monitorFinance.textContent=finance;monitorObservation.textContent=label;
-  monitorConsole.dataset.observation=observation;
+  if (monitorConsole.dataset.observation !== observation) {
+    setSymbol(monitorSymbol, observationSymbols[observation]);
+    replayAnimation(monitorSymbol, "symbol-response");
+    monitorConsole.dataset.observation = observation;
+  }
 }
 async function playMonitor(scenario){
   const run=++monitorGeneration,delay=motionDelay(380);
@@ -162,6 +199,11 @@ const integrationExamples={
  receipt:{method:"GET",request:" /api/receipt\n?invoiceOutput=TRANSACTION_HASH%230\n&paymentHash=PAYMENT_HASH",fields:["network","invoiceOutput","paymentHash","validatorHash","blockHash","evidenceDigest"],labels:["Request","Verify","Respond"],messages:["Receive the two public transaction identifiers.","Read and validate the invoice spend through the configured provider.","Return versioned JSON and its evidence fingerprint."],caption:"Schema: splitledger.settlement.v1 · Public chain data only."},
  webhook:{method:"POST",request:" https://receiver.example/events\nX-SplitLedger-Signature: v1=<HMAC>\nType: payment.confirmed",fields:["id","invoiceId","paymentHash","evidenceDigest","confirmations"],labels:["Persist","Sign","Deliver"],messages:["Store the confirmation event and outbox row atomically.","Sign the exact body and timestamp with the configured secret.","Attempt delivery; the receiver must deduplicate the stable event ID."],caption:"Schema: splitledger.webhook.v1 · Requires administrator configuration. Duplicate deliveries are possible."}
 };
+const integrationSymbol = document.querySelector("#integration-symbol");
+const integrationSymbols = {
+  receipt: ["split", "approve", "receipt"],
+  webhook: ["receipt", "payment", "approve"],
+};
 let integrationMode="receipt",integrationRun=0;
 function selectIntegration(mode){
  integrationRun++;integrationMode=mode;
@@ -170,6 +212,7 @@ function selectIntegration(mode){
  integrationFields.replaceChildren(...item.fields.map(field=>{const chip=document.createElement("span");chip.textContent=field;return chip;}));
  integrationSteps.forEach((step,i)=>step.querySelector("b").textContent=item.labels[i]);
  integrationButtons.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.integration===mode)));
+ setSymbol(integrationSymbol,integrationSymbols[mode][0]);
  paintStages(integrationSteps,-1);integrationStatus.textContent="Illustrative flow. No network call is made.";integrationCaption.textContent=item.caption;
 }
 async function playIntegration(){
@@ -177,6 +220,8 @@ async function playIntegration(){
  for(let i=0;i<item.messages.length;i++){
   if(run!==integrationRun)return;
   paintStages(integrationSteps,i);integrationStatus.textContent=item.messages[i];
+  setSymbol(integrationSymbol,integrationSymbols[integrationMode][i]);
+  replayAnimation(integrationSymbol,"symbol-response");
   await wait(motionDelay(850));
  }
  if(run!==integrationRun)return;

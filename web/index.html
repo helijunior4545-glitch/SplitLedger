@@ -55,7 +55,16 @@
             </div>
           </div>
         </div>
-        <div class="settlement-stages" aria-label="Illustrative settlement stages"><ol><li data-phase="0"><span>01</span>Rules</li><li data-phase="1"><span>02</span>Authorize</li><li data-phase="2"><span>03</span>Distribute</li><li data-phase="3"><span>04</span>Verify</li><li data-phase="4"><span>05</span>Record</li></ol><p id="settlement-phase">Ready to illustrate the flow.</p></div>
+        <div class="settlement-stages settlement-explorer" aria-label="Illustrative settlement stages">
+          <ol>
+            <li><button type="button" data-phase-step="0" disabled><span class="symbol symbol-split" aria-hidden="true"></span>Terms</button></li>
+            <li><button type="button" data-phase-step="1" disabled><span class="symbol symbol-payment" aria-hidden="true"></span>Authorize</button></li>
+            <li><button type="button" data-phase-step="2" disabled><span class="symbol symbol-distribute" aria-hidden="true"></span>Distribute</button></li>
+            <li><button type="button" data-phase-step="3" disabled><span class="symbol symbol-approve" aria-hidden="true"></span>Verify</button></li>
+            <li><button type="button" data-phase-step="4" disabled><span class="symbol symbol-receipt" aria-hidden="true"></span>Record</button></li>
+          </ol>
+          <div class="phase-readout"><span id="phase-symbol" class="symbol symbol-split" aria-hidden="true"></span><div><strong id="phase-title">Explore the settlement</strong><p id="settlement-phase">Choose a stage or run the full demo.</p></div></div>
+        </div>
         <div class="demo-controls">
           <label for="agency-share">Agency share <output id="agency-percent" for="agency-share">75%</output></label>
           <input id="agency-share" type="range" min="1" max="99" value="75" disabled>
@@ -149,7 +158,7 @@
       <div class="monitor-console">
         <div class="demo-heading"><span class="symbol symbol-split" aria-hidden="true"></span><h3>Settlement lifecycle</h3><span class="demo-label">Simulation · 8 confirmations</span></div>
         <div class="monitor-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="monitor-metrics"><div><small>Observed depth</small><strong id="monitor-depth">0 / 8</strong></div><div><small>Financial state</small><strong id="monitor-finance">Issued</strong></div><div><small>Observation</small><strong id="monitor-observation">Waiting</strong></div></div>
+        <div class="monitor-metrics"><div><small>Observed depth</small><strong id="monitor-depth">0 / 8</strong></div><div><small>Financial state</small><strong id="monitor-finance">Issued</strong></div><div><small>Observation</small><strong class="observation-value"><span id="monitor-symbol" class="symbol symbol-split" aria-hidden="true"></span><span id="monitor-observation">Waiting</span></strong></div></div>
         <div class="monitor-controls"><button type="button" class="button button-primary" data-monitor="normal" disabled>Watch settlement</button><button type="button" class="button button-outline" data-monitor="outage" disabled>Provider outage</button><button type="button" class="button button-outline" data-monitor="review" disabled>Chain change</button><p id="monitor-status" role="status">Illustrative lifecycle. No live transaction is monitored here.</p></div>
       </div>
     </section>
@@ -158,11 +167,15 @@
         <div><p class="context">FOR DEVELOPERS</p><h2 id="developer-title">Evidence your systems can read.</h2><p>Inspect public settlement evidence through the receipt endpoint. Configured organizations can also query the authenticated Developer API and receive signed payment confirmation webhooks.</p><a class="text-link" href="https://github.com/helijunior4545-glitch/SplitLedger">Explore source code →</a></div>
         <div class="developer-console" id="integration-demo"><div class="demo-heading"><span class="symbol symbol-receipt" aria-hidden="true"></span><h3>Integration architecture</h3><span class="demo-label">Illustrative</span></div><div class="integration-switch" aria-label="Integration examples"><button class="button button-outline" type="button" data-integration="receipt" aria-pressed="true" disabled>Receipt API</button><button class="button button-outline" type="button" data-integration="webhook" aria-pressed="false" disabled>Signed webhook</button></div><pre id="integration-code"><code><span>GET</span> /api/receipt
 ?invoiceOutput=TRANSACTION_HASH%230
-&amp;paymentHash=PAYMENT_HASH</code></pre><div class="developer-fields" id="integration-fields"><span>network</span><span>invoiceOutput</span><span>paymentHash</span><span>validatorHash</span><span>blockHash</span><span>evidenceDigest</span></div><div class="settlement-stages integration-stages"><ol><li><span>01</span><b>Request</b></li><li><span>02</span><b>Verify</b></li><li><span>03</span><b>Respond</b></li></ol><div id="integration-status" role="status">Illustrative request. No network call is made.</div></div><div class="integration-actions"><button id="play-integration" class="button button-primary" type="button" disabled>Replay example →</button></div><p id="integration-caption">Schema: splitledger.settlement.v1 · Public chain data only. No production SLA or webhook delivery is implied.</p></div>
+&amp;paymentHash=PAYMENT_HASH</code></pre><div class="developer-fields" id="integration-fields"><span>network</span><span>invoiceOutput</span><span>paymentHash</span><span>validatorHash</span><span>blockHash</span><span>evidenceDigest</span></div><div class="settlement-stages integration-stages"><ol><li><span>01</span><b>Request</b></li><li><span>02</span><b>Verify</b></li><li><span>03</span><b>Respond</b></li></ol><div class="integration-readout"><span id="integration-symbol" class="symbol symbol-split" aria-hidden="true"></span><div id="integration-status" role="status">Illustrative request. No network call is made.</div></div></div><div class="integration-actions"><button id="play-integration" class="button button-primary" type="button" disabled>Replay example →</button></div><p id="integration-caption">Schema: splitledger.settlement.v1 · Public chain data only. No production SLA or webhook delivery is implied.</p></div>
       </div>
     </section>
   </main>
   <footer class="site-footer">
+    <div class="shell footer-entry">
+      <div><h2>Put a settlement on record.</h2><p>Open the financial workspace or inspect an existing Preprod payment.</p></div>
+      <div class="hero-actions"><a class="button button-primary" href="/account">Open organization workspace <span aria-hidden="true">→</span></a><a class="text-link" href="/verify">Verify a payment <span aria-hidden="true">→</span></a></div>
+    </div>
     <div class="shell footer-main">
       <div class="footer-brand">
         <a class="brand" href="/" aria-label="SplitLedger home"><span class="symbol symbol-split" aria-hidden="true"></span>SplitLedger</a>
