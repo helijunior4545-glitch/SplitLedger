@@ -27,6 +27,8 @@
         <label>Show<select id="ledger-filter">
           <option value="all">All activity</option>
           <option value="draft">Drafts</option>
+          <option value="issuing">Issuance pending</option>
+          <option value="issued">Issued invoices</option>
           <option value="verified">Verified receipts</option>
         </select></label>
       </div>
@@ -61,7 +63,13 @@
       <label>Wallet<select id="wallet"></select></label>
       <button id="connect" type="button" disabled>Connect wallet</button>
       <p id="wallet-status" role="status"></p>
-      <p>Invoice drafts calculate payouts. On-chain settlement is pending implementation.</p>
+      <p>Use a funded Preprod wallet to issue invoices. The transaction goes to your wallet for approval.</p>
+      <form id="issue-form" hidden>
+        <p id="issue-reference"></p>
+        <label>Collaborator Preprod address<input name="collaboratorAddress" required maxlength="120" spellcheck="false"></label>
+        <button>Review and sign invoice</button>
+      </form>
+      <p id="issue-status" role="status"></p>
     </section>
     <section class="wallet receipt" aria-labelledby="receipt-heading">
       <h2 id="receipt-heading">Reconcile a Preprod payment</h2>

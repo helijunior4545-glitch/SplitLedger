@@ -63,3 +63,5 @@ header nav a:hover { text-decoration: underline; }
 .form-actions { justify-content: flex-start; }
 .linked-record { background: #edf4ee; padding: .6rem; border-radius: .35rem; margin-bottom: 1rem; }
 .linked-record[hidden] { display: none; }
+.checkout-link { display: inline-block; border: 1px solid #98ab9f; border-radius: .35rem; padding: .5rem .7rem; text-decoration: none; }
+#issue-form { padding: 0; border: 0; margin-top: 1rem; }

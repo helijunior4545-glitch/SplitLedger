@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { createPreprodReader, loadSettlementValidator } from "./lib/preprod.js";
+import { assembleWalletTransaction, buildWalletTransaction, inspectInvoice } from "./lib/wallet-flow.js";
 import { parseReceiptRequest, ReceiptError, verifyReceipt } from "./lib/receipt.js";
 
 const assets = new Map([
@@ -8,6 +9,9 @@ const assets = new Map([
   ["/workspace", ["workspace.html", "text/html"]],
   ["/landing.css", ["landing.css", "text/css"]],
   ["/landing.js", ["landing.js", "text/javascript"]],
+  ["/pay", ["pay.html", "text/html"]],
+  ["/checkout.js", ["checkout.js", "text/javascript"]],
+  ["/wallet.js", ["wallet.js", "text/javascript"]],
   ["/style.css", ["style.css", "text/css"]],
   ["/app.js", ["app.js", "text/javascript"]],
   ["/ledger.js", ["ledger.js", "text/javascript"]],
@@ -21,34 +25,77 @@ for (const name of ["git-fork", "wallet", "building-bank", "sparkles", "receipt"
   ]);
 }
 
+async function readJson(request) {
+  if (request.headers["content-type"]?.split(";")[0] !== "application/json") {
+    throw new ReceiptError(415, "Use application/json.");
+  }
+  const chunks = [];
+  let bytes = 0;
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    bytes += chunk.length;
+    if (bytes > 256 * 1024) {
+      request.resume();
+      throw new ReceiptError(413, "The wallet payload is too large.");
+    }
+    chunks.push(chunk);
+  }
+  try {
+    const data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    if (data && typeof data === "object" && !Array.isArray(data)) return data;
+  } catch {
+    // Report malformed JSON with the same status as an invalid root value.
+  }
+  throw new ReceiptError(400, "Enter a valid JSON object.");
+}
+
+async function sendJson(response, operation) {
+  response.setHeader("Content-Type", "application/json");
+  response.setHeader("Cache-Control", "no-store");
+  try {
+    const body = await operation();
+    response.writeHead(200).end(JSON.stringify(body));
+  } catch (error) {
+    const known = error instanceof ReceiptError;
+    response.writeHead(known ? error.status : 502).end(JSON.stringify({
+      error: known ? error.message : "The Cardano operation could not be completed. Check wallet funds and provider configuration.",
+    }));
+  }
+}
+
 createServer(async (request, response) => {
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Content-Security-Policy", "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+  const path = request.url.split("?")[0];
+  const projectId = process.env.BLOCKFROST_PROJECT_ID;
+  if (["/api/issue", "/api/pay", "/api/witness"].includes(path)) {
+    if (request.method !== "POST") {
+      response.writeHead(405, { Allow: "POST" }).end();
+      return;
+    }
+    await sendJson(response, async () => {
+      const data = await readJson(request);
+      if (path === "/api/witness") return assembleWalletTransaction(data);
+      return buildWalletTransaction(path === "/api/issue" ? "issue" : "pay", data, projectId);
+    });
+    return;
+  }
   if (request.method !== "GET") {
     response.writeHead(405, { Allow: "GET" }).end();
     return;
   }
-  const path = request.url.split("?")[0];
   if (path === "/healthz") {
     response.writeHead(200, { "Content-Type": "application/json" }).end('{"status":"ok"}');
     return;
   }
-  if (path === "/api/receipt") {
-    response.setHeader("Content-Type", "application/json");
-    response.setHeader("Cache-Control", "no-store");
-    try {
+  if (path === "/api/invoice" || path === "/api/receipt") {
+    await sendJson(response, async () => {
       const params = new URL(request.url, "http://localhost").searchParams;
+      if (path === "/api/invoice") return inspectInvoice(params.get("invoiceOutput"), projectId);
       const input = parseReceiptRequest(params);
-      const chain = createPreprodReader(process.env.BLOCKFROST_PROJECT_ID);
+      const chain = createPreprodReader(projectId);
       const validator = await loadSettlementValidator();
-      const receipt = await verifyReceipt(input, chain, validator);
-      response.writeHead(200).end(JSON.stringify(receipt));
-    } catch (error) {
-      const known = error instanceof ReceiptError;
-      response.writeHead(known ? error.status : 502).end(JSON.stringify({
-        error: known ? error.message : "Preprod returned unexpected verification data.",
-      }));
-    }
+      return verifyReceipt(input, chain, validator);
+    });
     return;
   }
   const asset = assets.get(path);

@@ -1,5 +1,6 @@
 import { createInvoice, formatAda } from "./invoice.js";
 import { LedgerConflict, mountLedger } from "./ledger.js";
+import { mountWallet, readJsonResponse } from "./wallet.js";
 
 const form = document.querySelector("#invoice");
 const status = document.querySelector("#invoice-status");
@@ -45,43 +46,7 @@ form.addEventListener("submit", event => {
   }
 });
 
-const select = document.querySelector("#wallet");
-const connect = document.querySelector("#connect");
-const walletStatus = document.querySelector("#wallet-status");
-const wallets = new Map();
-
-function detectWallets() {
-  for (const [key, provider] of Object.entries(window.cardano ?? {})) {
-    if (!wallets.has(key) && typeof provider?.enable === "function") {
-      wallets.set(key, provider);
-      select.add(new Option(provider.name || key, key));
-    }
-  }
-  connect.disabled = wallets.size === 0;
-  select.disabled = wallets.size === 0;
-  walletStatus.textContent = wallets.size ? "Select a Cardano wallet." : "No Cardano browser wallet detected.";
-}
-
-detectWallets();
-window.addEventListener("load", detectWallets, { once: true });
-select.addEventListener("change", () => {
-  walletStatus.textContent = "Select Connect wallet to verify the network.";
-});
-connect.addEventListener("click", async () => {
-  connect.disabled = true;
-  select.disabled = true;
-  try {
-    const wallet = await wallets.get(select.value).enable();
-    walletStatus.textContent = (await wallet.getNetworkId()) === 0
-      ? "Wallet connected on a Cardano test network."
-      : "Switch the wallet to a Cardano test network and reconnect.";
-  } catch {
-    walletStatus.textContent = "Wallet connection could not be completed.";
-  } finally {
-    connect.disabled = false;
-    select.disabled = false;
-  }
-});
+const wallet = mountWallet();
 
 const receiptForm = document.querySelector("#receipt-form");
 const receiptStatus = document.querySelector("#receipt-status");
@@ -111,15 +76,74 @@ function selectRecord(record) {
   purpose.readOnly = Boolean(record);
   customer.value = record?.customer ?? "";
   purpose.value = record?.purpose ?? "";
-  invoiceOutput.value = record?.evidence?.invoiceOutput ?? "";
+  invoiceOutput.value = record?.invoiceOutput ?? record?.evidence?.invoiceOutput ?? "";
   paymentHash.value = record?.evidence?.paymentHash ?? "";
-  invoiceOutput.readOnly = Boolean(record?.evidence);
+  invoiceOutput.readOnly = Boolean(record?.invoiceOutput || record?.evidence);
 }
 
-const ledger = mountLedger(record => {
+const issueForm = document.querySelector("#issue-form");
+const issueStatus = document.querySelector("#issue-status");
+let issuing;
+
+const ledger = mountLedger(async record => {
   selectRecord(record);
-  receiptForm.elements[record.evidence ? "paymentHash" : "invoiceOutput"].focus();
+  if (!record.invoiceOutput || record.state === "verified") {
+    receiptForm.elements[record.evidence ? "paymentHash" : "invoiceOutput"].focus();
+    return;
+  }
+  receiptStatus.textContent = "Checking the issued invoice on Preprod…";
+  const params = new URLSearchParams({ invoiceOutput: record.invoiceOutput });
+  try {
+    const current = await fetch(`/api/invoice?${params}`).then(readJsonResponse);
+    if (selectedRecord?.id !== record.id) return;
+    if (record.state === "issuing" && current.state === "issued") ledger.confirmIssuance(record.id);
+    if (!current.evidence) {
+      receiptStatus.textContent = current.state === "closed"
+        ? "The invoice is closed without a verified payment."
+        : "The invoice is waiting for payment on Preprod.";
+      return;
+    }
+    receiptForm.elements.paymentHash.value = current.evidence.paymentHash;
+    receiptForm.requestSubmit();
+  } catch (error) {
+    if (selectedRecord?.id === record.id) receiptStatus.textContent = error.message;
+  }
+}, record => {
+  if (issueForm.querySelector("button").disabled) return;
+  issuing = record;
+  issueForm.hidden = false;
+  document.querySelector("#issue-reference").textContent = `Issue: ${record.reference}`;
+  issueForm.elements.collaboratorAddress.value = "";
+  issueForm.elements.collaboratorAddress.focus();
+  issueStatus.textContent = "";
 });
+
+issueForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const record = issuing;
+  const button = issueForm.querySelector("button");
+  let stored = false;
+  button.disabled = true;
+  issueStatus.textContent = "Preparing the invoice for wallet review…";
+  try {
+    await wallet.transact("issue", {
+      agencyAmount: record.agencyAmount,
+      collaboratorAmount: record.collaboratorAmount,
+      collaboratorAddress: issueForm.elements.collaboratorAddress.value.trim(),
+    }, result => {
+      ledger.recordIssuance(record.id, result.invoiceReference);
+      stored = true;
+    });
+    issueStatus.textContent = "Invoice submitted. Share its payment link from Payment activity.";
+    issueForm.hidden = true;
+  } catch (error) {
+    issueStatus.textContent = error.message;
+    if (stored) issueForm.hidden = true;
+  } finally {
+    button.disabled = false;
+  }
+});
+
 document.querySelector("#clear-linked-record").addEventListener("click", () => {
   selectRecord(undefined);
   receiptForm.elements.customer.focus();

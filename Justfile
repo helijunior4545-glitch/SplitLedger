@@ -40,7 +40,7 @@ build: build-on-chain build-off-chain
 # Build the blueprint first (consumers read ../blueprint/plutus.json), then run
 # each component's tests in role order. A fullstack `protocol` component is the
 # blueprint producer, so it builds and tests first.
-test: build-on-chain test-on-chain test-off-chain test-integration
+test: build-on-chain test-on-chain test-off-chain test-wallet-flow test-integration
     @echo '{{BOLD + BLACK + BG_GREEN}}  ✓  All tests passed  {{NORMAL}}'
 
 clean:
@@ -54,3 +54,6 @@ clean:
 frontend:
     @npm ci --no-audit --no-fund
     @node --env-file-if-exists=.env.local server.js
+
+test-wallet-flow:
+    @node --test lib/wallet-flow.test.js

@@ -25,7 +25,7 @@ The initial business hypothesis is a monthly fee for agencies that currently rec
 
 The invoice draft calculates exact ADA splits in lovelace. A browser wallet can connect through CIP-30, and the interface reports whether it is on a Cardano test network. CIP-30 network ID alone does not distinguish Preview from Preprod.
 
-The settlement validator enforces the two ADA payouts and refunds the invoice deposit to the agency. It also supports agency-authorized cancellation. Wallet transaction construction and submission and Preprod deployment are pending. The workspace includes read-only receipt verification for existing settlements.
+The settlement validator enforces the two ADA payouts and refunds the invoice deposit to the agency. It also supports agency-authorized cancellation. The workspace builds Preprod issuance and payment transactions with MeshJS. A CIP-30 browser wallet reviews, signs and submits each transaction. Verification against a live Preprod wallet and funded settlement is pending.
 
 ## Contract checks
 
@@ -56,3 +56,13 @@ Save an invoice draft to record the customer, payment purpose and expected split
 Payment activity is stored in the current browser. It is intended for a single operator and has no account sync or shared company database.
 
 The receipt view uses the provider-reported block time and confirmation count. Recheck a receipt after a rollback. A receipt records the settlement and cannot establish the customer's legal identity.
+
+## Issue and pay an invoice
+
+1. In the invoice workspace, connect a Cardano wallet funded on Preprod and save a draft. Choose **Issue on Preprod**, enter the collaborator's Preprod address, then review and sign in your wallet.
+2. Open the resulting payment link in the customer's browser. Refresh invoice status if issuance is still pending. Verify the recipient addresses and amounts, connect a funded Preprod wallet and choose **Review and sign payment**.
+3. From the agency's Payment activity, choose **Recheck on Preprod**. SplitLedger looks up the transaction that consumed the invoice output and checks the redeemer and payouts before it records the receipt.
+
+Invoice issuance uses a 2 ADA script-output deposit, subject to the ledger minimum. Settlement returns the deposit to the agency. Keep both a funding input and suitable collateral available for the payer on Preprod. The hosted provider key stays on the server. Customer labels and descriptions stay in the operator's browser and are absent from the payment link and Cardano transaction.
+
+After `just build`, run `just test-wallet-flow` for a local transaction construction test that evaluates the settlement script with fixture funding and protocol data. Live payment validation requires funded Preprod wallets and a provider key.
