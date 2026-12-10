@@ -49,4 +49,10 @@ Run `just build` to generate the CIP-57 blueprint and install the MeshJS depende
 
 In the invoice workspace, enter the consumed invoice output reference and the payment transaction hash. The server checks the validator address, the settlement redeemer and the payouts recorded on Preprod. The receipt distinguishes the customer label and payment purpose you enter from chain evidence. The application keeps those business fields in the browser and includes them in the optional JSON download.
 
+## Payment activity
+
+Save an invoice draft to record the customer, payment purpose and expected split. Choose **Reconcile draft** from Payment activity to link a Preprod transaction. A verified settlement with a different split cannot update that draft. The panel shows the block timestamp and transaction hash for verified receipts, and leaves the payment date pending until verification succeeds. You can recheck a receipt against Preprod from its saved record.
+
+Payment activity is stored in the current browser. It is intended for a single operator and has no account sync or shared company database.
+
 The receipt view uses the provider-reported block time and confirmation count. Recheck a receipt after a rollback. A receipt records the settlement and cannot establish the customer's legal identity.

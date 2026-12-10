@@ -1,4 +1,5 @@
 import { createInvoice, formatAda } from "./invoice.js";
+import { LedgerConflict, mountLedger } from "./ledger.js";
 
 const form = document.querySelector("#invoice");
 const status = document.querySelector("#invoice-status");
@@ -22,11 +23,23 @@ form.addEventListener("submit", event => {
   event.preventDefault();
   resetSummary();
   try {
-    const invoice = createInvoice(Object.fromEntries(new FormData(form)));
+    const fields = Object.fromEntries(new FormData(form));
+    const invoice = createInvoice(fields);
     [invoice.agencyAmount, invoice.collaboratorAmount, invoice.total].forEach((amount, index) => {
       outputs[index].textContent = `${formatAda(amount)} ADA`;
     });
-    status.textContent = `Split calculated for ${invoice.reference}.`;
+    if (event.submitter?.value === "save") {
+      const customer = fields.customer.trim();
+      const purpose = fields.purpose.trim();
+      if (!customer || !purpose) {
+        status.textContent = "Enter both the customer and payment purpose to save a draft.";
+        return;
+      }
+      ledger.saveDraft({ ...invoice, customer, purpose });
+      status.textContent = `Draft saved to Payment activity: ${invoice.reference}.`;
+    } else {
+      status.textContent = `Split calculated for ${invoice.reference}.`;
+    }
   } catch (error) {
     status.textContent = error.message;
   }
@@ -78,11 +91,41 @@ const receiptButton = receiptForm.querySelector("button");
 let receiptRecord;
 let receiptRequest;
 
-receiptForm.addEventListener("input", () => {
+const linkedRecord = document.querySelector("#linked-record");
+const linkedReference = document.querySelector("#linked-reference");
+let selectedRecord;
+
+function resetReceipt() {
   receiptRequest?.abort();
   receiptResult.hidden = true;
   receiptStatus.textContent = "";
+}
+
+function selectRecord(record) {
+  resetReceipt();
+  selectedRecord = record;
+  linkedRecord.hidden = !record;
+  linkedReference.textContent = record ? `Selected: ${record.reference}` : "";
+  const { customer, purpose, invoiceOutput, paymentHash } = receiptForm.elements;
+  customer.readOnly = Boolean(record);
+  purpose.readOnly = Boolean(record);
+  customer.value = record?.customer ?? "";
+  purpose.value = record?.purpose ?? "";
+  invoiceOutput.value = record?.evidence?.invoiceOutput ?? "";
+  paymentHash.value = record?.evidence?.paymentHash ?? "";
+  invoiceOutput.readOnly = Boolean(record?.evidence);
+}
+
+const ledger = mountLedger(record => {
+  selectRecord(record);
+  receiptForm.elements[record.evidence ? "paymentHash" : "invoiceOutput"].focus();
 });
+document.querySelector("#clear-linked-record").addEventListener("click", () => {
+  selectRecord(undefined);
+  receiptForm.elements.customer.focus();
+});
+
+receiptForm.addEventListener("input", resetReceipt);
 
 receiptForm.addEventListener("submit", async event => {
   event.preventDefault();
@@ -131,7 +174,17 @@ receiptForm.addEventListener("submit", async event => {
       row.append(term, description);
       return row;
     }));
-    receiptStatus.textContent = "Settlement verified against Cardano Preprod.";
+    try {
+      ledger.saveReceipt(receiptRecord, selectedRecord?.id);
+      receiptStatus.textContent = "Settlement verified and saved to Payment activity.";
+    } catch (error) {
+      if (error instanceof LedgerConflict) {
+        receiptRecord = undefined;
+        receiptStatus.textContent = error.message;
+        return;
+      }
+      receiptStatus.textContent = "Settlement verified. This browser could not save the receipt, but you can download it.";
+    }
     receiptResult.hidden = false;
   } catch (error) {
     if (!signal.aborted) receiptStatus.textContent = error.message || "Payment verification failed.";

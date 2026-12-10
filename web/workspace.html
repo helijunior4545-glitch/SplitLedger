@@ -8,15 +8,43 @@
   <script type="module" src="/app.js"></script>
 </head>
 <body class="workspace-page">
-  <header><a href="/">SplitLedger</a><span>Cardano invoice workspace</span></header>
+  <header>
+    <a href="/">SplitLedger</a>
+    <nav aria-label="Workspace">
+      <a href="#ledger">Payments</a>
+      <a href="#draft">New draft</a>
+      <a href="#receipt-heading">Reconcile</a>
+    </nav>
+  </header>
   <main>
-    <h1>Draft an invoice</h1>
+    <h1>Payment workspace</h1>
+    <section id="ledger" class="ledger" aria-labelledby="ledger-title">
+      <div class="ledger-heading">
+        <div>
+          <h2 id="ledger-title">Payment activity</h2>
+          <p>Drafts and verified receipts saved in this browser.</p>
+        </div>
+        <label>Show<select id="ledger-filter">
+          <option value="all">All activity</option>
+          <option value="draft">Drafts</option>
+          <option value="verified">Verified receipts</option>
+        </select></label>
+      </div>
+      <p id="ledger-status" role="status"></p>
+      <ul id="ledger-records"></ul>
+    </section>
+    <h2 id="draft" class="draft-heading">Draft an invoice</h2>
     <div class="workspace">
       <form id="invoice">
         <label>Invoice reference<input name="reference" maxlength="80" placeholder="e.g. Website redesign" required></label>
+        <label>Customer <small>(required to save)</small><input name="customer" maxlength="100"></label>
+        <label>Payment purpose <small>(required to save)</small><input name="purpose" maxlength="160"></label>
         <label>Agency payout (ADA)<input name="agencyAmount" inputmode="decimal" placeholder="0.00" required></label>
         <label>Collaborator payout (ADA)<input name="collaboratorAmount" inputmode="decimal" placeholder="0.00" required></label>
-        <button>Calculate split</button>
+        <div class="form-actions">
+          <button>Calculate split</button>
+          <button type="submit" value="save" class="secondary-button">Save draft</button>
+        </div>
         <p id="invoice-status" role="status"></p>
       </form>
       <section aria-labelledby="summary-heading">
@@ -39,6 +67,10 @@
       <h2 id="receipt-heading">Reconcile a Preprod payment</h2>
       <p>Enter the invoice output and payment transaction to verify both payouts. The customer and payment purpose are your own invoice records.</p>
       <form id="receipt-form">
+        <div id="linked-record" class="linked-record" hidden>
+          <span id="linked-reference"></span>
+          <button id="clear-linked-record" class="secondary-button" type="button">Clear selection</button>
+        </div>
         <div class="receipt-fields">
           <label>Customer<input name="customer" maxlength="100" required></label>
           <label>Payment purpose<input name="purpose" maxlength="160" required></label>

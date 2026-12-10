@@ -41,3 +41,25 @@ p { overflow-wrap: anywhere; }
 @media (max-width: 36rem) {
   .receipt-fields { grid-template-columns: 1fr; gap: 0; }
 }
+
+header nav { display: flex; flex-wrap: wrap; gap: .7rem 1rem; margin-left: auto; }
+header nav a { font-size: .88rem; font-weight: 600; }
+header nav a:hover { text-decoration: underline; }
+.ledger-heading, .record-heading, .form-actions, .linked-record { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem 1rem; flex-wrap: wrap; }
+.ledger-heading h2 { margin-bottom: .2rem; }
+.ledger-heading p { margin: 0; color: #49645a; }
+.ledger-heading label { margin: 0; min-width: 9rem; font-size: .9rem; }
+#ledger-records { list-style: none; padding: 0; margin: .8rem 0 0; }
+#ledger-records li { padding: 1rem 0; border-top: 1px solid #cad8cf; }
+.record-heading h3 { margin: 0; overflow-wrap: anywhere; }
+.record-state { color: #254238; background: #e5eee7; border-radius: .3rem; padding: .15rem .4rem; font-size: .8rem; font-weight: 650; }
+.state-verified { background: #dbf4dd; color: #21512d; }
+#ledger-records dl { margin: .55rem 0; }
+#ledger-records dl div { padding-block: .2rem; }
+#ledger-records dt { min-width: 7rem; }
+.draft-heading { margin-top: 2rem; }
+.secondary-button { background: #edf4ee; color: #124733; border-color: #98ab9f; }
+.secondary-button:hover { background: #dcece2; }
+.form-actions { justify-content: flex-start; }
+.linked-record { background: #edf4ee; padding: .6rem; border-radius: .35rem; margin-bottom: 1rem; }
+.linked-record[hidden] { display: none; }
