@@ -21,5 +21,10 @@ against: if the code and the spec disagree, one of them is wrong.
 
 ## Documents
 
-- [`giftcard.md`](giftcard.md): the gift-card example protocol shipped with the
-  generated project. Replace it with your own protocol's spec.
+- [`settlement.md`](settlement.md): SplitLedger's on-chain settlement invariants.
+- [`payment-ledger-v2.md`](payment-ledger-v2.md): persistent financial event model.
+- [`payment-operations.md`](payment-operations.md): enterprise payment operations.
+- [`postgres-runtime-v3.md`](postgres-runtime-v3.md): provisioning, identity, runtime and operational refinements.
+- [`v4-financial-infrastructure.md`](v4-financial-infrastructure.md): financial infrastructure and product evolution.
+- [`live-release-validation.md`](live-release-validation.md): automated gates and funded Preprod acceptance.
+- [`giftcard.md`](giftcard.md): retained scaffold example, not the SplitLedger settlement protocol.

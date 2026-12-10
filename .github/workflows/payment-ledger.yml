@@ -35,6 +35,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Check JavaScript syntax and test inventory
+        run: |
+          set -euo pipefail
+          git ls-files -z -- server.js 'lib/*.js' 'web/*.js' 'scripts/*.mjs' | xargs -0 -r -n 1 node --check
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import { readdirSync, readFileSync } from "node:fs";
+          const pkg=JSON.parse(readFileSync("package.json","utf8"));
+          const actual=["lib","web"].flatMap(dir=>readdirSync(dir).filter(name=>name.endsWith(".test.js")).map(name=>dir+"/"+name)).sort();
+          const dedicated=["lib/ledger-postgres.test.js","lib/wallet-flow.test.js"];
+          const listed=pkg.scripts.test.split(/\s+/).filter(name=>name.endsWith(".test.js"));
+          assert.equal(new Set(listed).size,listed.length,"Duplicate unit tests");
+          assert.deepEqual([...listed,...dedicated].sort(),actual,"Every test needs an explicit CI gate");
+          assert.equal(pkg.scripts["test:ledger-db"],"node --test lib/ledger-postgres.test.js");
+          assert.match(readFileSync(".github/workflows/studio-web.yml","utf8"),/node --test lib\/wallet-flow\.test\.js/);
+          console.log("Test inventory:",actual.length,"files across unit, database and OCI gates.");
+          JS
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run test:ledger-db
@@ -50,8 +67,6 @@ jobs:
           grep -q 'Follow the proof' /tmp/splitledger-landing.html
           grep -q 'Settlement lifecycle' /tmp/splitledger-landing.html
           curl -fsS http://127.0.0.1:3105/art/settlement-network.svg | grep -q '<svg'
-          node --check web/landing.js
-          node --check web/verify.js
           test "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:3105/api/receipt?invoiceOutput=bad&paymentHash=bad')" = 400
       - name: Install browser for visual validation
         run: |

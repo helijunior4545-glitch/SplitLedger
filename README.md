@@ -86,9 +86,9 @@ docker run --rm -p 127.0.0.1:3105:8000 --read-only --cap-drop ALL splitledger-st
 node scripts/studio-http-smoke.mjs
 ```
 
-## Release validation (V5.0)
+## Release validation (V6.5)
 
-The publication gate includes real disposable PostgreSQL, authenticated HTTP contract tests, browser smoke and local wallet transaction construction using the compiled validator inside the tested OCI image. These are not live funded transactions. See [live release checklist](spec/live-release-validation.md) for a read-only verification command and the remaining deployment prerequisites. A live result is not claimed until a real Preprod settlement has been independently re-read and matched to the enterprise ledger.
+The publication gate includes JavaScript syntax and test inventory validation, real disposable PostgreSQL, authenticated HTTP contract tests, browser smoke and local wallet transaction construction using the compiled validator inside the tested OCI image. These are not live funded transactions. See [live release checklist](spec/live-release-validation.md) for a read-only verification command and the remaining deployment prerequisites. A live result is not claimed until a real Preprod settlement has been independently re-read and matched to the enterprise ledger.
 
 ### Administrative database bootstrap
 

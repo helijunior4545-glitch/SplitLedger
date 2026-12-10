@@ -1,6 +1,7 @@
 # V5.0 — Live release validation
 
 ## Automated gates
+- Syntax validation for every tracked JavaScript module in the web application, backend and scripts; the test inventory must match explicit unit, PostgreSQL and compiled-wallet CI gates.
 - Disposable PostgreSQL: migrations, runtime grants, tenant isolation, signed wallet challenges, versioned financial events, webhook outbox and retry.
 - HTTP requests against the real identity and developer handlers with the same disposable database: login, secure cookie attributes, origin rejection, replay, cross-tenant denial, audit and logout. The HTTP fixture uses loopback and explicit cookie transport; it is not an HTTPS browser security test.
 - OCI AMD64 and ARM64: compiled validator, local transaction construction and evaluation with fixture inputs, non-root read-only runtime, smoke tests; publication requires the financial suite.
@@ -30,7 +31,7 @@ SPLITLEDGER_VALIDATE_INVOICE_ID=<persistent invoice UUID>
 SPLITLEDGER_VALIDATE_REQUIRE_WEBHOOK=1
 ```
 
-The command fails on missing configuration, invalid readiness, tenant mismatch, incomplete audit, missing ordered enterprise prepared-issuance lifecycle, stale current ledger observation (older than five minutes), changed chain evidence, fewer than eight confirmations, missing monitor status or (when requested) no delivered outbox entry. A passed automated report still includes acceptance: manual_required: wallet approval, automatic-versus-manual monitor provenance, and independent receiver evidence cannot be inferred from the API alone. It emits a JSON report with transaction references and digest only on success, never credentials. Treat it as test evidence, not a signature, independent receiver receipt, or guarantee of future chain finality. Monitor status is local to the serving replica; use a single enabled replica for this release check. Set REQUIRE_WEBHOOK=0 only for an explicitly scoped non-webhook check.
+The command fails on missing configuration, invalid readiness, tenant mismatch, incomplete audit, missing ordered enterprise prepared-issuance lifecycle, stale current ledger observation (older than five minutes), changed chain evidence, deployed validator identity mismatch, either registered payout differing from the receipt, fewer than eight confirmations, missing monitor status or (when requested) no delivered outbox entry. A passed automated report still includes acceptance: manual_required: wallet approval, automatic-versus-manual monitor provenance, and independent receiver evidence cannot be inferred from the API alone. It emits a JSON report with transaction references and digest only on success, never credentials. Treat it as test evidence, not a signature, independent receiver receipt, or guarantee of future chain finality. Monitor status is local to the serving replica; use a single enabled replica for this release check. Set REQUIRE_WEBHOOK=0 only for an explicitly scoped non-webhook check.
 
 ## Preprod accounting pilot
 
@@ -41,3 +42,6 @@ The command fails on missing configuration, invalid readiness, tenant mismatch, 
 
 ## Current evidence
 The live verification is not executed by normal CI. Deployment credentials, actual funded wallets, and receiver access are external prerequisites. No funded Preprod transaction or production database activation is inferred from passing tests.
+
+## V6.5 quality gate boundary
+The OCI status identifies an image tested in CI, not a deployed instance. Before submission record the exact commit and OCI digest, deploy that digest in Studio, run preflight, then execute the funded Preprod checklist and preserve the transaction references and independent receiver evidence. Keep failed, blocked and manual-required checks visible; do not treat a simulation or skipped devnet as acceptance. No migration or new feature is needed for this gate.
