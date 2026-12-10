@@ -79,6 +79,24 @@ try {
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+" account overflow");
     await page.screenshot({path:"artifacts/visual/account-"+name+".png",fullPage:true});
     assert.deepEqual(errors,[],name+" browser errors");
+    // Authenticated UI contract with deterministic mocked responses; real SQL is tested separately.
+    const sampleId="11111111-1111-4111-8111-111111111111";
+    await page.route("**/api/session",route=>route.fulfill({json:{organization:"Visual QA",tenantId:sampleId,subject:"viewer",role:"viewer"}}));
+    await page.route("**/api/wallets",route=>route.fulfill({json:[]}));
+    await page.route("**/api/organization/operations?**",route=>route.fulfill({json:{
+      summary:{verified_lovelace:"9007199254740993",recent_lovelace:"0",verified_count:"1",recent_count:"0",pending_count:"0",attention_count:"1",total_count:"1"},
+      asOf:"2026-12-10T15:00:00Z",nextCursor:null,rows:[{id:sampleId,reference:"QA invoice",state:"verified",agency_lovelace:"1000000",collaborator_lovelace:"2000000",attention:true,observation:"provider_unavailable"}]
+    }}));
+    await page.route("**/api/organization/audit?**",route=>route.fulfill({json:{eventCount:"1",truncated:false,events:[{sequence:"1",kind:"confirmation_reached",created_at:"2026-12-10T15:00:00Z",evidence:{evidenceDigest:"a".repeat(64)}}]}}));
+    await page.reload();
+    await page.waitForFunction(()=>document.querySelector("#operations-metrics")?.textContent.includes("9,007,199,254.740993 ADA"));
+    assert.equal(await page.locator("#org-draft").isVisible(),false);
+    assert.equal(await page.locator("#org-payment-list .operation-warning").count(),1);
+    await page.locator("#org-payment-list summary").filter({hasText:"Audit trail & evidence"}).click();
+    await page.waitForFunction(()=>document.querySelector("#org-payment-list").textContent.includes("confirmation_reached"));
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+" authenticated operations overflow");
+    await page.screenshot({path:"artifacts/visual/operations-"+name+".png",fullPage:true});
+    assert.deepEqual(errors,[],name+" authenticated browser errors");
     await page.close();
   }
 } finally {await browser.close();}

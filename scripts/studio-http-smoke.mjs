@@ -33,6 +33,8 @@ const account=await (await request("/account",200)).text();
 assert.match(account,/Organization sign-in/);
 assert.match(account,/Verified payment wallets/);
 assert.match(account,/Organization payments/);
+assert.match(account,/id="operations-metrics"/);
+assert.match(account,/Needs attention/);
 assert.match(account,/src="\/assets\/[a-f0-9]{24}\/account\.js"/);
 const landing = await (await request("/", 200)).text();
 assert.match(landing, /One invoice/);
