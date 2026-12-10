@@ -4,6 +4,14 @@ const form = document.querySelector("#invoice");
 const status = document.querySelector("#invoice-status");
 const outputs = ["agency", "collaborator", "total"].map(id => document.getElementById(id));
 
+const draft = new URLSearchParams(window.location.search);
+for (const name of ["agencyAmount", "collaboratorAmount"]) {
+  const value = draft.get(name);
+  if (value !== null && /^[1-9]\d?$/.test(value)) {
+    form.elements.namedItem(name).value = value;
+  }
+}
+
 function resetSummary() {
   for (const output of outputs) output.textContent = "—";
   status.textContent = "";

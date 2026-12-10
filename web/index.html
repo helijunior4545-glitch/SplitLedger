@@ -6,11 +6,12 @@
   <meta name="description" content="Draft Cardano invoices with a defined split between your agency and collaborator.">
   <title>SplitLedger — Cardano invoicing for small agencies</title>
   <link rel="stylesheet" href="/landing.css">
+  <script type="module" src="/landing.js"></script>
 </head>
 <body>
   <header class="site-header">
     <nav class="shell navigation" aria-label="Main navigation">
-      <a class="brand" href="/" aria-label="SplitLedger home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>SplitLedger</a>
+      <a class="brand" href="/" aria-label="SplitLedger home"><span class="symbol symbol-split" aria-hidden="true"></span>SplitLedger</a>
       <a class="navigation-link" href="#workflow">How it works</a>
       <a class="button button-outline" href="/workspace">Open workspace <span aria-hidden="true">→</span></a>
     </nav>
@@ -18,34 +19,46 @@
   <main>
     <section class="hero shell" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="context"><span></span> Cardano invoicing for agencies</p>
+        <p class="context">Cardano invoicing for agencies</p>
         <h1 id="hero-title">One invoice.<br><em>Two payouts.</em></h1>
         <p class="intro">Set your agency and collaborator shares upfront. Draft a Cardano invoice with a clear breakdown of where the payment should go.</p>
-        <a class="button button-primary" href="/workspace">Draft an invoice <span aria-hidden="true">→</span></a>
+        <a id="draft-link" class="button button-primary" href="/workspace">Draft an invoice <span aria-hidden="true">→</span></a>
         <p class="availability">Invoice drafting is available. Preprod payments are in development.</p>
       </div>
-      <figure class="split-visual" aria-labelledby="example-caption">
+      <section class="split-visual" aria-labelledby="demo-title">
         <div class="visual-grid">
-          <figcaption id="example-caption">Example invoice</figcaption>
+          <h2 id="demo-title">Try a payment split</h2>
           <div class="invoice-total">
-            <span>Client payment</span>
-            <strong>100 <small>ADA</small></strong>
+            <span class="symbol symbol-payment" aria-hidden="true"></span>
+            <div><span>Example payment</span><strong>100 <small>ADA</small></strong></div>
           </div>
-          <div class="connector" aria-hidden="true"></div>
-          <dl class="payouts">
-            <div class="payout"><dt>Agency</dt><dd>75 <span>ADA</span></dd></div>
-            <div class="payout"><dt>Collaborator</dt><dd>25 <span>ADA</span></dd></div>
-          </dl>
+          <div class="connector" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="payouts">
+            <div class="payout payout-agency">
+              <span class="symbol symbol-agency" aria-hidden="true"></span>
+              <div><span class="payout-label">Agency</span><strong><span id="example-agency">75</span> <small>ADA</small></strong></div>
+            </div>
+            <div class="payout payout-collaborator">
+              <span class="symbol symbol-collaborator" aria-hidden="true"></span>
+              <div><span class="payout-label">Collaborator</span><strong><span id="example-collaborator">25</span> <small>ADA</small></strong></div>
+            </div>
+          </div>
         </div>
-      </figure>
+        <div class="demo-controls">
+          <label for="agency-share">Agency share <output id="agency-percent" for="agency-share">75%</output></label>
+          <input id="agency-share" type="range" min="1" max="99" value="75" disabled>
+          <button id="simulate-payment" class="button button-primary" type="button" disabled>Simulate payment <span aria-hidden="true">→</span></button>
+          <p id="simulation-status" role="status">Simulation only. No funds are sent.</p>
+        </div>
+      </section>
     </section>
     <section class="workflow" id="workflow" aria-labelledby="workflow-title">
       <div class="shell">
         <h2 id="workflow-title">From invoice to settlement</h2>
         <ol class="steps">
-          <li><h3>Set the split</h3><p>Choose the agency and collaborator amounts and review the total in ADA.</p></li>
-          <li><h3>Pay from a wallet</h3><p>The intended payment flow lets the client review and sign from a Cardano wallet.</p></li>
-          <li><h3>Verify the payouts</h3><p>The settlement design checks both recipients and records the confirmed transaction for reconciliation.</p></li>
+          <li><span class="symbol symbol-split" aria-hidden="true"></span><h3>Set the split</h3><p>Choose the agency and collaborator amounts and review the total in ADA.</p></li>
+          <li><span class="symbol symbol-payment" aria-hidden="true"></span><h3>Pay from a wallet</h3><p>The intended payment flow lets the client review and sign from a Cardano wallet.</p></li>
+          <li><span class="symbol symbol-receipt" aria-hidden="true"></span><h3>Verify the payouts</h3><p>The settlement design checks both recipients and records the confirmed transaction for reconciliation.</p></li>
         </ol>
       </div>
     </section>

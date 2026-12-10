@@ -5,6 +5,7 @@ const assets = new Map([
   ["/", ["index.html", "text/html"]],
   ["/workspace", ["workspace.html", "text/html"]],
   ["/landing.css", ["landing.css", "text/css"]],
+  ["/landing.js", ["landing.js", "text/javascript"]],
   ["/style.css", ["style.css", "text/css"]],
   ["/app.js", ["app.js", "text/javascript"]],
   ["/invoice.js", ["invoice.js", "text/javascript"]],
