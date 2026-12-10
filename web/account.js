@@ -43,7 +43,76 @@ function updateAgencyOptions(rows){
  orgSubmit.disabled=!canWrite()||!agencySelect.options.length;
 }
 const metrics=document.querySelector("#operations-metrics"),asOf=document.querySelector("#operations-as-of"),filter=document.querySelector("#operation-filter"),previous=document.querySelector("#previous-payments"),next=document.querySelector("#next-payments"),draftDetails=document.querySelector("#draft-details");
-let cursors=[null],nextCursor=null,paymentRequest=0;
+const exceptionQueue = document.querySelector("#reconciliation-queue");
+const exceptionSummary = document.querySelector("#reconciliation-summary");
+const exceptionFilters = document.querySelector("#reconciliation-filters");
+const exceptionReasons = {
+  invoice_mismatch: { label: "Invoice mismatch", icon: "attention", detail: "On-chain data did not match the registered invoice. Review the recorded evidence." },
+  chain_rollback: { label: "Chain rollback", icon: "attention", detail: "A previously observed settlement was rolled back. Check for a replacement transaction." },
+  review_required: { label: "Evidence needs review", icon: "attention", detail: "The latest chain evidence needs review before the recorded financial state can change." },
+  provider_unavailable: { label: "Provider unavailable", icon: "offline", detail: "The provider did not return a reliable observation. Retry once it is reachable." },
+  not_found: { label: "Output not found", icon: "split", detail: "The latest check did not find the invoice output. It may still be pending or unindexed." },
+  stale_observation: { label: "Observation overdue", icon: "receipt", detail: "No current check is available for this invoice. Refresh the Preprod observation." },
+  confirmation_unverified: { label: "Confirmation not reverified", icon: "receipt", detail: "The stored verification remains in the audit trail. The latest observation does not confirm the policy." },
+};
+const recheckableStates = ["issuing", "issued", "confirming", "verified", "rolled_back"];
+let cursors=[null],nextCursor=null,paymentRequest=0,exceptionReason=null;
+
+function renderExceptionQueue(data) {
+  exceptionQueue.hidden = false;
+  const counts = data.exceptions;
+  const count = data.summary.attention_count;
+  exceptionSummary.textContent = count === "0"
+    ? "No invoice exceptions in this snapshot."
+    : `${count} ${count === "1" ? "invoice needs" : "invoices need"} attention in this snapshot.`;
+  const restoreFocus = exceptionFilters.contains(document.activeElement);
+  exceptionFilters.replaceChildren();
+  if (!counts || count === "0" && !exceptionReason) return;
+  const options = [[null, "All exceptions", count]];
+  for (const [reason, { label }] of Object.entries(exceptionReasons)) {
+    if (counts[reason] || reason === exceptionReason) options.push([reason, label, counts[reason] ?? "0"]);
+  }
+  for (const [reason, label, total] of options) {
+    const button = actionButton(`${label} · ${total}`, () => {
+      exceptionReason = reason;
+      filter.value = "attention";
+      resetPage();
+      void showPayments();
+    });
+    const selected = filter.value === "attention" && exceptionReason === reason;
+    button.setAttribute("aria-pressed", String(selected));
+    exceptionFilters.append(button);
+    if (restoreFocus && selected) button.focus({ preventScroll: true });
+  }
+}
+
+function exceptionCard(row, details, audit) {
+  const reason = exceptionReasons[row.exception_reason] ?? {
+    label: "Needs attention", icon: "attention", detail: "Inspect the latest chain observation and stored audit trail.",
+  };
+  const card = document.createElement("aside");
+  card.className = "operation-exception";
+  const symbol = document.createElement("span");
+  symbol.className = `symbol symbol-${reason.icon}`;
+  symbol.setAttribute("aria-hidden", "true");
+  const copy = document.createElement("div");
+  const title = document.createElement("strong");
+  const text = document.createElement("p");
+  text.className = "operation-warning";
+  title.textContent = reason.label;
+  text.textContent = row.state === "verified"
+    ? `${reason.detail} Historical verification is retained.` : reason.detail;
+  copy.append(title, text);
+  const canRecheck = canWrite() && recheckableStates.includes(row.state);
+  const target = canRecheck ? details : audit;
+  const action = actionButton(canRecheck ? "Review & recheck" : "Inspect audit evidence", () => {
+    target.open = true;
+    target.querySelector("summary").focus();
+  });
+  card.append(symbol, copy, action);
+  return card;
+}
+
 function formatADA(value){
  const amount=BigInt(value),whole=amount/1000000n,fraction=(amount%1000000n).toString().padStart(6,"0").replace(/0+$/,"");
  return whole.toLocaleString("en-US")+(fraction?"."+fraction:"")+" ADA";
@@ -90,10 +159,10 @@ function renderControlPlane(data){
  recordMetric(infra,"Webhook queue",(BigInt(d.pending)+BigInt(d.sending)).toString(),d.dead+" exhausted");
  controlPlane.hidden=false;
 }
-document.querySelector("#review-queue").addEventListener("click",()=>{filter.value="attention";resetPage();void showPayments();});
+document.querySelector("#review-queue").addEventListener("click",()=>{exceptionReason=null;filter.value="attention";resetPage();void showPayments();});
 function resetPage(){cursors=[null];nextCursor=null;}
 document.querySelector("#refresh-payments").addEventListener("click",()=>void showPayments());
-filter.addEventListener("change",()=>{resetPage();void showPayments();});
+filter.addEventListener("change",()=>{exceptionReason=null;resetPage();void showPayments();});
 previous.addEventListener("click",()=>{if(cursors.length>1){cursors.pop();void showPayments();}});
 next.addEventListener("click",()=>{if(nextCursor){cursors.push(nextCursor);void showPayments();}});
 function actionButton(label,handler){
@@ -111,6 +180,12 @@ function auditControls(row,run){
    if(run!==generation)return;
    loaded=true;content.replaceChildren();
    const note=document.createElement("p");note.textContent=audit.truncated?"Latest 100 of "+audit.eventCount+" events. Export is partial.":audit.eventCount+" stored events. Not a fresh chain verification.";content.append(note);
+   if (audit.invoice?.expectedPayouts) {
+    const { agency, collaborator } = audit.invoice.expectedPayouts;
+    const terms = document.createElement("p");
+    terms.textContent = `Invoice terms: ${formatADA(agency.lovelace)} agency · ${formatADA(collaborator.lovelace)} collaborator.`;
+    content.append(terms);
+   }
    for(const event of audit.events){
     const item=document.createElement("p");item.textContent="#"+event.sequence+" · "+event.kind+" · "+new Date(event.created_at).toLocaleString();content.append(item);
     if(event.evidence?.evidenceDigest){const code=document.createElement("code");code.textContent=event.evidence.evidenceDigest;content.append(code);}
@@ -147,9 +222,10 @@ async function showPayments(run=generation){
  try{
   const params=new URLSearchParams({filter:filter.value,limit:"25"});
   if(cursors.at(-1))params.set("cursor",cursors.at(-1));
+  if(filter.value==="attention"&&exceptionReason)params.set("reason",exceptionReason);
   const data=await call("/api/organization/operations?"+params);
   if(run!==generation||request!==paymentRequest)return;
-  renderMetrics(data.summary);renderControlPlane(data);asOf.textContent="Ledger snapshot · "+new Date(data.asOf).toLocaleString()+". Indicators may overlap; recent observation is not absolute finality.";
+  renderMetrics(data.summary);renderControlPlane(data);renderExceptionQueue(data);asOf.textContent="Ledger snapshot · "+new Date(data.asOf).toLocaleString()+". Indicators may overlap; recent observation is not absolute finality.";
   orgList.replaceChildren();nextCursor=data.nextCursor;next.disabled=!nextCursor;previous.disabled=cursors.length===1;
   orgStatus.textContent=data.rows.length?"Page "+cursors.length+" · "+data.rows.length+" invoices.":"No invoices match this filter.";
   for(const row of data.rows){
@@ -157,7 +233,8 @@ async function showPayments(run=generation){
    heading.className="operation-row-heading";title.textContent=row.reference;state.className="operation-state";state.dataset.state=row.state;state.textContent=row.state.replaceAll("_"," ");heading.append(title,state);
    details.textContent=formatADA(row.agency_lovelace)+" agency · "+formatADA(row.collaborator_lovelace)+" collaborator";
    li.append(heading,details);
-   if(row.attention){const note=document.createElement("p");note.className="operation-warning";note.textContent=row.state==="verified"?"Historical verification; current chain visibility is uncertain.":"Needs attention: inspect the latest observation.";li.append(note);}
+   const audit = auditControls(row, run);
+   if (row.attention) li.append(exceptionCard(row, expand, audit));
    summary.textContent="Payment details & actions";expand.append(summary);
    const body=document.createElement("div");body.className="operation-detail";
    for(const [label,value] of [["Agency",row.agency_address],["Collaborator",row.collaborator_address],["Output",row.invoice_output],["Payment",row.payment_hash],["Latest observation",row.observation],["Confirmations",row.confirmations],["Last checked",row.checked_at?new Date(row.checked_at).toLocaleString():null]]){
@@ -173,15 +250,15 @@ async function showPayments(run=generation){
     const button=document.createElement("button");button.className="button button-outline";button.textContent="Verify and attach output";
     form.append(label,button);body.append(form);
     form.addEventListener("submit",async event=>{event.preventDefault();button.disabled=true;try{await post("/api/organization/attach",{id:row.id,invoiceOutput:field.value.trim()});await showPayments(run);}catch(error){if(run===generation)orgStatus.textContent=error.message;}finally{button.disabled=false;}});
-   }else if(canWrite()&&["issuing","issued","confirming","verified","rolled_back"].includes(row.state)){
+   }else if(canWrite()&&recheckableStates.includes(row.state)){
     if(row.state==="issuing"&&row.prepared_issuance)body.append(issueControl(row,run));
     const button=actionButton("Reconcile on Preprod",async()=>{button.disabled=true;try{await post("/api/organization/reconcile",{id:row.id});await showPayments(run);}catch(error){if(run===generation)orgStatus.textContent=error.message;}finally{button.disabled=false;}});
     body.append(button);
    }
-   expand.append(body);li.append(expand,auditControls(row,run));orgList.append(li);
+   expand.append(body);li.append(expand,audit);orgList.append(li);
   }
  }catch(error){
-  if(run===generation&&request===paymentRequest){orgStatus.textContent=error.message;metrics.replaceChildren();clearControlPlane();asOf.textContent="Current ledger snapshot unavailable.";orgList.replaceChildren();previous.disabled=cursors.length===1;}
+  if(run===generation&&request===paymentRequest){orgStatus.textContent=error.message;metrics.replaceChildren();clearControlPlane();exceptionQueue.hidden=true;asOf.textContent="Current ledger snapshot unavailable.";orgList.replaceChildren();previous.disabled=cursors.length===1;}
  }
 }
 orgForm.addEventListener("submit",async event=>{
@@ -189,7 +266,7 @@ orgForm.addEventListener("submit",async event=>{
  const run=generation;orgSubmit.disabled=true;
  draftRequestId??=crypto.randomUUID();
  const payload={...Object.fromEntries(new FormData(orgForm)),id:draftRequestId};
- try{await post("/api/organization/draft",payload);if(run!==generation)return;draftRequestId=null;orgForm.reset();draftDetails.open=false;filter.value="all";resetPage();await showPayments(run);}
+ try{await post("/api/organization/draft",payload);if(run!==generation)return;draftRequestId=null;orgForm.reset();draftDetails.open=false;filter.value="all";exceptionReason=null;resetPage();await showPayments(run);}
  catch(error){if(run===generation)orgStatus.textContent=error.message;}
  finally{if(run===generation)orgSubmit.disabled=!agencySelect.options.length||!canWrite();}
 });
@@ -252,7 +329,7 @@ async function call(path,options={}){
   return body;
 }
 function render(identity){
-  const run=++generation;identityState=identity;document.body.classList.toggle("authenticated",Boolean(identity));issueProgress.hidden=true;issueMessage.textContent="";orgPanel.hidden=!identity;orgForm.hidden=!canWrite();draftDetails.hidden=!canWrite();draftDetails.open=false;metrics.replaceChildren();clearControlPlane();asOf.textContent="";filter.value="all";resetPage();orgList.replaceChildren();orgStatus.textContent="";draftRequestId=null;updateAgencyOptions([]);if(identity)void showPayments(run);bindings.hidden=!identity;bindingForm.hidden=identity?.role!=="owner";walletList.replaceChildren();bindingStatus.textContent="";detectProviders();if(identity)void showWallets(run);
+  const run=++generation;identityState=identity;document.body.classList.toggle("authenticated",Boolean(identity));issueProgress.hidden=true;issueMessage.textContent="";orgPanel.hidden=!identity;orgForm.hidden=!canWrite();draftDetails.hidden=!canWrite();draftDetails.open=false;metrics.replaceChildren();clearControlPlane();asOf.textContent="";filter.value="all";resetPage();orgList.replaceChildren();orgStatus.textContent="";exceptionQueue.hidden=true;exceptionReason=null;draftRequestId=null;updateAgencyOptions([]);if(identity)void showPayments(run);bindings.hidden=!identity;bindingForm.hidden=identity?.role!=="owner";walletList.replaceChildren();bindingStatus.textContent="";detectProviders();if(identity)void showWallets(run);
   document.querySelector("#account-intro").textContent=identity?"Monitor the financial ledger for "+identity.organization+".":"Sign in with an individually provisioned organization access key. No wallet recovery phrase or private key is required.";fields.hidden=!identity;empty.hidden=Boolean(identity);logout.hidden=!identity;form.hidden=Boolean(identity);
   fields.replaceChildren();
   if(identity)for(const [name,value] of [["Organization",identity.organization],["Tenant ID",identity.tenantId],["Member",identity.subject],["Role",identity.role]]){

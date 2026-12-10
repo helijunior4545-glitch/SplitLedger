@@ -385,3 +385,21 @@ h1 em { color: var(--ink); font-style: italic; }
 }
 .footer-entry h2 { font: 400 clamp(2.1rem, 5vw, 3.75rem)/1 Georgia, serif; letter-spacing: -.045em; }
 .footer-entry p { margin-top: .65rem; color: var(--muted); }
+
+.reconciliation-queue { border: 1px solid var(--line); border-radius: .65rem; padding: 1rem; margin-block: 1.25rem; background: #191d19; }
+.reconciliation-queue .demo-heading { margin-bottom: .55rem; padding-bottom: .55rem; }
+.reconciliation-queue h3 { font-size: .98rem; }
+#reconciliation-summary { color: var(--muted); font-size: .86rem; margin: .5rem 0; }
+#reconciliation-filters { justify-content: flex-start; margin: .65rem 0 0; }
+#reconciliation-filters [aria-pressed="true"] { color: #59e5c9; border-color: #59e5c9; }
+.operation-exception {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+  gap: .65rem; margin-block: .8rem; padding: .7rem; border: 1px solid var(--line); border-radius: .45rem;
+}
+.operation-exception .symbol { width: 1.4rem; }
+.operation-exception strong { font-size: .87rem; }
+.operation-exception p { margin: .2rem 0 0; }
+@media (max-width: 36rem) {
+  .operation-exception { grid-template-columns: auto minmax(0, 1fr); }
+  .operation-exception button { grid-column: 2; justify-self: start; }
+}

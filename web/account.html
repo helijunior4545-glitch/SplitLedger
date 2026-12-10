@@ -25,6 +25,11 @@
   <button type="submit" class="button button-primary" disabled>Create persistent draft →</button>
   <small>1 ADA = 1,000,000 lovelace. Minimum 1 ADA per payout.</small>
  </form></details>
+ <section id="reconciliation-queue" class="reconciliation-queue" aria-labelledby="reconciliation-title" hidden>
+  <div class="demo-heading"><span class="symbol symbol-attention" aria-hidden="true"></span><h3 id="reconciliation-title">Reconciliation queue</h3></div>
+  <p id="reconciliation-summary"></p>
+  <div id="reconciliation-filters" class="operations-toolbar" role="group" aria-label="Filter by exception reason"></div>
+ </section>
  <div class="operations-toolbar"><label for="operation-filter">Payment status <select id="operation-filter"><option value="all">All invoices</option><option value="attention">Needs attention</option><option value="draft">Draft</option><option value="issuing">Issuing</option><option value="issued">Issued</option><option value="confirming">Confirming</option><option value="verified">Verified</option><option value="cancelled">Cancelled</option><option value="mismatch">Mismatch</option><option value="rolled_back">Rolled back</option></select></label><button id="refresh-payments" type="button" class="button button-outline">Refresh ledger</button><button id="review-queue" type="button" class="button button-outline">Review exceptions</button></div><p id="org-payment-status" role="status"></p>
  <div id="issue-progress" class="settlement-stages" hidden aria-label="Wallet issuance progress"><ol><li><span>01</span>Prepare</li><li><span>02</span>Authorize</li><li><span>03</span>Submit</li><li><span>04</span>Observe</li></ol><p id="issue-progress-message" role="status"></p></div>
  <ul id="org-payment-list" class="bound-wallets operations-list"></ul>
