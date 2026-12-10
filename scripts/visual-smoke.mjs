@@ -135,7 +135,20 @@ try {
     // Authenticated UI contract with deterministic mocked responses; real SQL is tested separately.
     const sampleId="11111111-1111-4111-8111-111111111111";
     await page.route("**/api/session",route=>route.fulfill({json:{organization:"Visual QA",tenantId:sampleId,subject:"viewer",role:"viewer"}}));
-    await page.route("**/api/wallets",route=>route.fulfill({json:[]}));
+    const secondWalletId="22222222-2222-4222-8222-222222222222";
+    await page.route("**/api/wallets",route=>route.fulfill({json:[
+      {id:sampleId,address:"addr_test_first",address_hex:"00",verified_at:"2026-12-10T15:00:00Z"},
+      {id:secondWalletId,address:"addr_test_second",address_hex:"01",verified_at:"2026-12-10T15:00:00Z"},
+    ]}));
+    await page.route("**/api/wallets/treasury?**",route=>{
+      const first=new URL(route.request().url()).searchParams.get("id")===sampleId;
+      return route.fulfill({json:{
+        ledgerAsOf:"2026-12-10T15:00:00Z",verifiedLovelace:first?"12500000":"0",
+        pendingLovelace:first?"5000000":"1000000",verifiedCount:first?"1":"0",
+        balance:first?{state:"observed",lovelace:"22000000",asOf:"2026-12-10T15:00:00Z"}:{state:"unavailable"},
+        receipts:first?[{reference:"QA treasury receipt",lovelace:"12500000",verifiedAt:"2026-12-10T15:00:00Z",invoiceOutput:"a".repeat(64)+"#0",paymentHash:"b".repeat(64)}]:[],
+      }});
+    });
     await page.route("**/api/organization/operations?**",route=>route.fulfill({json:{
       summary:{verified_lovelace:"9007199254740993",recent_lovelace:"0",verified_count:"1",recent_count:"0",pending_count:"0",attention_count:"1",total_count:"1",agency_verified_lovelace:"4503599627370497",collaborator_verified_lovelace:"4503599627370496",agency_pending_lovelace:"0",collaborator_pending_lovelace:"0",issuing_count:"0"},wallets:{active:"2",revoked:"1"},deliveries:{pending:"1",sending:"1",delivered:"1",dead:"1"},
       asOf:"2026-12-10T15:00:00Z",nextCursor:null,exceptions:{provider_unavailable:"1"},rows:[{id:sampleId,reference:"QA invoice",state:"verified",agency_lovelace:"1000000",collaborator_lovelace:"2000000",attention:true,observation:"provider_unavailable",exception_reason:"provider_unavailable"}]
@@ -160,6 +173,17 @@ try {
     await page.waitForFunction(()=>document.querySelector("#org-payment-list").textContent.includes("confirmation_reached"));
     assert.match(await page.locator("#org-payment-list").textContent(),/delivered · 2 attempts/);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+" authenticated operations overflow");
+    await page.waitForFunction(()=>document.querySelector("#treasury-balance").textContent==="22 ADA");
+    await page.locator("#treasury-history summary").click();
+    assert.match(await page.getByRole("link",{name:"Inspect settlement evidence →"}).getAttribute("href"),/paymentHash=b{64}/);
+    assert.equal(await page.locator("#treasury-verified").textContent(),"12.5 ADA");
+    assert.equal(await page.locator("#treasury-pending").textContent(),"5 ADA");
+    await page.locator("#wallet-treasury").screenshot({path:"artifacts/visual/treasury-"+name+".png"});
+    await page.locator("#treasury-wallet").selectOption(secondWalletId);
+    await page.waitForFunction(()=>document.querySelector("#treasury-pending").textContent==="1 ADA");
+    assert.equal(await page.locator("#treasury-balance").textContent(),"—");
+    assert.equal(await page.locator("#treasury-history").isVisible(),false);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+" treasury overflow");
     await page.screenshot({path:"artifacts/visual/operations-"+name+".png",fullPage:true});
     assert.deepEqual(errors,[],name+" authenticated browser errors");
     await page.close();

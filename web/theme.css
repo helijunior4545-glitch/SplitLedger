@@ -102,3 +102,40 @@
   }
   .settlement-stages li[data-progress="active"] { border-color: var(--amber); }
 }
+
+.treasury-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  align-items: end;
+  margin-block: 1rem .6rem;
+}
+.treasury-toolbar[hidden] { display: none; }
+.treasury-toolbar label {
+  display: grid;
+  gap: .25rem;
+  width: min(100%, 25rem);
+  font-size: .82rem;
+  color: var(--muted);
+}
+.treasury-toolbar select {
+  width: 100%;
+  padding: .68rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.treasury-values {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  animation: hero-arrive .24s ease-out both;
+}
+#treasury-history { border-top: 1px solid var(--line); padding-block: .75rem .25rem; }
+#treasury-history summary { cursor: pointer; font-size: .88rem; font-weight: 650; }
+#treasury-history summary:hover { text-decoration: underline; text-underline-offset: .2em; }
+#treasury-receipt-count, #treasury-receipts time { color: var(--muted); font-size: .78rem; font-weight: 400; }
+#treasury-receipt-count { margin-inline-start: .5rem; }
+#treasury-receipts { margin-top: .55rem; }
+#treasury-receipts .text-link { justify-self: start; }

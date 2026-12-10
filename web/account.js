@@ -271,6 +271,100 @@ orgForm.addEventListener("submit",async event=>{
  finally{if(run===generation)orgSubmit.disabled=!agencySelect.options.length||!canWrite();}
 });
 
+const treasury = document.querySelector("#wallet-treasury");
+const treasuryWallet = document.querySelector("#treasury-wallet");
+const treasuryToolbar = treasury.querySelector(".treasury-toolbar");
+const treasuryResult = document.querySelector("#treasury-result");
+const treasuryStatus = document.querySelector("#treasury-status");
+const treasuryHistory = document.querySelector("#treasury-history");
+const treasuryReceipts = document.querySelector("#treasury-receipts");
+const treasuryRefresh = document.querySelector("#refresh-treasury");
+let treasuryRequest;
+
+function setTreasuryWallets(rows) {
+  const selected = treasuryWallet.value;
+  treasuryRequest?.abort();
+  treasuryResult.hidden = true;
+  treasuryHistory.open = false;
+  treasuryReceipts.replaceChildren();
+  treasuryWallet.replaceChildren();
+  for (const wallet of rows) {
+    if (wallet.revoked_at || !wallet.address) continue;
+    const shortAddress = wallet.address.slice(0, 20) + "…" + wallet.address.slice(-12);
+    treasuryWallet.add(new Option(shortAddress, wallet.id));
+  }
+  if (rows.some(wallet => wallet.id === selected && !wallet.revoked_at && wallet.address)) {
+    treasuryWallet.value = selected;
+  }
+  treasuryToolbar.hidden = !treasuryWallet.value;
+  treasuryStatus.textContent = treasuryWallet.value ? "" : "Verify a payment address below to open its treasury.";
+  if (treasuryWallet.value) void loadTreasury();
+}
+
+async function loadTreasury() {
+  treasuryRequest?.abort();
+  const request = new AbortController();
+  treasuryRequest = request;
+  treasuryResult.hidden = true;
+  treasuryRefresh.disabled = true;
+  treasuryStatus.textContent = "Updating address and ledger figures…";
+  try {
+    const data = await call("/api/wallets/treasury?" + new URLSearchParams({id: treasuryWallet.value}), {signal: request.signal});
+    if (request.signal.aborted) return;
+    const {balance} = data;
+    document.querySelector("#treasury-balance").textContent = balance.state === "observed" ? formatADA(balance.lovelace) : "—";
+    document.querySelector("#treasury-balance-note").textContent = {
+      observed: balance.asOf ? "Address only · " + new Date(balance.asOf).toLocaleString() : "",
+      unseen: "Address has no record on Preprod.",
+      unavailable: "Preprod balance temporarily unavailable.",
+    }[balance.state];
+    document.querySelector("#treasury-verified").textContent = formatADA(data.verifiedLovelace);
+    document.querySelector("#treasury-pending").textContent = formatADA(data.pendingLovelace);
+    document.querySelector("#treasury-receipt-count").textContent = data.receipts.length + " shown · " + data.verifiedCount + " total";
+    treasuryReceipts.replaceChildren();
+    for (const receipt of data.receipts) {
+      const item = document.createElement("li");
+      const title = document.createElement("div");
+      const reference = document.createElement("strong");
+      const amount = document.createElement("span");
+      title.className = "operation-row-heading";
+      reference.textContent = receipt.reference;
+      amount.textContent = formatADA(receipt.lovelace);
+      title.append(reference, amount);
+      const date = document.createElement("time");
+      date.dateTime = receipt.verifiedAt;
+      date.textContent = "Verified " + new Date(receipt.verifiedAt).toLocaleString();
+      item.append(title, date);
+      if (receipt.paymentHash) {
+        const hash = document.createElement("code");
+        hash.textContent = receipt.paymentHash;
+        item.append(hash);
+      }
+      if (receipt.invoiceOutput && receipt.paymentHash) {
+        const link = document.createElement("a");
+        link.className = "text-link";
+        link.href = "/verify?" + new URLSearchParams({invoiceOutput: receipt.invoiceOutput, paymentHash: receipt.paymentHash});
+        link.textContent = "Inspect settlement evidence →";
+        item.append(link);
+      }
+      treasuryReceipts.append(item);
+    }
+    treasuryHistory.hidden = !data.receipts.length;
+    treasuryStatus.textContent = "Ledger snapshot · " + new Date(data.ledgerAsOf).toLocaleString();
+    treasuryResult.hidden = false;
+  } catch (error) {
+    if (!request.signal.aborted) treasuryStatus.textContent = error.message || "Could not load address treasury.";
+  } finally {
+    if (!request.signal.aborted) treasuryRefresh.disabled = false;
+  }
+}
+
+treasuryWallet.addEventListener("change", () => {
+  treasuryHistory.open = false;
+  void loadTreasury();
+});
+treasuryRefresh.addEventListener("click", loadTreasury);
+
 const bindings=document.querySelector("#wallet-bindings"),bindingForm=document.querySelector("#bind-wallet"),providers=document.querySelector("#binding-provider"),bindingStatus=document.querySelector("#binding-status"),walletList=document.querySelector("#bound-wallets");
 const bindButton=bindingForm.querySelector("button");
 let identityState=null, generation=0;
@@ -286,7 +380,7 @@ async function showWallets(run=generation){
  try{
   const rows=await call("/api/wallets");
   if(run!==generation)return;
-  walletList.replaceChildren();updateAgencyOptions(rows);
+  walletList.replaceChildren();updateAgencyOptions(rows);setTreasuryWallets(rows);
   if(!rows.length){bindingStatus.textContent="No verified payment wallets.";return;}
   bindingStatus.textContent="";
   for(const wallet of rows){
@@ -301,7 +395,7 @@ async function showWallets(run=generation){
    }
    walletList.append(li);
   }
- }catch(error){if(run===generation)bindingStatus.textContent=error.message;}
+ }catch(error){if(run===generation){bindingStatus.textContent=error.message;treasuryStatus.textContent="Could not load verified addresses.";}}
 }
 bindingForm.addEventListener("submit",async event=>{
  event.preventDefault();if(bindButton.disabled||identityState?.role!=="owner")return;
@@ -330,6 +424,9 @@ async function call(path,options={}){
 }
 function render(identity){
   const run=++generation;identityState=identity;document.body.classList.toggle("authenticated",Boolean(identity));issueProgress.hidden=true;issueMessage.textContent="";orgPanel.hidden=!identity;orgForm.hidden=!canWrite();draftDetails.hidden=!canWrite();draftDetails.open=false;metrics.replaceChildren();clearControlPlane();asOf.textContent="";filter.value="all";resetPage();orgList.replaceChildren();orgStatus.textContent="";exceptionQueue.hidden=true;exceptionReason=null;draftRequestId=null;updateAgencyOptions([]);if(identity)void showPayments(run);bindings.hidden=!identity;bindingForm.hidden=identity?.role!=="owner";walletList.replaceChildren();bindingStatus.textContent="";detectProviders();if(identity)void showWallets(run);
+  treasury.hidden = !identity;
+  setTreasuryWallets([]);
+  if (identity) treasuryStatus.textContent = "Loading verified payment addresses…";
   document.querySelector("#account-intro").textContent=identity?"Monitor the financial ledger for "+identity.organization+".":"Sign in with an individually provisioned organization access key. No wallet recovery phrase or private key is required.";fields.hidden=!identity;empty.hidden=Boolean(identity);logout.hidden=!identity;form.hidden=Boolean(identity);
   fields.replaceChildren();
   if(identity)for(const [name,value] of [["Organization",identity.organization],["Tenant ID",identity.tenantId],["Member",identity.subject],["Role",identity.role]]){

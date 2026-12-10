@@ -106,7 +106,9 @@ const webhookRuntime=startWebhookRuntime(ledgerPool,{ledgerStatus,log:event=>con
 const developerEnabled=process.env.SPLITLEDGER_DEVELOPER_API_ENABLED==="1";
 const handleDeveloper=createDeveloperHandler({pool:ledgerPool,ledgerStatus,enabled:developerEnabled});
 const accountOrigin = publicOrigin(process.env.SPLITLEDGER_PUBLIC_ORIGIN);
-const handleIdentity = createIdentityHandler({pool:ledgerPool,origin:accountOrigin,ledgerStatus,readJson});
+const handleIdentity = createIdentityHandler({pool:ledgerPool,origin:accountOrigin,ledgerStatus,readJson,
+  getPreprodReader:()=>createPreprodReader(process.env.BLOCKFROST_PROJECT_ID),
+});
 const server = createServer(async (request, response) => {
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Cache-Control", "no-store, max-age=0");
