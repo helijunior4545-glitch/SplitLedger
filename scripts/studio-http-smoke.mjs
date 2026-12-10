@@ -24,6 +24,8 @@ assert.equal(platform.backgroundMonitoring,"not_enabled");
 await request("/api/session",503);
 await request("/api/wallets",503);
 await request("/api/organization/payments",503);
+await request("/api/organization/operations",503);
+await request("/api/organization/audit",503);
 await request("/api/organization/draft",405);
 await request("/api/wallets/challenge",405);
 await request("/api/session/login",405);
