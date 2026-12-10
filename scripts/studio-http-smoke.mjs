@@ -16,6 +16,9 @@ async function request(path, status, options = {}) {
 for (const path of ["/healthz", "/health/live", "/health/ready"]) {
   assert.deepEqual(await (await request(path, 200)).json(), { status: "ok" });
 }
+const platform = await (await request("/api/platform",200)).json();
+assert.equal(platform.ledgerDatabase,"not_configured");
+assert.equal(platform.workspace,"browser_local");
 const landing = await (await request("/", 200)).text();
 assert.match(landing, /One invoice/);
 assert.match(landing, /Settlement lifecycle/);
