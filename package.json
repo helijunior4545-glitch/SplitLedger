@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test web/invoice.test.js lib/receipt.test.js lib/payment-state.test.js lib/ledger-access.test.js lib/settlement-monitor.test.js",
+    "test": "node --test web/invoice.test.js lib/receipt.test.js lib/payment-state.test.js lib/ledger-access.test.js lib/settlement-monitor.test.js lib/monitor-loop.test.js",
     "test:ledger-db": "node --test lib/ledger-postgres.test.js"
   },
   "dependencies": {
