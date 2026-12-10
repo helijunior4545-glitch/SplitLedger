@@ -43,7 +43,7 @@ jobs:
           docker build --pull -t "$image" .
           test "$(docker image inspect --format '{{.Architecture}}' "$image")" = "$EXPECT_ARCH"
           test "$(docker image inspect --format '{{.Config.User}}' "$image")" = "10001:10001"
-          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges "$image" node --test lib/wallet-flow.test.js
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --mount "type=bind,source=$PWD/lib/wallet-flow.test.js,target=/app/lib/wallet-flow.test.js,readonly" "$image" node --test lib/wallet-flow.test.js
           cid="$(docker run -d -p 127.0.0.1:3105:8000 --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 512m "$image")"
           trap 'docker logs "$cid" 2>/dev/null || true; docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
           curl --retry 20 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:3105/health/ready

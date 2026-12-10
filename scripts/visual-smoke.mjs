@@ -58,7 +58,14 @@ try {
     assert.ok(artwork.every(a=>a.pseudo==="::before"&&a.opacity<=.16),name+" watermark restraint");
     assert.equal(await page.locator(".workflow-step").count(),3);
     await page.locator("#simulate-payment").click();
-    assert.match(await page.locator("#simulation-status").textContent(),/Simulated:/);
+    await page.waitForFunction(()=>document.querySelector("#simulation-status").textContent.includes("Simulated:"));
+    assert.equal(await page.locator(".settlement-stages [data-progress=done]").count(),5);
+    await page.locator("#simulate-payment").click();
+    await page.locator("#agency-share").evaluate(el=>{el.value="60";el.dispatchEvent(new Event("input",{bubbles:true}));});
+    assert.equal(await page.locator(".settlement-stages [data-progress=done]").count(),0);
+    assert.equal(await page.locator("#example-agency").textContent(),"60");
+    await page.locator("#simulate-payment").click();
+    await page.waitForFunction(()=>document.querySelector("#simulation-status").textContent.includes("60 ADA"));
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+" landing overflow");
     await page.locator("#simulate-invalid").click();
     await page.waitForFunction(()=>document.querySelector("#evidence-status").textContent.includes("Simulated rejection"));
@@ -99,4 +106,13 @@ try {
     assert.deepEqual(errors,[],name+" authenticated browser errors");
     await page.close();
   }
+  // Normal-motion test, in addition to the reduced-motion viewport matrix.
+  const motion=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:"no-preference"});
+  await motion.goto(base);
+  await motion.locator("#simulate-payment").click();
+  await motion.waitForFunction(()=>document.querySelector(".split-visual").dataset.phase==="2");
+  assert.equal(await motion.locator(".connector i").first().evaluate(el=>getComputedStyle(el).animationName),"enter-payment");
+  await motion.waitForFunction(()=>document.querySelector(".split-visual").dataset.phase==="5");
+  assert.equal(await motion.locator(".settlement-stages [data-progress=done]").count(),5);
+  await motion.close();
 } finally {await browser.close();}

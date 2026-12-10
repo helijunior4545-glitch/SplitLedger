@@ -71,14 +71,14 @@ h1 em { color: var(--ink); font-style: italic; }
 .symbol-agency { --symbol-image: url("icons/building-bank.svg"); --symbol-color: #78aaff; }
 .symbol-collaborator { --symbol-image: url("icons/sparkles.svg"); --symbol-color: #f68add; }
 .symbol-receipt { --symbol-image: url("icons/receipt.svg"); --symbol-color: #bbe575; }
-.connector { height: 2.8rem; position: relative; }
+.connector { height: 3.4rem; position: relative; }
 .connector::before { content: ""; position: absolute; inset: 0 auto 50% 50%; border-left: 2px solid #667168; }
 .connector::after { content: ""; position: absolute; inset: 50% 25% 0; border: 2px solid #667168; border-bottom: 0; }
 .connector i { position: absolute; z-index: 1; top: 0; left: 50%; width: .65rem; aspect-ratio: 1; border-radius: 50%; opacity: 0; transform: translate(-50%, -50%); background: var(--orange); }
-.is-simulating .connector i:first-child { animation: enter-payment .25s ease-out; }
-.is-simulating .connector i:nth-child(2) { animation: split-payment .48s .25s ease-out; --destination: 25%; background: #78aaff; }
-.is-simulating .connector i:nth-child(3) { animation: split-payment .48s .25s ease-out; --destination: 75%; background: #f68add; }
-.is-simulating .payout { animation: receive-payment .35s .64s ease-out; }
+.is-simulating[data-phase="2"] .connector i:first-child { animation: enter-payment .32s ease-out; }
+.is-simulating[data-phase="2"] .connector i:nth-child(2) { animation: split-payment .58s .32s ease-out; --destination: 25%; background: #78aaff; }
+.is-simulating[data-phase="2"] .connector i:nth-child(3) { animation: split-payment .58s .32s ease-out; --destination: 75%; background: #f68add; }
+.is-simulating[data-phase="2"] .payout { animation: receive-payment .42s .82s ease-out; }
 @keyframes enter-payment { from { opacity: 1; top: 0; } to { opacity: 1; top: 50%; } }
 @keyframes split-payment { 0% { opacity: 1; top: 50%; left: 50%; } 65% { opacity: 1; top: 50%; left: var(--destination); } 100% { opacity: 1; top: 100%; left: var(--destination); } }
 @keyframes receive-payment { 50% { transform: translateY(-4px); box-shadow: 0 4px var(--ink); } }
@@ -263,6 +263,18 @@ h1 em { color: var(--ink); font-style: italic; }
 #draft-details,.operations-list details { border-top:1px solid var(--line);padding-block:.65rem; }
 #draft-details summary,.operations-list summary { cursor:pointer;color:var(--ink);font-size:.85rem; }
 #draft-details > p { margin:.8rem 0; }
+
+.settlement-stages { padding:.85rem clamp(1rem,3.3vw,2.4rem);border-block:1px solid var(--line);background:#151915; }
+.settlement-stages ol { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.25rem;list-style:none;margin:0;padding:0; }
+.settlement-stages li { position:relative;display:grid;gap:.3rem;justify-items:start;min-width:0;color:var(--muted);font-size:clamp(.58rem,1.2vw,.72rem);overflow-wrap:anywhere;padding-top:.6rem;border-top:2px solid var(--line);transition:color .2s,border-color .2s; }
+.settlement-stages li span { font-variant-numeric:tabular-nums;font-size:.65rem;opacity:.7; }
+.settlement-stages li[data-progress="active"] { color:#ffb655;border-color:#ffb655; }
+.settlement-stages li[data-progress="done"] { color:#59e5c9;border-color:#59e5c9; }
+.settlement-stages li[data-progress="active"]::before { content:"";position:absolute;top:-2px;left:0;width:100%;height:2px;background:#fff4;transform-origin:left;animation:evidence-scan .65s ease-out both; }
+#settlement-phase { margin:.75rem 0 0;font-size:.78rem;color:var(--ink);min-height:2.3em; }
+.split-visual[data-phase="1"] .invoice-total { border-color:#ffb655; }
+.split-visual[data-phase="3"] .payout,.split-visual[data-phase="4"] .payout { border-color:#59e5c9;transition:border-color .3s; }
+.split-visual[data-phase="5"] .payout { border-color:#bbe575; }
 
 /* Layout stabilization: shared responsive rules, ordered by viewport size. */
 .hero > *, .evidence-layout > *, .monitor-section > *, .developer-layout > *, .workflow-step > * { min-width: 0; }
