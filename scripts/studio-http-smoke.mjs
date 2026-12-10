@@ -19,6 +19,8 @@ for (const path of ["/healthz", "/health/live", "/health/ready"]) {
 const landing = await (await request("/", 200)).text();
 assert.match(landing, /One invoice/);
 assert.match(landing, /Settlement lifecycle/);
+assert.match(landing, /id="verification"/);
+assert.doesNotMatch(landing, /Three ways to work|Every payout has a trace/);
 const stylesheet = landing.match(/href="(\/assets\/[a-f0-9]{24}\/landing\.css)"/)?.[1];
 const script = landing.match(/src="(\/assets\/[a-f0-9]{24}\/landing\.js)"/)?.[1];
 assert.ok(stylesheet && script,"Versioned CSS and JS must be referenced in HTML");

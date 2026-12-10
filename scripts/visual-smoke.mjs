@@ -35,14 +35,30 @@ try {
     });
     assert.deepEqual(duplicates,[],name+" duplicate CSS rules");
     assert.equal(await page.locator(".hero").evaluate(el=>getComputedStyle(el).display),"grid",name+" missing CSS");
-    assert.equal(await page.locator(".suite-grid").evaluate(el=>getComputedStyle(el).display),"grid");
+    assert.equal(await page.locator(".evidence-layout").evaluate(el=>getComputedStyle(el).display),"grid");
     assert.match(await page.locator("link[rel=stylesheet]").getAttribute("href"),/^\/assets\/[a-f0-9]{24}\/landing\.css$/);
     assert.equal(await page.locator("#simulate-payment").isEnabled(),true);
     assert.equal(await page.locator(".payouts").evaluate(el=>{
       const bounds=el.getBoundingClientRect();
       return [...el.children].every(child=>{const r=child.getBoundingClientRect();return r.left>=bounds.left-1&&r.right<=bounds.right+1&&child.scrollWidth<=child.clientWidth+1;});
     }),true,name+" payout clipping");
-    assert.equal(await page.locator(".suite-card").count(),3);
+    assert.equal(await page.locator(".product-suite, .verification-grid, .closing-stage").count(),0);
+    assert.equal(await page.locator("#verification").count(),1);
+    const artwork=await page.evaluate(()=>{
+      const found=[];
+      for(const el of document.querySelectorAll("body *")){
+        for(const pseudo of [null,"::before","::after"]){
+          const style=getComputedStyle(el,pseudo);
+          if(style.backgroundImage.includes("/art/"))found.push({className:el.className,pseudo,opacity:Number(style.opacity)});
+        }
+      }
+      return found;
+    });
+    assert.equal(artwork.length,2,name+" decorative background count");
+    assert.ok(artwork.every(a=>a.pseudo==="::before"&&a.opacity<=.16),name+" watermark restraint");
+    assert.equal(await page.locator(".workflow-step").count(),3);
+    await page.locator("#simulate-payment").click();
+    assert.match(await page.locator("#simulation-status").textContent(),/Simulated:/);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+" landing overflow");
     await page.locator("#simulate-invalid").click();
     await page.waitForFunction(()=>document.querySelector("#evidence-status").textContent.includes("Simulated rejection"));

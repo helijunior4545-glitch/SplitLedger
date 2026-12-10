@@ -71,14 +71,6 @@
       <p id="platform-status" role="status">Runtime configuration, not a live chain health guarantee.</p>
     </div>
     </div>
-    <section class="shell product-suite" aria-labelledby="suite-title">
-      <div class="section-heading"><div><p class="context">THE PRODUCT / 01</p><h2 id="suite-title">Three ways to work.<br><em>One settlement model.</em></h2></div><p>Separate tools for the agency, the payer and anyone inspecting a settlement. Each works with the same invoice output and on-chain payout rules.</p></div>
-      <div class="suite-grid">
-        <article class="suite-card suite-agency"><div class="suite-art" aria-hidden="true"><span class="symbol symbol-agency"></span><div class="mini-sheet"><i></i><i></i><i></i><b></b></div></div><p class="context">01 / AGENCY</p><h3>Payment workspace</h3><p>Draft invoices, define recipient shares, issue with a wallet and reconcile payment evidence.</p><a class="text-link" href="/workspace">Open workspace <span>→</span></a></article>
-        <article class="suite-card suite-payer"><div class="suite-art" aria-hidden="true"><span class="symbol symbol-payment"></span><div class="mini-wallet"><i></i><i></i><b></b></div></div><p class="context">02 / CUSTOMER</p><h3>Wallet checkout</h3><p>Review the invoice terms, approve the transaction with a CIP-30 wallet and submit on Preprod.</p><a class="text-link" href="#workflow">Explore payment flow <span>↓</span></a></article>
-        <article class="suite-card suite-verify"><div class="suite-art" aria-hidden="true"><span class="symbol symbol-receipt"></span><div class="mini-proof"><i></i><i></i><i></i><b></b></div></div><p class="context">03 / VERIFIER</p><h3>Public verification</h3><p>Inspect the contract, recipients, block and versioned evidence without connecting a wallet.</p><a class="text-link" href="/verify">Verify a settlement <span>→</span></a></article>
-      </div>
-    </section>
     <section class="workflow" id="workflow" aria-labelledby="workflow-title">
       <div class="shell">
         <h2 id="workflow-title">From invoice to settlement</h2>
@@ -119,7 +111,7 @@
             <div class="step-copy">
               <span class="symbol symbol-receipt" aria-hidden="true"></span>
               <h3>Verify the payouts</h3>
-              <p>The settlement design checks the recipients and amounts. A confirmed transaction can serve as the receipt.</p>
+              <p>The verifier checks the contract action and both payouts before returning settlement evidence.</p>
               <button class="replay" type="button" disabled>Replay verification <span aria-hidden="true">→</span></button>
             </div>
             <div class="step-diagram receipt-diagram">
@@ -131,37 +123,27 @@
         </ol>
       </div>
     </section>
-    <section id="verification" class="verification shell" aria-labelledby="verification-title">
-      <div class="verification-heading"><p class="context">THE SETTLEMENT LAYER / 01</p><h2 id="verification-title">Every payout has a trace.</h2><p>SplitLedger checks the transaction against the invoice, not just against a transaction hash.</p></div>
-      <div class="verification-grid">
-        <article class="verification-feature"><span class="symbol symbol-split" aria-hidden="true"></span><h3>Contract identity</h3><p>Match the consumed invoice output and its validator address, and inspect the settlement redeemer.</p></article>
-        <article class="verification-feature"><span class="symbol symbol-agency" aria-hidden="true"></span><h3>Recipient rules</h3><p>Compare the actual payout destinations and amounts with the invoice datum, including the agency deposit refund.</p></article>
-        <article class="verification-feature"><span class="symbol symbol-payment" aria-hidden="true"></span><h3>Chain evidence</h3><p>Read the recorded block timestamp and provider-reported confirmation count on Cardano Preprod.</p></article>
-        <article class="verification-feature"><span class="symbol symbol-receipt" aria-hidden="true"></span><h3>Exportable receipt</h3><p>Download versioned evidence with a SHA-256 fingerprint of the settlement facts. Customer details are separate from chain evidence.</p></article>
-      </div>
-      <div class="verification-note"><span class="symbol symbol-approve" aria-hidden="true"></span><p><strong>Current scope</strong> — Preprod verification requires a configured provider. Payment activity is currently browser-local; automated monitoring and shared accounts are not yet available.</p><a class="text-link" href="/verify">Open public verification →</a></div>
-    </section>
-    <section class="evidence-stage" aria-labelledby="evidence-stage-title">
+    <section class="evidence-stage" id="verification" aria-labelledby="evidence-stage-title">
       <div class="shell evidence-layout">
-        <div class="evidence-copy"><p class="context">VERIFICATION ENGINE / 02</p><h2 id="evidence-stage-title">Follow the proof.</h2><p>See how the server evaluates a settlement, from the consumed invoice output to the final evidence fingerprint.</p>
+        <div class="evidence-copy"><p class="context">VERIFICATION ENGINE</p><h2 id="evidence-stage-title">Follow the proof.</h2><p>Trace the consumed invoice output, contract action and actual payouts against the invoice terms. Inspect the block and export a versioned SHA-256 fingerprint of the settlement facts.</p>
           <a class="button button-primary" href="/verify">Verify a real transaction →</a>
-          <p class="evidence-caption">Preprod provider required. Example below is a simulation, not live chain activity.</p>
+          <p class="evidence-caption">The public verifier needs no connected wallet. A configured Preprod provider is required; the sequence shown is illustrative.</p>
         </div>
         <div class="evidence-console" id="evidence-demo">
           <div class="demo-heading"><span class="symbol symbol-receipt" aria-hidden="true"></span><h3>Verification sequence</h3><span class="demo-label">Illustrative</span></div>
           <ol class="evidence-steps">
-            <li data-check><span class="symbol symbol-split" aria-hidden="true"></span><div><strong>Invoice output</strong><small>Match the consumed UTxO</small></div><span data-result>Ready</span></li>
+            <li data-check><span class="symbol symbol-split" aria-hidden="true"></span><div><strong>Invoice output</strong><small>Match the consumed UTxO and validator address</small></div><span data-result>Ready</span></li>
             <li data-check><span class="symbol symbol-payment" aria-hidden="true"></span><div><strong>Contract action</strong><small>Inspect the settlement redeemer</small></div><span data-result>Ready</span></li>
-            <li data-check><span class="symbol symbol-agency" aria-hidden="true"></span><div><strong>Payout conditions</strong><small>Check both recipients and amounts</small></div><span data-result>Ready</span></li>
+            <li data-check><span class="symbol symbol-agency" aria-hidden="true"></span><div><strong>Payout conditions</strong><small>Check both recipients, amounts and agency deposit refund</small></div><span data-result>Ready</span></li>
             <li data-check><span class="symbol symbol-approve" aria-hidden="true"></span><div><strong>Block evidence</strong><small>Read block hash and confirmations</small></div><span data-result>Ready</span></li>
-            <li data-check><span class="symbol symbol-receipt" aria-hidden="true"></span><div><strong>Evidence fingerprint</strong><small>SHA-256 of versioned settlement facts</small></div><span data-result>Ready</span></li>
+            <li data-check><span class="symbol symbol-receipt" aria-hidden="true"></span><div><strong>Evidence fingerprint</strong><small>Exportable JSON · SHA-256 of settlement facts</small></div><span data-result>Ready</span></li>
           </ol>
           <div class="evidence-controls"><button class="button button-primary" id="simulate-valid" type="button" disabled>Valid settlement</button><button class="button button-outline" id="simulate-invalid" type="button" disabled>Short payout</button><p id="evidence-status" role="status">Choose a simulated scenario.</p></div>
         </div>
       </div>
     </section>
     <section class="shell monitor-section" id="monitoring" aria-labelledby="monitor-title">
-      <div class="monitor-copy"><p class="context">SETTLEMENT MONITOR / 03</p><h2 id="monitor-title">A payment is more than a moment.</h2><p>Follow the difference between detecting a settlement, reaching a confirmation policy and losing visibility of the chain.</p><p class="monitor-availability">Monitoring engine in development. Automated background execution is not enabled in the hosted workspace.</p></div>
+      <div class="monitor-copy"><p class="context">SETTLEMENT MONITOR</p><h2 id="monitor-title">A payment is more than a moment.</h2><p>Follow the difference between detecting a settlement, reaching a confirmation policy and losing visibility of the chain.</p><p class="monitor-availability">Payment activity is currently browser-local. Shared accounts and automated background monitoring are not enabled.</p></div>
       <div class="monitor-console">
         <div class="demo-heading"><span class="symbol symbol-split" aria-hidden="true"></span><h3>Settlement lifecycle</h3><span class="demo-label">Simulation · 8 confirmations</span></div>
         <div class="monitor-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -171,13 +153,12 @@
     </section>
     <section class="developer-stage" id="developers" aria-labelledby="developer-title">
       <div class="shell developer-layout">
-        <div><p class="context">FOR DEVELOPERS / 04</p><h2 id="developer-title">Evidence your systems can read.</h2><p>Request settlement evidence with the invoice output and payment transaction hash. The existing receipt endpoint returns structured JSON from the configured Preprod provider.</p><a class="text-link" href="https://github.com/helijunior4545-glitch/SplitLedger">Explore source code →</a></div>
+        <div><p class="context">FOR DEVELOPERS</p><h2 id="developer-title">Evidence your systems can read.</h2><p>Request settlement evidence with the invoice output and payment transaction hash. The existing receipt endpoint returns structured JSON from the configured Preprod provider.</p><a class="text-link" href="https://github.com/helijunior4545-glitch/SplitLedger">Explore source code →</a></div>
         <div class="developer-console"><div class="demo-heading"><span class="symbol symbol-receipt" aria-hidden="true"></span><h3>Receipt API</h3><span class="demo-label">Example request</span></div><pre><code><span>GET</span> /api/receipt
 ?invoiceOutput=TRANSACTION_HASH%230
 &amp;paymentHash=PAYMENT_HASH</code></pre><div class="developer-fields"><span>network</span><span>invoiceOutput</span><span>paymentHash</span><span>validatorHash</span><span>blockHash</span><span>evidenceDigest</span></div><p>Schema: splitledger.settlement.v1 · Public chain data only. No production SLA or webhook delivery is implied.</p></div>
       </div>
     </section>
-    <section class="shell closing-stage"><div><p class="context">START WITH A SETTLEMENT</p><h2>Know where every payout goes.</h2><p>Start with an invoice or inspect a transaction that has already settled.</p></div><div class="hero-actions"><a class="button button-primary" href="/workspace">Open workspace →</a><a class="button button-outline" href="/verify">Public verification →</a></div></section>
   </main>
   <footer class="site-footer">
     <div class="shell footer-main">
@@ -203,7 +184,7 @@
     </div>
     <div class="shell footer-bottom">
       <span>SplitLedger</span>
-      <span>Invoice drafts available · Preprod payments in development</span>
+      <span>Cardano Preprod · Provider configuration required</span>
     </div>
   </footer>
 </body>
