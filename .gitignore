@@ -23,3 +23,7 @@ off-chain/.env
 # OS
 .DS_Store
 Thumbs.db
+
+# Generated CIP-57 blueprints
+/blueprint/plutus.json
+/on-chain/plutus.json
