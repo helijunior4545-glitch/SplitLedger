@@ -385,6 +385,24 @@ try {
     assert.equal(importCount,1);
     await page.close();
   }
+  // Every application header must use the selected theme's surface and text.
+  for (const [theme, background, foreground] of [
+    ["light", "rgb(255, 255, 255)", "rgb(16, 37, 31)"],
+    ["dark", "rgb(21, 23, 21)", "rgb(243, 238, 227)"],
+  ]) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+    await page.addInitScript(value => localStorage.setItem("splitledger-theme", value), theme);
+    for (const route of ["/account", "/verify", "/batches", "/workspace", "/pay"]) {
+      await page.goto(base + route);
+      const colors = await page.locator("body > header").evaluate(header => ({
+        background: getComputedStyle(header).backgroundColor,
+        foreground: getComputedStyle(header.querySelector(".brand")).color,
+        scheme: getComputedStyle(document.documentElement).colorScheme,
+      }));
+      assert.deepEqual(colors, { background, foreground, scheme: theme }, route + " " + theme + " header");
+    }
+    await page.close();
+  }
   // Normal-motion test, in addition to the reduced-motion viewport matrix.
   const motion=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:"no-preference"});
   await motion.goto(base);

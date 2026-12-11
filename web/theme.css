@@ -28,7 +28,7 @@
   --green-tint: #e7f1e0;
 }
 
-.account-header {
+.site-header, body > header {
   background: var(--paper);
   border-bottom-color: var(--line);
   color: var(--ink);
