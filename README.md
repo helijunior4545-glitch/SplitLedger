@@ -4,6 +4,23 @@ SplitLedger is a Cardano invoicing and payout product for small agencies that al
 
 An agency issues a one-time invoice with an agreed split. The customer connects a wallet and pays. Once the payment is confirmed and distributed, the agency can verify settlement and share a receipt that identifies the transaction and both payouts.
 
+## Live Cardano Preprod evidence
+
+**Network integration verified — 11 December 2026.** The deployed SplitLedger V7.2.1 ARM64 runtime successfully queried Cardano Preprod through the authenticated LojasNova Studio HTTPS gateway and Demeter Blockfrost. The MeshJS adapter retrieved protocol parameters, cost models and real transaction outputs using the same native Node.js transport as the receipt reader.
+
+| Check | Observed result |
+| --- | --- |
+| Latest block height at validation | 5,517,418 |
+| Existing Preprod transaction | [1f467ffa2fd0…ab8367f4](https://preprod.cardanoscan.io/transaction/1f467ffa2fd0e8c510d387fd568c13bd0da3fa156c06cd0883955c9dab8367f4) |
+| Transaction inputs / outputs | 2 / 4 |
+| Outputs retrieved through MeshJS | 4 |
+| Protocol fee coefficients | A = 44; B = 155,381 |
+| Returned cost-model lengths (V1 / V2 / V3) | 332 / 332 / 350 |
+| Settlement validator | [Inspect script address](https://preprod.cardanoscan.io/address/addr_test1wr7yrjy7w27xdzmcm6hndjq69gwcpqupzttpyn6k5f06amc6vl892) |
+| Compiled blueprint hash | `fc41c89e72bc668b78deaf36c81a2a1d80838112d6124f56a25faeef` |
+
+Validation source: [V7.2.1 commit](https://github.com/helijunior4545-glitch/SplitLedger/commit/9bccfadb56f5718dc522376b6dbe1bc5471db345) · [OCI validation](https://github.com/helijunior4545-glitch/SplitLedger/actions/runs/48838940993) · operator-run read-only diagnostic inside the deployed container. This is a dated observation, not a continuously refreshed health check. The public transaction is existing chain data, **not a SplitLedger-issued invoice or settlement**. The compiled validator identity was checked locally; the script address link is not proof of execution. Funded issuance, payment, and receipt acceptance remain pending.
+
 ## Team
 
 - Heli Junior
@@ -25,7 +42,7 @@ The initial business hypothesis is a monthly fee for agencies that currently rec
 
 The invoice draft calculates exact ADA splits in lovelace. A browser wallet can connect through CIP-30, and the interface reports whether it is on a Cardano test network. CIP-30 network ID alone does not distinguish Preview from Preprod.
 
-The settlement validator enforces the two ADA payouts and refunds the invoice deposit to the agency. It also supports agency-authorized cancellation. The workspace builds Preprod issuance and payment transactions with MeshJS. A CIP-30 browser wallet reviews, signs and submits each transaction. Verification against a live Preprod wallet and funded settlement is pending.
+The settlement validator enforces the two ADA payouts and refunds the invoice deposit to the agency. It also supports agency-authorized cancellation. The workspace builds Preprod issuance and payment transactions with MeshJS. A CIP-30 browser wallet reviews, signs and submits each transaction. Live provider reads and MeshJS integration are verified as documented above. Verification against a funded Preprod wallet and actual SplitLedger settlement is pending.
 
 The enterprise account also supports persistent drafts, wallet ownership checks, confirmation monitoring, signed delivery, accounting acknowledgements and batch reconciliation at `/batches`. Imported orders remain drafts until individually authorized in a wallet. These capabilities are tested in CI, not yet accepted on a funded live Preprod pilot.
 

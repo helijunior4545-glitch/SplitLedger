@@ -508,3 +508,22 @@ h1 em { color: var(--ink); font-style: italic; }
 .split-visual[data-rejected] :is(.trace-agency,.trace-collaborator) .trace-line { opacity: .2; }
 .split-visual[data-rejected] .payout { opacity: .65; }
 #simulate-shortfall { margin: .25rem 0 0 .3rem; }
+
+/* Dated chain evidence: visually distinct from simulated settlement controls. */
+.chain-evidence { margin-block: clamp(1.6rem,4vw,3rem); padding: clamp(1rem,2.6vw,2rem); border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--panel); box-shadow: var(--panel-shadow); scroll-margin-top: 1.5rem; }
+.chain-evidence-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .9rem; }
+.chain-evidence-head h2 { font: 400 clamp(1.7rem,3.2vw,2.6rem)/1.12 Georgia,serif; letter-spacing: -.035em; margin-top: .3rem; }
+.chain-evidence-state { color: var(--teal); font-size: .8rem; font-weight: 750; border-inline-start: 2px solid var(--teal); padding-inline-start: .75rem; }
+.chain-evidence-state time { display: block; color: var(--muted); font-size: .73rem; font-weight: 500; }
+.chain-evidence-intro { color: var(--muted); font-size: .9rem; max-width: 85ch; margin-top: .8rem; }
+.chain-evidence-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap: .65rem; margin-block: 1.15rem; }
+.chain-evidence-metrics > div { min-width: 0; padding: .8rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control); }
+.chain-evidence-metrics dt, .chain-evidence-metrics small { font-size: .75rem; color: var(--muted); }
+.chain-evidence-metrics dd { color: var(--teal); font-size: clamp(1.15rem,2.1vw,1.55rem); font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; margin-top: .25rem; }
+.chain-evidence-references { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap: .9rem; }
+.chain-evidence-references > div { display: grid; min-width: 0; gap: .25rem; border-top: 1px solid var(--line); padding-top: .7rem; }
+.chain-evidence-references > div > span { color: var(--muted); font-size: .72rem; }
+.chain-evidence-references a, .chain-evidence-link { color: var(--teal); font-weight: 650; text-underline-offset: .2em; }
+.chain-evidence-references code { font-size: .72rem; overflow-wrap: anywhere; color: var(--muted); }
+.chain-evidence-note { margin-top: 1rem; color: var(--muted); font-size: .78rem; line-height: 1.55; }
+.chain-evidence-note strong { color: var(--ink); }

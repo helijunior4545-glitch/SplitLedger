@@ -32,7 +32,7 @@
           <a id="draft-link" class="button button-primary" href="/workspace">Draft an invoice <span aria-hidden="true">→</span></a>
           <a class="text-link" href="/account">Financial operations <span aria-hidden="true">→</span></a>
         </div>
-        <p class="availability">Built for Preprod. Live transactions require a configured provider and funded testnet wallets.</p>
+        <p class="availability">Preprod integration validated · 11 Dec 2026. <a class="chain-evidence-link" href="#chain-evidence">Inspect network evidence <span aria-hidden="true">↗</span></a></p>
       </div>
       <section class="split-visual" id="payment-demo" aria-labelledby="demo-title">
         <div class="demo-heading">
@@ -92,6 +92,27 @@
       <p id="platform-status" role="status">Runtime configuration, not a live chain health guarantee.</p>
     </div>
     </div>
+    <section class="shell chain-evidence" id="chain-evidence" aria-labelledby="chain-evidence-title">
+      <div class="chain-evidence-head">
+        <div>
+          <p class="context">DEPLOYED RUNTIME / CARDANO PREPROD</p>
+          <h2 id="chain-evidence-title">Connected to the real network.</h2>
+        </div>
+        <p class="chain-evidence-state"><span aria-hidden="true">✓</span> Integration verified <time datetime="2026-12-11">11 Dec 2026</time></p>
+      </div>
+      <p class="chain-evidence-intro">Recorded from SplitLedger V7.2.1 on LojasNova Studio: real blocks, transaction outputs and protocol parameters retrieved through MeshJS and Demeter. This is a dated validation snapshot, not a live status indicator.</p>
+      <dl class="chain-evidence-metrics">
+        <div><dt>Observed block height</dt><dd>5,517,418</dd></div>
+        <div><dt>Transaction outputs</dt><dd>4 <small>via MeshJS</small></dd></div>
+        <div><dt>Protocol parameters</dt><dd>Verified</dd><small>Fee A: 44 · B: 155,381</small></div>
+        <div><dt>Validator blueprint</dt><dd>Matched</dd><small>Plutus V3</small></div>
+      </dl>
+      <div class="chain-evidence-references">
+        <div><span>Existing Preprod transaction</span><a href="https://preprod.cardanoscan.io/transaction/1f467ffa2fd0e8c510d387fd568c13bd0da3fa156c06cd0883955c9dab8367f4">Inspect transaction on Cardanoscan <span aria-hidden="true">↗</span></a><code>1f467ffa2fd0e8c510d387fd568c13bd0da3fa156c06cd0883955c9dab8367f4</code></div>
+        <div><span>Settlement validator identity</span><a href="https://preprod.cardanoscan.io/address/addr_test1wr7yrjy7w27xdzmcm6hndjq69gwcpqupzttpyn6k5f06amc6vl892">Inspect script address <span aria-hidden="true">↗</span></a><code>fc41c89e72bc668b78deaf36c81a2a1d80838112d6124f56a25faeef</code></div>
+      </div>
+      <p class="chain-evidence-note"><strong>Evidence scope:</strong> network integration and local blueprint integrity are verified. This transaction is existing chain data, not a SplitLedger settlement. Funded invoice issuance, payment and receipt verification are pending. <a href="https://github.com/helijunior4545-glitch/SplitLedger#live-cardano-preprod-evidence">Validation details and source ↗</a></p>
+    </section>
     <section class="workflow" id="workflow" aria-labelledby="workflow-title">
       <div class="shell">
         <h2 id="workflow-title">From invoice to settlement</h2>
@@ -148,7 +169,7 @@
       <div class="shell evidence-layout">
         <div class="evidence-copy"><p class="context">VERIFICATION ENGINE</p><h2 id="evidence-stage-title">Follow the proof.</h2><p>Trace the consumed invoice output, contract action and actual payouts against the invoice terms. Inspect the block and export a versioned SHA-256 fingerprint of the settlement facts.</p>
           <a class="button button-primary" href="/verify">Verify a real transaction →</a>
-          <p class="evidence-caption">The public verifier needs no connected wallet. A configured Preprod provider is required; the sequence shown is illustrative.</p>
+          <p class="evidence-caption">The public verifier needs no connected wallet. The sequence shown is illustrative. <a class="chain-evidence-link" href="#chain-evidence">See the recorded Preprod integration evidence ↗</a>. Funded SplitLedger settlement is pending.</p>
         </div>
         <div class="evidence-console" id="evidence-demo">
           <div class="demo-heading"><span class="symbol symbol-receipt" aria-hidden="true"></span><h3>Verification sequence</h3><span class="demo-label">Illustrative</span></div>
