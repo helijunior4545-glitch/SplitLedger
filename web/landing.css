@@ -102,10 +102,10 @@ h1 em { color: var(--ink); font-style: italic; }
 .trace-line { stroke-width:1.25;opacity:.25; }
 .trace-pulse { stroke-width:2.8;stroke-dasharray:12 100;stroke-dashoffset:12;opacity:0;filter:drop-shadow(0 0 3px currentColor); }
 .is-simulating[data-phase="2"] .trace-inbound .trace-pulse { animation:trace-transit .32s linear both; }
-.is-simulating[data-phase="2"] :is(.trace-agency,.trace-collaborator) .trace-pulse { animation:trace-transit .58s .32s cubic-bezier(.22,.75,.22,1) both; }
+.is-simulating[data-phase="2"]:not([data-rejected]) :is(.trace-agency,.trace-collaborator) .trace-pulse { animation:trace-transit .58s .32s cubic-bezier(.22,.75,.22,1) both; }
 .split-visual:is([data-phase="2"],[data-phase="3"],[data-phase="4"],[data-phase="5"]) .trace-line { opacity:.72; }
 .split-visual[data-phase="1"] .trace-inbound .trace-line { opacity:.85; }
-.is-simulating[data-phase="2"] .payout { animation:receive-payment .42s .9s ease-out; }
+.is-simulating[data-phase="2"]:not([data-rejected]) .payout { animation:receive-payment .42s .9s ease-out; }
 .payout-agency { --arrival:var(--blue); }
 .payout-collaborator { --arrival:var(--recipient-pink); }
 .split-visual[data-phase="2"] .payout { border-color:var(--arrival); }
@@ -483,3 +483,28 @@ h1 em { color: var(--ink); font-style: italic; }
   .hero-atlas .intro { margin-bottom:1rem; }
   .hero-atlas .availability { margin-top:.65rem; }
 }
+
+
+.validator-gate {
+  position: absolute;
+  z-index: 2;
+  inset: 30% auto auto 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .18rem .45rem;
+  white-space: nowrap;
+  border: 1px solid #659487;
+  border-radius: .3rem;
+  background: linear-gradient(150deg, #30463e, #18281f);
+  box-shadow: 0 2px #0d1611;
+  font-size: .66rem;
+  font-weight: 750;
+}
+.validator-gate .symbol { width: .9rem; }
+.split-visual[data-phase="2"]:not([data-rejected]) .validator-gate { border-color: var(--teal); }
+.split-visual[data-rejected] .validator-gate { border-color: var(--amber); color: var(--amber); }
+.split-visual[data-rejected] :is(.trace-agency,.trace-collaborator) .trace-line { opacity: .2; }
+.split-visual[data-rejected] .payout { opacity: .65; }
+#simulate-shortfall { margin: .25rem 0 0 .3rem; }

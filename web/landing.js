@@ -9,15 +9,16 @@ const agencyAmounts = document.querySelectorAll("[data-agency-amount]");
 const collaboratorAmounts = document.querySelectorAll("[data-collaborator-amount]");
 const status = document.querySelector("#simulation-status");
 const simulate = document.querySelector("#simulate-payment");
+const simulateShortfall = document.querySelector("#simulate-shortfall");
 const settlementStages = [...panel.querySelectorAll(".settlement-stages li")];
 const phaseButtons = settlementStages.map(stage => stage.querySelector("button"));
 const settlementPhase = document.querySelector("#settlement-phase");
 const phaseTitle = document.querySelector("#phase-title");
 const phaseSymbol = document.querySelector("#phase-symbol");
 const settlementPhases = [
-  { title: "Set the invoice terms", symbol: "split", message: "Fix two recipients and their exact payout amounts before the client pays.", duration: 650 },
+  { title: "Set the invoice terms", symbol: "split", message: "Set both recipients and their required payout amounts before the client pays.", duration: 650 },
   { title: "Authorize from a wallet", symbol: "payment", message: "The payer reviews the terms and signs the settlement in their wallet.", duration: 780 },
-  { title: "Distribute the payouts", symbol: "distribute", message: "A single settlement distributes the amount to both specified recipients.", duration: 1350 },
+  { title: "Enforce both payouts", symbol: "distribute", message: "The validator requires both payouts and the agency deposit refund in the same transaction.", duration: 1350 },
   { title: "Verify the settlement", symbol: "approve", message: "Check the consumed invoice, contract action and both payouts.", duration: 800 },
   { title: "Record the evidence", symbol: "receipt", message: "Retain the confirmation event and evidence fingerprint in the organization ledger when configured.", duration: 850 },
 ];
@@ -37,8 +38,11 @@ function setSymbol(element, symbol) {
   element.className = `symbol symbol-${symbol}`;
 }
 
-function paintSettlement(phase) {
-  const state = phase < 0 ? readyPhase : settlementPhases[phase] ?? completePhase;
+function paintSettlement(phase, rejected = false) {
+  const state = rejected
+    ? { title: "Settlement rejected", symbol: "attention", message: "The collaborator payout is below the agreed minimum. Neither payout settles." }
+    : phase < 0 ? readyPhase : settlementPhases[phase] ?? completePhase;
+  panel.toggleAttribute("data-rejected", rejected);
   panel.dataset.phase = String(phase);
   panel.style.setProperty("--phase-duration",`${state.duration??650}ms`);
   paintStages(settlementStages, phase);
@@ -80,6 +84,7 @@ function updateSplit() {
 
 share.disabled = false;
 simulate.disabled = false;
+simulateShortfall.disabled = false;
 share.addEventListener("input", () => {
   stopAutoDemo(panel);
   updateSplit();
@@ -87,6 +92,11 @@ share.addEventListener("input", () => {
 simulate.addEventListener("click", () => {
   stopAutoDemo(panel);
   void runSettlement();
+});
+
+simulateShortfall.addEventListener("click", () => {
+  stopAutoDemo(panel);
+  void runSettlement(true);
 });
 
 const workflowSteps = document.querySelectorAll(".workflow-step");
@@ -149,13 +159,18 @@ reducedMotion.addEventListener("change",event=>{
  }
 });
 // One finite, interruptible choreography. No actual signing, funding or writes.
-async function runSettlement() {
+async function runSettlement(shortfall = false) {
   const run = ++settlementRun;
   cancelDelay(panel);
   replayAnimation(panel, "is-simulating");
   status.textContent = "Simulation only. No funds are sent.";
   for (const [index, phase] of settlementPhases.entries()) {
     if (run !== settlementRun) return;
+    if (shortfall && index === 2) {
+      paintSettlement(index, true);
+      status.textContent = "Simulated rejection by the Cardano validator.";
+      return;
+    }
     paintSettlement(index);
     await wait(panel,phase.duration);
   }

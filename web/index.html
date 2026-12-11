@@ -25,7 +25,7 @@
       <div class="hero-copy">
         <p class="context hero-kicker"><span class="network-dot"></span> CARDANO / SETTLEMENT INFRASTRUCTURE</p>
         <h1 id="hero-title">One invoice.<br><em>Two payouts.</em></h1>
-        <p class="intro">Define a payment once. Coordinate its payouts, verify settlement on Cardano and retain financial evidence in an organization ledger when configured.</p>
+        <p class="intro">Both payouts are enforced on Cardano. The invoice settles only when each recipient gets at least the agreed amount in the same transaction.</p>
         <div class="hero-actions">
           <a id="draft-link" class="button button-primary" href="/workspace">Draft an invoice <span aria-hidden="true">→</span></a>
           <a class="text-link" href="/account">Financial operations <span aria-hidden="true">→</span></a>
@@ -43,12 +43,13 @@
             <span class="symbol symbol-payment" aria-hidden="true"></span>
             <div><span>Example payment</span><strong>100 <small>ADA</small></strong></div>
           </div>
-          <div class="connector" aria-hidden="true">
-            <svg viewBox="0 0 400 100" preserveAspectRatio="none" focusable="false">
+          <div class="connector">
+            <svg aria-hidden="true" viewBox="0 0 400 100" preserveAspectRatio="none" focusable="false">
               <g class="trace-route trace-inbound"><path class="trace-line" d="M200 0 V30"/><path class="trace-pulse" pathLength="100" d="M200 0 V30"/></g>
               <g class="trace-route trace-agency"><path class="trace-line" d="M200 30 C200 65 100 38 100 100"/><path class="trace-pulse" pathLength="100" d="M200 30 C200 65 100 38 100 100"/></g>
               <g class="trace-route trace-collaborator"><path class="trace-line" d="M200 30 C200 65 300 38 300 100"/><path class="trace-pulse" pathLength="100" d="M200 30 C200 65 300 38 300 100"/></g>
             </svg>
+            <span class="validator-gate"><span class="symbol symbol-approve" aria-hidden="true"></span>Cardano validator</span>
           </div>
           <div class="payouts">
             <div class="payout payout-agency">
@@ -65,7 +66,7 @@
           <ol>
             <li><button type="button" data-phase-step="0" disabled><span class="symbol symbol-split" aria-hidden="true"></span>Terms</button></li>
             <li><button type="button" data-phase-step="1" disabled><span class="symbol symbol-payment" aria-hidden="true"></span>Authorize</button></li>
-            <li><button type="button" data-phase-step="2" disabled><span class="symbol symbol-distribute" aria-hidden="true"></span>Distribute</button></li>
+            <li><button type="button" data-phase-step="2" disabled><span class="symbol symbol-distribute" aria-hidden="true"></span>Enforce</button></li>
             <li><button type="button" data-phase-step="3" disabled><span class="symbol symbol-approve" aria-hidden="true"></span>Verify</button></li>
             <li><button type="button" data-phase-step="4" disabled><span class="symbol symbol-receipt" aria-hidden="true"></span>Record</button></li>
           </ol>
@@ -75,6 +76,7 @@
           <label for="agency-share">Agency share <output id="agency-percent" for="agency-share">75%</output></label>
           <input id="agency-share" type="range" min="1" max="99" value="75" disabled>
           <button id="simulate-payment" class="button button-primary" type="button" disabled>Run settlement demo <span aria-hidden="true">→</span></button>
+          <button id="simulate-shortfall" class="button button-outline" type="button" disabled>Try a short payout</button>
           <p id="simulation-status" role="status">Simulation only. No funds are sent.</p>
         </div>
       </section>

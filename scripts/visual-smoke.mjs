@@ -101,6 +101,10 @@ try {
     await page.locator("#simulate-payment").click();
     await page.waitForFunction(()=>document.querySelector("#simulation-status").textContent.includes("60 ADA"));
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+" landing overflow");
+    await page.locator("#simulate-shortfall").click();
+    await page.waitForFunction(()=>document.querySelector("#payment-demo").hasAttribute("data-rejected"));
+    assert.equal(await page.locator("#phase-title").textContent(),"Settlement rejected");
+    assert.equal(await page.locator("#payment-demo .settlement-stages [data-progress=done]").count(),2);
     await page.locator("#simulate-invalid").click();
     await page.waitForFunction(()=>document.querySelector("#evidence-status").textContent.includes("Simulated rejection"));
     assert.equal(await page.locator('[data-state="failed"]').count(),1);
