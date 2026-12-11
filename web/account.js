@@ -5,7 +5,33 @@ const status=document.querySelector("#account-status");
 const fields=document.querySelector("#identity-fields");
 const empty=document.querySelector("#identity-empty");
 const logout=document.querySelector("#sign-out");
-let available=false;
+let available=false, submitting=false, accessMode="signin";
+const accessPanel=document.querySelector("#account-access");
+const accessButtons=[...accessPanel.querySelectorAll("[data-access-mode]")];
+const accessModes={
+  signin:{title:"Sign in to your organization",button:"Sign in",fields:["email","password"]},
+  register:{title:"Create your organization",button:"Create account",fields:["organization","email","password"]},
+  key:{title:"Sign in with an access key",button:"Sign in",fields:["accessKey"]},
+};
+
+function setAccessMode(mode) {
+  accessMode=mode;
+  const view=accessModes[mode];
+  for(const name of ["organization","email","password","accessKey"]){
+    const input=form.elements[name], visible=view.fields.includes(name);
+    input.disabled=!visible;
+    input.required=visible;
+    input.closest("label").hidden=!visible;
+  }
+  form.elements.password.value="";
+  form.elements.accessKey.value="";
+  form.elements.password.autocomplete=mode==="register"?"new-password":"current-password";
+  document.querySelector("#account-form-title").textContent=view.title;
+  submit.textContent=view.button+" →";
+  for(const button of accessButtons)button.setAttribute("aria-pressed",String(button.dataset.accessMode===mode));
+  if(available)status.textContent=mode==="register"?"Use at least 12 characters for your password.":"";
+}
+for(const button of accessButtons)button.addEventListener("click",()=>setAccessMode(button.dataset.accessMode));
 const orgPanel=document.querySelector("#organization-payments"),orgForm=document.querySelector("#org-draft"),orgStatus=document.querySelector("#org-payment-status"),orgList=document.querySelector("#org-payment-list");
 const agencySelect=orgForm.elements.agencyAddress,orgSubmit=orgForm.querySelector("button");
 let draftRequestId=null,issuing=false;
@@ -612,7 +638,7 @@ function render(identity){
    const target=document.getElementById(location.hash.slice(1));
    requestAnimationFrame(()=>{if(run===generation&&!target.hidden)target.scrollIntoView({block:"start",behavior:"instant"});});
   }
-  document.querySelector("#account-intro").textContent=identity?"Monitor the financial ledger for "+identity.organization+".":"Sign in with an individually provisioned organization access key. No wallet recovery phrase or private key is required.";fields.hidden=!identity;empty.hidden=Boolean(identity);logout.hidden=!identity;form.hidden=Boolean(identity);
+  document.querySelector("#account-intro").textContent=identity?"Monitor the financial ledger for "+identity.organization+".":"Create an organization or sign in to manage invoices, payouts and reconciliation.";fields.hidden=!identity;empty.hidden=Boolean(identity);logout.hidden=!identity;accessPanel.hidden=Boolean(identity);
   fields.replaceChildren();
   if(identity)for(const [name,value] of [["Organization",identity.organization],["Tenant ID",identity.tenantId],["Member",identity.subject],["Role",identity.role]]){
     const div=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");
@@ -625,18 +651,32 @@ async function refresh(){
     available=true;render(data);
   }catch(error){
     render(null);available=error.status===401;
-    status.textContent=available?"Enter your organization access key.":error.message;
+    status.textContent=available?(accessMode==="register"?"Use at least 12 characters for your password.":""):error.message;
   }finally{submit.disabled=!available;}
 }
 form.addEventListener("submit",async event=>{
-  event.preventDefault();if(!available||submit.disabled)return;
-  submit.disabled=true;const accessKey=form.elements.accessKey.value;form.reset();
-  status.textContent="Checking access…";
+  event.preventDefault();
+  if(!available||submitting)return;
+  const mode=accessMode;
+  const payload=Object.fromEntries(new FormData(form));
+  submitting=true;
+  submit.disabled=true;
+  for(const button of accessButtons)button.disabled=true;
+  form.elements.password.value="";
+  form.elements.accessKey.value="";
+  status.textContent=mode==="register"?"Creating your organization…":"Signing in…";
   try{
-    await call("/api/session/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accessKey})});
+    await call(mode==="register"?"/api/session/register":"/api/session/login",{
+      method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)
+    });
+    form.reset();
     await refresh();
   }catch(error){status.textContent=error.message;}
-  finally{submit.disabled=!available;}
+  finally{
+    submitting=false;
+    submit.disabled=!available;
+    for(const button of accessButtons)button.disabled=false;
+  }
 });
 logout.addEventListener("click",async()=>{
   logout.disabled=true;

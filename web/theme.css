@@ -190,3 +190,7 @@
 #evidence-fields > div[data-evidence-role="fingerprint"] { --evidence-accent:var(--teal); }
 #evidence-fields > div[data-evidence-role] dt { color:var(--evidence-accent,var(--teal)); }
 #evidence-fields > div[data-evidence-role="fingerprint"] dd { font-family:ui-monospace,monospace; }
+
+.account-access-options { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+.account-access-options .button { min-height: 44px; padding: .45rem .65rem; }
+.account-access-options [aria-pressed="true"] { color: var(--teal); border-color: currentColor; }

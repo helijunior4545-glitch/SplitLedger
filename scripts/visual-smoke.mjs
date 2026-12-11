@@ -176,7 +176,7 @@ try {
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+" account overflow");
     await page.screenshot({path:"artifacts/visual/account-"+name+".png",fullPage:true});
     assert.equal(await scheme(),"light");
-    const surface=()=>page.locator("#account-form").evaluate(el=>({background:getComputedStyle(el).backgroundImage,shadow:getComputedStyle(el).boxShadow,token:getComputedStyle(el).getPropertyValue("--blue").trim()}));
+    const surface=()=>page.locator("#account-access").evaluate(el=>({background:getComputedStyle(el).backgroundImage,shadow:getComputedStyle(el).boxShadow,token:getComputedStyle(el).getPropertyValue("--blue").trim()}));
     const lightSurface=await surface();
     assert.equal(lightSurface.token,"#214f9a");
     assert.match(lightSurface.background,/linear-gradient/);

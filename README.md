@@ -76,6 +76,10 @@ The local workspace remains browser-local. Provisioned organizations can use the
 
 The receipt view uses the provider-reported block time and confirmation count. Recheck a receipt after a rollback. A receipt records the settlement and cannot establish the customer's legal identity.
 
+## Create an organization
+
+Open `/account`, choose **Create account**, and enter an organization name, email and password. SplitLedger signs you in to a new, empty organization as its owner. Existing members can sign in with a provisioned access key. The email is a sign-in identifier, and no confirmation or password reset email is sent.
+
 ## Issue and pay an invoice
 
 1. In the invoice workspace, connect a Cardano wallet funded on Preprod and save a draft. Choose **Issue on Preprod**, enter the collaborator's Preprod address, then review and sign in your wallet.
@@ -88,7 +92,7 @@ After `just build`, run `just test-wallet-flow` for a local transaction construc
 
 ## LojasNova Studio
 
-Create a web application from the repository root on the `main` branch. Select the OCI runtime, use the image command, expose container port `8000`, and check `/health/ready`. For browser-local demonstrations no database is required. For organization operations, provision a dedicated PostgreSQL database and run the ten checksummed migrations with the separate migration role before enabling the restricted runtime credential. See [runtime configuration](spec/postgres-runtime-v3.md).
+Create a web application from the repository root on the `main` branch. Select the OCI runtime, use the image command, expose container port `8000`, and check `/health/ready`. For browser-local demonstrations no database is required. For organization operations, provision a dedicated PostgreSQL database and run the eleven checksummed migrations with the separate migration role before enabling the restricted runtime credential. See [runtime configuration](spec/postgres-runtime-v3.md).
 
 The Studio OCI workflow tests AMD64 and ARM64 images with a read-only filesystem and a non-root user. After both gates pass on `main`, it publishes the tested ARM64 image to GHCR and records the immutable digest under the `lojasnova/studio-web` commit status. The Studio runtime needs registry read access to the package. The workflow publishes the image; deployment is done in Studio.
 
