@@ -7,7 +7,7 @@ import { startMonitorRuntime } from "./lib/monitor-runtime.js";
 import { createLedgerPool, checkLedgerRuntime } from "./lib/database-runtime.js";
 import { publicOrigin } from "./lib/enterprise-identity.js";
 import { createIdentityHandler } from "./lib/identity-http.js";
-import { createPreprodReader, loadSettlementValidator } from "./lib/preprod.js";
+import { createPreprodReader, preprodProviderConfig, loadSettlementValidator } from "./lib/preprod.js";
 import { assembleWalletTransaction, buildWalletTransaction, inspectInvoice } from "./lib/wallet-flow.js";
 import { parseReceiptRequest, ReceiptError, verifyReceipt } from "./lib/receipt.js";
 
@@ -172,7 +172,7 @@ const server = createServer(async (request, response) => {
       try { validator=await loadSettlementValidator(); } catch { /* explicit unavailable status */ }
       const database=await ledgerStatus();
       return { network: "preprod", validator: validator ? "ready" : "unavailable", validatorHash:validator?.hash??null,validatorAddress:validator?.address??null,assetRelease:releasePrefix.split("/").at(-1),
-        provider: projectId?.startsWith("preprod") ? "configured" : "not_configured",
+        provider: preprodProviderConfig(projectId) ? "configured" : "not_configured",
         ledgerDatabase: database, organizationAccess: accountOrigin && ledgerPool && database === "ready" ? "enabled" : "not_enabled", workspace: "browser_local", backgroundMonitoring: monitorRuntime.status(), developerApi: developerEnabled && ledgerPool && database==="ready" ? "enabled":"not_enabled", webhookDelivery: webhookRuntime.status(), evidenceSchema: "splitledger.settlement.v1" };
     });
     return;

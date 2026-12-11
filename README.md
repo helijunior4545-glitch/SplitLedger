@@ -77,6 +77,8 @@ The Studio OCI workflow tests AMD64 and ARM64 images with a read-only filesystem
 
 For live checkout, set `BLOCKFROST_PROJECT_ID` as a runtime secret with a Cardano Preprod project key, enable outbound HTTPS to `cardano-preprod.blockfrost.io`, and serve the app over HTTPS for wallet clients. The landing and draft workspace can run without the provider key. The readiness probe verifies the local validator blueprint and dependencies and, when explicitly configured, the restricted PostgreSQL role and migration manifest.
 
+For a Demeter Blockfrost Preprod port, set `BLOCKFROST_PROVIDER=demeter` and privately set `BLOCKFROST_PROJECT_ID` to the Demeter port API key. The reader sends the key to `cardano-preprod.blockfrost-m1.dmtr.host` via the `project_id` header. Mesh uses Demeter's key-prefixed hostname for transaction building, so outbound HTTPS must also allow that hostname. Treat the full key-prefixed URL as a secret. The browser wallet submits its own signed transaction in the web flow.
+
 To smoke-test an image locally without a key:
 
 ```sh
