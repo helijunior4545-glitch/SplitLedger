@@ -13,6 +13,8 @@ import { parseReceiptRequest, ReceiptError, verifyReceipt } from "./lib/receipt.
 
 const assets = new Map([
   ["/", ["index.html", "text/html"]],
+  ["/favicon.svg", ["favicon.svg", "image/svg+xml"]],
+  ["/favicon.ico", ["favicon.ico", "image/x-icon"]],
   ["/account", ["account.html", "text/html"]],
   ["/batches", ["batches.html", "text/html"]],
   ["/batches.css", ["batches.css", "text/css"]],
@@ -51,7 +53,7 @@ for (const name of ["git-fork", "wallet", "building-bank", "sparkles", "receipt"
 const landingAssets = new Map();
 const releaseHash = createHash("sha256");
 for (const [path, [file, type]] of assets) {
-  if (type === "text/css" || type === "text/javascript" || path.startsWith("/art/") || path.startsWith("/icons/")) {
+  if (type === "text/css" || type === "text/javascript" || type.startsWith("image/")) {
     const bytes = await readFile(new URL("./web/" + file, import.meta.url));
     landingAssets.set(path, { bytes, type });
     releaseHash.update(path).update("\0").update(bytes).update("\0");
