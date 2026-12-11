@@ -43,7 +43,13 @@
             <span class="symbol symbol-payment" aria-hidden="true"></span>
             <div><span>Example payment</span><strong>100 <small>ADA</small></strong></div>
           </div>
-          <div class="connector" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="connector" aria-hidden="true">
+            <svg viewBox="0 0 400 100" preserveAspectRatio="none" focusable="false">
+              <g class="trace-route trace-inbound"><path class="trace-line" d="M200 0 V30"/><path class="trace-pulse" pathLength="100" d="M200 0 V30"/></g>
+              <g class="trace-route trace-agency"><path class="trace-line" d="M200 30 C200 65 100 38 100 100"/><path class="trace-pulse" pathLength="100" d="M200 30 C200 65 100 38 100 100"/></g>
+              <g class="trace-route trace-collaborator"><path class="trace-line" d="M200 30 C200 65 300 38 300 100"/><path class="trace-pulse" pathLength="100" d="M200 30 C200 65 300 38 300 100"/></g>
+            </svg>
+          </div>
           <div class="payouts">
             <div class="payout payout-agency">
               <span class="symbol symbol-agency" aria-hidden="true"></span>
@@ -113,7 +119,7 @@
               <div class="diagram-label"><span>Simulated wallet request</span><strong>100 ADA</strong></div>
               <div class="wallet-flow">
                 <span class="flow-node"><span class="symbol symbol-payment" aria-hidden="true"></span>Review</span>
-                <span class="flow-track" aria-hidden="true"><i></i></span>
+                <span class="flow-track" aria-hidden="true"><svg viewBox="0 0 300 30" preserveAspectRatio="none" focusable="false"><g class="trace-route trace-wallet"><path class="trace-line" d="M0 15 H90 Q105 15 120 7 T150 7 T180 15 H300"/><path class="trace-pulse" pathLength="100" d="M0 15 H90 Q105 15 120 7 T150 7 T180 15 H300"/></g></svg></span>
                 <span class="flow-node signed"><span class="symbol symbol-approve" aria-hidden="true"></span>Approved</span>
               </div>
             </div>
@@ -143,11 +149,11 @@
         <div class="evidence-console" id="evidence-demo">
           <div class="demo-heading"><span class="symbol symbol-receipt" aria-hidden="true"></span><h3>Verification sequence</h3><span class="demo-label">Illustrative</span></div>
           <ol class="evidence-steps">
-            <li data-check><span class="symbol symbol-split" aria-hidden="true"></span><div><strong>Invoice output</strong><small>Match the consumed UTxO and validator address</small></div><span data-result>Ready</span></li>
-            <li data-check><span class="symbol symbol-payment" aria-hidden="true"></span><div><strong>Contract action</strong><small>Inspect the settlement redeemer</small></div><span data-result>Ready</span></li>
-            <li data-check><span class="symbol symbol-agency" aria-hidden="true"></span><div><strong>Payout conditions</strong><small>Check both recipients, amounts and agency deposit refund</small></div><span data-result>Ready</span></li>
-            <li data-check><span class="symbol symbol-approve" aria-hidden="true"></span><div><strong>Block evidence</strong><small>Read block hash and confirmations</small></div><span data-result>Ready</span></li>
-            <li data-check><span class="symbol symbol-receipt" aria-hidden="true"></span><div><strong>Evidence fingerprint</strong><small>Exportable JSON · SHA-256 of settlement facts</small></div><span data-result>Ready</span></li>
+            <li data-check><span class="evidence-port" aria-hidden="true"></span><span class="symbol symbol-split" aria-hidden="true"></span><div><strong>Invoice output</strong><small>Match the consumed UTxO and validator address</small></div><span data-result>Ready</span></li>
+            <li data-check><span class="evidence-port" aria-hidden="true"></span><span class="symbol symbol-payment" aria-hidden="true"></span><div><strong>Contract action</strong><small>Inspect the settlement redeemer</small></div><span data-result>Ready</span></li>
+            <li data-check><span class="evidence-port" aria-hidden="true"></span><span class="symbol symbol-agency" aria-hidden="true"></span><div><strong>Payout conditions</strong><small>Check both recipients, amounts and agency deposit refund</small></div><span data-result>Ready</span></li>
+            <li data-check><span class="evidence-port" aria-hidden="true"></span><span class="symbol symbol-approve" aria-hidden="true"></span><div><strong>Block evidence</strong><small>Read block hash and confirmations</small></div><span data-result>Ready</span></li>
+            <li data-check><span class="evidence-port" aria-hidden="true"></span><span class="symbol symbol-receipt" aria-hidden="true"></span><div><strong>Evidence fingerprint</strong><small>Exportable JSON · SHA-256 of settlement facts</small></div><span data-result>Ready</span></li>
           </ol>
           <div class="evidence-controls"><button class="button button-primary" id="simulate-valid" type="button" disabled>Valid settlement</button><button class="button button-outline" id="simulate-invalid" type="button" disabled>Short payout</button><p id="evidence-status" role="status">Choose a simulated scenario.</p></div>
         </div>

@@ -45,3 +45,6 @@ The live verification is not executed by normal CI. Deployment credentials, actu
 
 ## V6.5 quality gate boundary
 The OCI status identifies an image tested in CI, not a deployed instance. Before submission record the exact commit and OCI digest, deploy that digest in Studio, run preflight, then execute the funded Preprod checklist and preserve the transaction references and independent receiver evidence. Keep failed, blocked and manual-required checks visible; do not treat a simulation or skipped devnet as acceptance. No migration or new feature is needed for this gate.
+
+### Landing interaction refinement
+The settlement and wallet illustrations use original SVG routes with finite luminous pulses. Evidence ports connect only completed checks; a failed condition stops the visual sequence. The illustrations follow the existing replay and stage controls, use the same responsive design tokens and respect reduced motion. No simulated request represents a real wallet authorization or blockchain event.

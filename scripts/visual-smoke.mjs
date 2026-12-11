@@ -72,6 +72,8 @@ try {
     assert.ok(artwork.every(a=>a.pseudo==="::before"),name+" decorative artwork layer");
     assert.ok(artwork.some(a=>a.image.includes("verification-glass.webp")&&a.image.includes("linear-gradient")),name+" verification overlay");
     assert.equal(await page.locator(".workflow-step").count(),3);
+    assert.equal(await page.locator("#payment-demo .trace-route").count(),3);
+    assert.equal(await page.locator("#evidence-demo .evidence-port").count(),5);
     await page.locator("#simulate-payment").click();
     await page.waitForFunction(()=>document.querySelector("#simulation-status").textContent.includes("Simulated:"));
     assert.equal(await page.locator("#payment-demo .settlement-stages [data-progress=done]").count(),5);
@@ -85,6 +87,8 @@ try {
     await page.locator("#simulate-invalid").click();
     await page.waitForFunction(()=>document.querySelector("#evidence-status").textContent.includes("Simulated rejection"));
     assert.equal(await page.locator('[data-state="failed"]').count(),1);
+    assert.equal(await page.locator("#evidence-demo [data-state=skipped]").count(),2);
+    assert.equal(await page.locator("#evidence-demo [data-state=failed] .evidence-port").evaluate(el=>getComputedStyle(el,"::after").animationName),"none");
     await page.locator("#simulate-valid").click();
     await page.waitForFunction(()=>document.querySelector("#evidence-status").textContent.includes("Simulated success"));
     assert.equal(await page.locator('[data-state="passed"]').count(),5);
@@ -302,7 +306,9 @@ try {
   assert.equal(await motion.locator(".split-visual").getAttribute("data-phase"),"4");
   await motion.locator("#simulate-payment").click();
   await motion.waitForFunction(()=>document.querySelector(".split-visual").dataset.phase==="2");
-  assert.equal(await motion.locator(".connector i").first().evaluate(el=>getComputedStyle(el).animationName),"enter-payment");
+  assert.equal(await motion.locator(".trace-inbound .trace-pulse").evaluate(el=>getComputedStyle(el).animationName),"trace-transit");
+  assert.equal(await motion.locator(".trace-agency .trace-pulse").evaluate(el=>getComputedStyle(el).animationName),"trace-transit");
+  assert.equal(await motion.locator(".trace-collaborator .trace-pulse").evaluate(el=>getComputedStyle(el).animationName),"trace-transit");
   await motion.waitForFunction(()=>document.querySelector(".split-visual").dataset.phase==="5");
   assert.equal(await motion.locator("#payment-demo .settlement-stages [data-progress=done]").count(),5);
   await motion.locator("#simulate-payment").click();
@@ -313,6 +319,6 @@ try {
   await motion.locator("#simulate-payment").click();
   await motion.emulateMedia({reducedMotion:"reduce"});
   await motion.waitForFunction(()=>document.querySelector(".split-visual").dataset.phase==="5");
-  assert.equal(await motion.locator(".connector i").first().evaluate(el=>getComputedStyle(el).animationName),"none");
+  assert.equal(await motion.locator(".trace-inbound .trace-pulse").evaluate(el=>getComputedStyle(el).animationName),"none");
   await motion.close();
 } finally {await browser.close();}
