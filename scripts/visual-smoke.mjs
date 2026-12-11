@@ -65,8 +65,12 @@ try {
     assert.equal(artwork.length,2,name+" decorative background count");
     assert.ok(artwork.some(a=>a.image.includes("settlement-panorama.webp")&&a.image.includes("linear-gradient")),name+" hero panorama");
     if(width>=1024){
-      const bottom=await page.locator("#payment-demo").evaluate(el=>el.getBoundingClientRect().bottom);
-      assert.ok(bottom<=height,name+" demo must fit in the first viewport");
+      const bounds=await page.locator("#payment-demo").boundingBox();
+      assert.ok(bounds.y+bounds.height<=height,name+" demo must fit in the first viewport");
+      assert.ok(bounds.height<=490,name+" compact hero panel: "+bounds.height+"px");
+      const cards=await page.locator("#payment-demo .payout").evaluateAll(els=>els.map(el=>el.getBoundingClientRect().height));
+      assert.ok(cards.every(h=>h<=72),name+" compact payout cards");
+      assert.ok(Math.abs(cards[0]-cards[1])<=1,name+" equal payout heights");
     }
     if(name==="laptop") await page.screenshot({path:"artifacts/visual/hero-laptop-fold.png"});
     assert.ok(artwork.every(a=>a.pseudo==="::before"),name+" decorative artwork layer");
@@ -77,6 +81,8 @@ try {
     await page.locator("#simulate-payment").click();
     await page.waitForFunction(()=>document.querySelector("#simulation-status").textContent.includes("Simulated:"));
     assert.equal(await page.locator("#payment-demo .settlement-stages [data-progress=done]").count(),5);
+    assert.ok(await page.locator("#payment-demo .settlement-explorer button").evaluateAll(els=>els.every(el=>el.getBoundingClientRect().height>=44)),name+" stage hit area");
+    assert.equal(await page.locator("#payment-demo").evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,name+" compact panel overflow");
     await page.locator("#simulate-payment").click();
     await page.locator("#agency-share").evaluate(el=>{el.value="60";el.dispatchEvent(new Event("input",{bubbles:true}));});
     assert.equal(await page.locator("#payment-demo .settlement-stages [data-progress=done]").count(),0);
