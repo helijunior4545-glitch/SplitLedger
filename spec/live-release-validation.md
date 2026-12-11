@@ -48,3 +48,6 @@ The OCI status identifies an image tested in CI, not a deployed instance. Before
 
 ### Landing interaction refinement
 The settlement and wallet illustrations use original SVG routes with finite luminous pulses. Evidence ports connect only completed checks; a failed condition stops the visual sequence. The illustrations follow the existing replay and stage controls, use the same responsive design tokens and respect reduced motion. No simulated request represents a real wallet authorization or blockchain event.
+
+### V7.0 integrated consistency review
+Canonical integer lovelace parsing and the combined per-invoice supply bound are shared by the CSV preview and persistent ledger. The organization-specific 1 ADA minimum remains enforced. The read-only release check rejects non-integer or coerced confirmation depths, unordered or duplicate event sequences, a latest event other than confirmation, and invalid webhook validation flags. The existing tenant authorization, payout comparisons and manual acceptance boundary remain unchanged. No database migration or new static asset.

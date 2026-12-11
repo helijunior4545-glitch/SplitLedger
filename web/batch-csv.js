@@ -1,3 +1,5 @@
+import { validateLovelacePair } from "./invoice.js";
+
 export const batchColumns = ["orderReference","customerReference","reference","collaboratorAddress","agencyLovelace","collaboratorLovelace"];
 
 export function parseBatchCsv(source) {
@@ -53,10 +55,8 @@ export function validateBatchRows(rows) {
   if(customer!=null&&(typeof customer!=="string"||customer.length>120||/[\x00-\x1f\x7f]/.test(customer)))fail("Invalid customer reference.");
   if(typeof row.reference!=="string"||!row.reference.trim()||row.reference.trim().length>80)fail("Enter an invoice reference of up to 80 characters.");
   if(typeof row.collaboratorAddress!=="string"||!row.collaboratorAddress.startsWith("addr_test1")||row.collaboratorAddress.length>120)fail("Enter a Cardano testnet collaborator address.");
-  for(const value of [row.agencyLovelace,row.collaboratorLovelace]){
-   if(typeof value!=="string"||!/^[1-9][0-9]{0,15}$/.test(value)||BigInt(value)<1000000n)fail("Each payout must be at least 1 ADA, in whole lovelace.");
-   total+=BigInt(value);
-  }
+  try{total+=validateLovelacePair(row.agencyLovelace,row.collaboratorLovelace,1000000n).total;}
+  catch{fail("Each payout must be at least 1 ADA, in whole lovelace, and the invoice total must not exceed the supported supply bound.");}
  }
  return total;
 }

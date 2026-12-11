@@ -1,4 +1,19 @@
-const maxLovelace = 45_000_000_000_000_000n;
+export const maxLovelace = 45_000_000_000_000_000n;
+
+// Canonical integer input, shared by browser CSV and persistent ledger.
+export function parseLovelace(value) {
+  if (typeof value !== "string" || !/^[1-9][0-9]{0,16}$/.test(value)) throw new Error("Invalid lovelace amount");
+  const amount=BigInt(value);
+  if (String(amount)!==value || amount>maxLovelace) throw new Error("Invalid lovelace amount or exceeds maximum");
+  return amount;
+}
+
+export function validateLovelacePair(agencyValue,collaboratorValue,minimum=1n) {
+  const agency=parseLovelace(agencyValue),collaborator=parseLovelace(collaboratorValue);
+  if (agency<minimum || collaborator<minimum) throw new Error("Payout below minimum");
+  if (agency+collaborator>maxLovelace) throw new Error("Combined amount exceeds maximum");
+  return {agency,collaborator,total:agency+collaborator};
+}
 
 export function parseAda(value) {
   if (typeof value !== "string" || !/^\d{1,11}(\.\d{1,6})?$/.test(value)) {
