@@ -9,8 +9,8 @@
 <main class="shell public-verifier"><section class="verification-heading"><p class="context">PUBLIC VERIFICATION / CARDANO PREPROD</p>
 <h1>Trace the <em>settlement.</em></h1><p>Inspect an invoice spend directly through the configured Preprod provider. No wallet connection or customer details are required.</p></section>
 <div class="verifier-layout"><form class="verification-feature verifier-form" id="verify-form"><span class="symbol symbol-receipt" aria-hidden="true"></span>
-<h2>Settlement lookup</h2><label>Invoice output reference<input name="invoiceOutput" placeholder="Transaction hash#index" maxlength="70" required spellcheck="false"></label>
-<label>Payment transaction hash<input name="paymentHash" maxlength="64" required spellcheck="false"></label>
+<h2>Settlement lookup</h2><label>Invoice output reference<input name="invoiceOutput" placeholder="Transaction hash#index" maxlength="70" required spellcheck="false" autocomplete="off" autocapitalize="none"></label>
+<label>Payment transaction hash<input name="paymentHash" maxlength="64" required spellcheck="false" autocomplete="off" autocapitalize="none"></label>
 <button class="button button-primary" type="submit">Verify on Preprod →</button><p id="verify-status" role="status" aria-live="polite">Enter both identifiers to begin.</p></form>
 <section class="verification-feature verifier-result" aria-labelledby="evidence-title"><span class="symbol symbol-approve" aria-hidden="true"></span><h2 id="evidence-title">Settlement evidence</h2>
 <p id="empty-evidence">Results will appear after the server checks the transaction, validator, payouts and block.</p><div id="verification-signal" class="verification-signal" data-verification="idle"><span class="signal-dot" aria-hidden="true"></span><strong id="verification-signal-label">Awaiting identifiers</strong><small id="verification-signal-detail">No evidence retrieved.</small></div><dl id="evidence-fields" hidden></dl>

@@ -51,3 +51,6 @@ The settlement and wallet illustrations use original SVG routes with finite lumi
 
 ### V7.0 integrated consistency review
 Canonical integer lovelace parsing and the combined per-invoice supply bound are shared by the CSV preview and persistent ledger. The organization-specific 1 ADA minimum remains enforced. The read-only release check rejects non-integer or coerced confirmation depths, unordered or duplicate event sequences, a latest event other than confirmation, and invalid webhook validation flags. The existing tenant authorization, payout comparisons and manual acceptance boundary remain unchanged. No database migration or new static asset.
+
+### V7.1 final polish
+Public receipt presentation distinguishes agency, collaborator and evidence fingerprint using existing theme tokens. Reset clears prior rendered receipt content and download access before each new read; incomplete responses cannot unlock export. Batch selection can refresh even when no saved batches are listed, and import refresh disables selection while loading the registered snapshot. Browser checks cover receipt presentation, failed re-verification, download invalidation and empty-batch refresh availability. This closes the planned refinement cycle; live funded acceptance and production deployment remain separate gates.

@@ -10,26 +10,33 @@ let request;
 const params=new URLSearchParams(location.search);
 for(const key of ["invoiceOutput","paymentHash"]) if(params.has(key)) form.elements[key].value=params.get(key);
 function reset(){
-  request?.abort();request=undefined;evidence=undefined;fields.hidden=true;empty.hidden=false;download.hidden=true;
+  request?.abort();request=undefined;evidence=undefined;fields.replaceChildren();fields.hidden=true;empty.hidden=false;download.hidden=true;fields.removeAttribute("aria-busy");
   form.querySelector("button").disabled=false;
   paintSignal('idle','Awaiting identifiers','No evidence retrieved.');
 }
 form.addEventListener("input",()=>{reset();status.textContent="Ready to verify the new identifiers.";});
 form.addEventListener("submit",async event=>{
   event.preventDefault();reset();const controller=new AbortController();request=controller;
-  form.querySelector("button").disabled=true;paintSignal("checking","Reading Preprod","Awaiting the server verification response.");status.textContent="Checking transaction, contract, payouts and block on Preprod…";
+  form.querySelector("button").disabled=true;fields.setAttribute("aria-busy","true");paintSignal("checking","Reading Preprod","Awaiting the server verification response.");status.textContent="Checking transaction, contract, payouts and block on Preprod…";
   try{
     const query=new URLSearchParams(new FormData(form));
     const response=await fetch("/api/receipt?"+query,{signal:controller.signal,cache:"no-store"});
     const data=await response.json();
     if(!response.ok)throw Error(data.error||"Verification unavailable.");
     if(request!==controller)return;
-    evidence=data;
+    if(data?.schema!=="splitledger.settlement.v1"||data.network!=="preprod"||
+      !Number.isSafeInteger(data.confirmations)||data.confirmations<0||
+      !/^[a-f0-9]{64}$/.test(data.evidenceDigest??""))throw Error("Incomplete settlement evidence.");
     const entries=[["Network",data.network],["Invoice output",data.invoiceOutput],["Payment transaction",data.paymentHash],["Validator hash",data.validatorHash],["Block hash",data.blockHash],["Redeemer data hash",data.redeemerDataHash],["Block time",data.recordedAt],["Reported confirmations",data.confirmations],["Agency address",data.agency.address],["Agency invoiced / received (lovelace)",data.agency.invoicedLovelace+" / "+data.agency.receivedLovelace],["Collaborator address",data.collaborator.address],["Collaborator invoiced / received (lovelace)",data.collaborator.invoicedLovelace+" / "+data.collaborator.receivedLovelace],["Deposit returned (lovelace)",data.depositLovelace],["Evidence fingerprint (SHA-256)",data.evidenceDigest]];
-    fields.replaceChildren(...entries.map(([key,value])=>{const row=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=key;dd.textContent=value;row.append(dt,dd);return row;}));
+    fields.replaceChildren(...entries.map(([key,value])=>{const row=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=key;dd.textContent=value;
+      if(key.startsWith("Agency"))row.dataset.evidenceRole="agency";
+      else if(key.startsWith("Collaborator"))row.dataset.evidenceRole="collaborator";
+      else if(key==="Evidence fingerprint (SHA-256)")row.dataset.evidenceRole="fingerprint";
+      row.append(dt,dd);return row;}));
+    evidence=data;
     empty.hidden=true;fields.hidden=false;download.hidden=false;paintSignal("verified","Settlement verified",String(data.confirmations)+" reported confirmations · provider response");status.textContent="Settlement verified against the provider response. Recheck after a rollback.";
   }catch(error){if(request===controller){evidence=undefined;paintSignal("unavailable","Verification not completed","No verified result is available for these identifiers.");status.textContent=error.message||"Verification unavailable.";}}
-  finally{if(request===controller)form.querySelector("button").disabled=false;}
+  finally{if(request===controller){fields.removeAttribute("aria-busy");form.querySelector("button").disabled=false;}}
 });
 download.addEventListener("click",()=>{
   if(!evidence)return;

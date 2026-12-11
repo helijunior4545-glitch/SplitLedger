@@ -176,3 +176,11 @@
 #organization-payments,#wallet-treasury,#wallet-bindings { scroll-margin-block-start:1rem; }
 .invoice-context { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.65rem;padding:.7rem .85rem;margin-block:.65rem;border-inline-start:2px solid var(--teal);background:var(--surface);font-size:.85rem; }
 #invoice-context-actions { display:flex;flex-wrap:wrap;gap:.45rem; }
+
+/* Public evidence: quiet, semantic emphasis without changing receipt data. */
+#evidence-fields > div[data-evidence-role] { padding:.7rem .8rem;border-inline-start:2px solid var(--evidence-accent,var(--teal));background:var(--surface);border-radius:var(--radius-control);margin-block:.3rem; }
+#evidence-fields > div[data-evidence-role="agency"] { --evidence-accent:var(--blue); }
+#evidence-fields > div[data-evidence-role="collaborator"] { --evidence-accent:var(--recipient-pink); }
+#evidence-fields > div[data-evidence-role="fingerprint"] { --evidence-accent:var(--teal); }
+#evidence-fields > div[data-evidence-role] dt { color:var(--evidence-accent,var(--teal)); }
+#evidence-fields > div[data-evidence-role="fingerprint"] dd { font-family:ui-monospace,monospace; }

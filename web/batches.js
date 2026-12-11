@@ -111,7 +111,7 @@ async function loadBatch() {
   snapshot = undefined;
   byId("batch-title").textContent = "Batch overview";
   if (!select.value) {
-    ledger.dataset.snapshot="empty";
+    ledger.dataset.snapshot="empty";result.removeAttribute("aria-busy");refresh.disabled=false;
     status.textContent = "No saved batches yet.";
     return false;
   }
@@ -133,16 +133,25 @@ async function loadBatch() {
 }
 
 async function loadBatches(selected) {
-  const batches = await request("");
-  select.replaceChildren(...batches.map(batch=>new Option(batch.label+" · "+batch.invoice_count+" invoices",batch.id)));
-  if(selected&&!batches.some(batch=>batch.id===selected)){
-    // An idempotent retry may return an older batch outside the latest 50.
-    const data=await request("?"+new URLSearchParams({id:selected}));
-    select.add(new Option(data.label+" · "+data.rows.length+" invoices",selected));
+  readRequest?.abort();
+  snapshot=undefined;result.hidden=true;exportButton.disabled=true;
+  select.disabled=true;refresh.disabled=true;
+  ledger.dataset.snapshot="loading";status.textContent="Loading saved batches…";
+  try{
+    const batches = await request("");
+    select.replaceChildren(...batches.map(batch=>new Option(batch.label+" · "+batch.invoice_count+" invoices",batch.id)));
+    if(selected&&!batches.some(batch=>batch.id===selected)){
+      // An idempotent retry may return an older batch outside the latest 50.
+      const data=await request("?"+new URLSearchParams({id:selected}));
+      select.add(new Option(data.label+" · "+data.rows.length+" invoices",selected));
+    }
+    if(selected)select.value=selected;
+    return await loadBatch();
+  }catch(error){
+    ledger.dataset.snapshot="unavailable";status.textContent=error.message;throw error;
+  }finally{
+    select.disabled=!select.options.length;refresh.disabled=false;
   }
-  if(selected)select.value=selected;
-  select.disabled = !select.options.length;refresh.disabled=false;
-  return loadBatch();
 }
 
 function clearPreview() {
@@ -180,7 +189,7 @@ confirm.addEventListener("click",async()=>{
     const data = await request("/import",{
       method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(pending),
     });
-    registeredBatchId=data.id;
+    registeredBatchId=data.id;filter.value="all";
     clearPreview();
     form.reset();
     const registered=data.count+(data.count===1?" registered draft.":" registered drafts.");
@@ -200,7 +209,11 @@ filter.addEventListener("change",renderRows);
 byId("batch-select-form").addEventListener("submit",async event=>{
  event.preventDefault();
  if(refresh.disabled)return;
- if(!registeredBatchId){await loadBatch();return;}
+ if(!registeredBatchId){
+  if(select.value){await loadBatch();return;}
+  try{await loadBatches();}catch{status.textContent="Saved batches unavailable. Refresh to retry.";}
+  return;
+ }
  refresh.disabled=true;
  try{
   if(await loadBatches(registeredBatchId)){registeredBatchId=null;sidebarStatus.textContent="Registered batch snapshot recovered.";}
@@ -236,7 +249,7 @@ try {
     workspace.hidden = false;
     if(initialBatch){
       try{await loadBatches(initialBatch);}
-      catch{ledger.dataset.snapshot="unavailable";status.textContent="The requested batch is not available. Select a saved batch to continue.";select.disabled=!select.options.length;refresh.disabled=!select.options.length;}
+      catch{ledger.dataset.snapshot="unavailable";status.textContent="The requested batch is not available. Select a saved batch to continue.";select.disabled=!select.options.length;refresh.disabled=false;}
     }else await loadBatches();
     if (["owner","operator"].includes(member.role)) {
       byId("batch-import").hidden = false;

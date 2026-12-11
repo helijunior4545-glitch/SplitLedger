@@ -108,6 +108,29 @@ try {
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+" verifier overflow");
     assert.equal(await scheme(),"light");
     await page.screenshot({path:"artifacts/visual/verify-"+name+".png",fullPage:true});
+    if(name==="mobile"){
+      const hash="a".repeat(64),paymentHash="b".repeat(64);
+      let failReceipt=false;
+      await page.route("**/api/receipt?**",route=>failReceipt?route.fulfill({status:503,json:{error:"QA provider unavailable"}}):route.fulfill({json:{
+        schema:"splitledger.settlement.v1",network:"preprod",invoiceOutput:hash+"#0",paymentHash,validatorHash:"c".repeat(56),blockHash:hash,redeemerDataHash:hash,recordedAt:"2026-12-10T15:00:00Z",confirmations:8,
+        agency:{address:"addr_test_agency",invoicedLovelace:"75000000",receivedLovelace:"77000000"},collaborator:{address:"addr_test_collaborator",invoicedLovelace:"25000000",receivedLovelace:"25000000"},depositLovelace:"2000000",evidenceDigest:hash
+      }}));
+      await page.locator('[name="invoiceOutput"]').fill(hash+"#0");
+      await page.locator('[name="paymentHash"]').fill(paymentHash);
+      await page.getByRole("button",{name:"Verify on Preprod →"}).click();
+      await page.waitForFunction(()=>document.querySelector("#verification-signal").dataset.verification==="verified");
+      assert.equal(await page.locator('[data-evidence-role="agency"]').count(),2);
+      assert.equal(await page.locator('[data-evidence-role="fingerprint"] dd').textContent(),hash);
+      const [proof]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Download evidence JSON"}).click()]);
+      assert.equal(proof.suggestedFilename(),"splitledger-"+paymentHash+".json");
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+      failReceipt=true;
+      await page.getByRole("button",{name:"Verify on Preprod →"}).click();
+      await page.waitForFunction(()=>document.querySelector("#verification-signal").dataset.verification==="unavailable");
+      assert.equal(await page.locator("#download-evidence").isVisible(),false);
+      assert.equal(await page.locator("#evidence-fields > div").count(),0);
+      await page.unroute("**/api/receipt?**");
+    }
     await page.goto(base+"/workspace");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+" local workspace overflow");
     assert.equal(await scheme(),"light");
@@ -268,6 +291,8 @@ try {
       }]}});
     });
     await page.goto(base+"/batches");
+    await page.getByText("No saved batches yet.",{exact:true}).waitFor();
+    assert.equal(await page.getByRole("button",{name:"Refresh snapshot"}).isEnabled(),true);
     await page.getByText("Import invoice drafts",{exact:true}).click();
     await page.getByLabel("Batch name").fill("December close");
     await page.getByLabel("Invoice CSV").setInputFiles({name:"orders.csv",mimeType:"text/csv",buffer:Buffer.from(
