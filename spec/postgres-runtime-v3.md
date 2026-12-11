@@ -92,3 +92,6 @@ While an organization ledger read is pending, its previous figures are explicitl
 
 ### V6.8 financial panel and audit presentation
 Audit events preserve the server-provided sequence and category, show confirmation depth only when recorded, and reveal stored evidence fingerprints on request. A historical confirmation does not imply current chain visibility. A truncated audit does not insert an artificial registration entry into the partial history. Invoice rows highlight current exceptions separately from historical events. Existing styles, theme tokens and reduced-motion policy are reused; no schema or settlement changes.
+
+### V6.9 navigation refinement
+Authenticated organization navigation links jump to payments, treasury, wallet bindings and batches. A batch invoice link carries only its invoice and batch UUID; return navigation reopens that exact batch using the existing tenant-scoped APIs. Selecting a ledger filter explicitly leaves single-invoice mode while preserving the return link. Organization-wide totals remain organization-wide. No client-supplied identifier grants access or changes the backend authorization policy.

@@ -178,6 +178,7 @@ try {
     await page.reload();
     await page.waitForFunction(()=>document.querySelector("#operations-metrics")?.textContent.includes("9,007,199,254.740993 ADA"));
     assert.equal(await page.locator("#org-draft").isVisible(),false);
+    assert.equal(await page.getByRole("navigation",{name:"Organization sections"}).getByRole("link").count(),4);
     assert.equal(await page.locator("#control-plane").isVisible(),true);
     assert.equal(await page.locator("#organization-payments").getAttribute("data-snapshot"),"ready");
     assert.equal(await page.locator("#org-payment-list").evaluate(el=>el.inert),false);
@@ -298,7 +299,11 @@ try {
     assert.equal(await page.locator(".batch-ledger").getAttribute("data-snapshot"),"ready");
     const link=page.getByRole("link",{name:"ORDER-001"});
     await link.waitFor();
-    assert.match(await link.getAttribute("href"),new RegExp(invoiceId));
+    const invoiceHref=await link.getAttribute("href");
+    const invoiceUrl=new URL(invoiceHref,base);
+    assert.equal(invoiceUrl.searchParams.get("invoice"),invoiceId);
+    assert.equal(invoiceUrl.searchParams.get("batch"),batchId);
+    assert.equal(new URL(page.url()).searchParams.get("batch"),batchId);
     assert.equal(await page.locator("#batch-invoices .batch-row-state").textContent(),"Needs attention");
     assert.equal(await page.locator("#batch-invoices .batch-row-state").getAttribute("title"),"stale observation");
     await page.locator("#batch-filter").selectOption("posted");
@@ -309,6 +314,23 @@ try {
     assert.equal(download.suggestedFilename(),"splitledger-closing-"+batchId+".csv");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
     await page.screenshot({path:"artifacts/visual/batches-"+width+".png",fullPage:true});
+    await page.route("**/api/organization/operations?**",r=>r.fulfill({json:{
+      summary:{verified_lovelace:"0",recent_lovelace:"0",verified_count:"0",recent_count:"0",pending_count:"0",attention_count:"0",total_count:"1"},asOf:"2026-12-10T15:00:00Z",nextCursor:null,rows:[{id:invoiceId,reference:"Batch QA invoice",state:"verified",agency_lovelace:"3000000",collaborator_lovelace:"1500000"}]
+    }}));
+    await page.goto(invoiceUrl.href);
+    await page.waitForFunction(()=>document.querySelector("#organization-payments").dataset.snapshot==="ready");
+    assert.equal(await page.locator("#invoice-context-label").textContent(),"Viewing a single invoice");
+    assert.equal(await page.locator("details[data-invoice]").getAttribute("open"),"");
+    assert.equal(await page.getByRole("link",{name:"Return to batch"}).getAttribute("href"),"/batches?batch="+batchId);
+    const [allRequest]=await Promise.all([
+      page.waitForRequest(r=>new URL(r.url()).pathname==="/api/organization/operations"&&!new URL(r.url()).searchParams.has("invoice")),
+      page.getByRole("button",{name:"Show all invoices"}).click()
+    ]);
+    assert.equal(new URL(allRequest.url()).searchParams.get("filter"),"all");
+    await page.getByRole("link",{name:"Return to batch"}).click();
+    await page.getByRole("link",{name:"ORDER-001"}).waitFor();
+    assert.equal(await page.locator("#batch-select").inputValue(),batchId);
+    assert.equal(importCount,1);
     await page.close();
   }
   // Normal-motion test, in addition to the reduced-motion viewport matrix.

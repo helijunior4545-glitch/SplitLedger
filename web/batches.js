@@ -15,6 +15,8 @@ const status = byId("batch-status");
 const refresh = byId("batch-select-form").querySelector("button");
 let snapshot, pending, readRequest, previewRevision=0, registeredBatchId=null;
 const ledger=byId("batch-title").closest("section");
+const linkedBatch=new URLSearchParams(location.search).get("batch");
+const initialBatch=typeof linkedBatch==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(linkedBatch)?linkedBatch.toLowerCase():null;
 
 async function request(path, options) {
   const response = await fetch("/api/organization/batches"+path,{cache:"no-store",...options});
@@ -56,7 +58,7 @@ function renderRows() {
     const amount = document.createElement("strong");
     const state = document.createElement("span");
     link.className = "text-link";
-    link.href = "/account?" + new URLSearchParams({invoice:row.id}) + "#organization-payments";
+    link.href = "/account?" + new URLSearchParams({invoice:row.id,batch:snapshot.id}) + "#organization-payments";
     link.textContent = row.order_reference;
     context.textContent = row.reference + (row.customer_reference ? " · "+row.customer_reference : "");
     amount.textContent = ada(total(row));
@@ -77,6 +79,7 @@ function renderRows() {
 
 function renderSnapshot(data) {
   snapshot = data;
+  history.replaceState(null,"","/batches?"+new URLSearchParams({batch:data.id}));
   byId("batch-title").textContent = data.label;
   const totals = byId("batch-totals");
   totals.replaceChildren();
@@ -231,7 +234,10 @@ try {
     const member = await readResponse(session);
     access.hidden = true;
     workspace.hidden = false;
-    await loadBatches();
+    if(initialBatch){
+      try{await loadBatches(initialBatch);}
+      catch{ledger.dataset.snapshot="unavailable";status.textContent="The requested batch is not available. Select a saved batch to continue.";select.disabled=!select.options.length;refresh.disabled=!select.options.length;}
+    }else await loadBatches();
     if (["owner","operator"].includes(member.role)) {
       byId("batch-import").hidden = false;
       const wallets = await fetch("/api/wallets",{cache:"no-store"}).then(readResponse);

@@ -167,3 +167,12 @@
   border-inline-start:2px solid var(--teal);
   padding-inline-start:.65rem;
 }
+
+/* In-page navigation and explicit single-invoice context. */
+.account-sections { display:flex;flex-wrap:wrap;gap:.5rem;margin-block:1rem;padding:.55rem;border:1px solid var(--line);border-radius:var(--radius-panel);background:var(--surface); }
+.account-sections a { display:flex;align-items:center;gap:.45rem;flex:1 1 9rem;min-width:0;padding:.6rem .7rem;border:1px solid transparent;border-radius:var(--radius-control);color:var(--ink);text-decoration:none;font-size:.85rem; }
+.account-sections a:hover { background:var(--hover-surface);border-color:var(--line); }
+.account-sections .symbol { width:1.1rem; }
+#organization-payments,#wallet-treasury,#wallet-bindings { scroll-margin-block-start:1rem; }
+.invoice-context { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.65rem;padding:.7rem .85rem;margin-block:.65rem;border-inline-start:2px solid var(--teal);background:var(--surface);font-size:.85rem; }
+#invoice-context-actions { display:flex;flex-wrap:wrap;gap:.45rem; }

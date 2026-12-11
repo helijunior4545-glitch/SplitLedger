@@ -56,16 +56,32 @@ const exceptionReasons = {
   confirmation_unverified: { label: "Confirmation not reverified", icon: "receipt", detail: "The stored verification remains in the audit trail. The latest observation does not confirm the policy." },
 };
 const recheckableStates = ["issuing", "issued", "confirming", "verified", "rolled_back"];
-let focusedInvoice = new URLSearchParams(location.search).get("invoice");
-const clearInvoice = actionButton("Show all invoices", () => {
- focusedInvoice=null;
- clearInvoice.hidden=true;
- history.replaceState(null,"","/account#organization-payments");
- resetPage();
- void showPayments();
+const navigationParams=new URLSearchParams(location.search);
+const validId=value=>typeof value==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)?value.toLowerCase():null;
+let focusedInvoice=validId(navigationParams.get("invoice"));
+const sourceBatch=validId(navigationParams.get("batch"));
+const contextBar=document.querySelector("#invoice-context"),contextLabel=document.querySelector("#invoice-context-label"),returnBatch=document.querySelector("#return-batch");
+const clearInvoice=actionButton("Show all invoices",()=>{
+ leaveInvoiceFocus();
+ filter.value="all";exceptionReason=null;resetPage();void showPayments();
 });
-clearInvoice.hidden = !focusedInvoice;
-orgStatus.before(clearInvoice);
+document.querySelector("#invoice-context-actions").append(clearInvoice);
+function paintInvoiceContext(){
+ contextBar.hidden=!focusedInvoice&&!sourceBatch;
+ contextLabel.textContent=focusedInvoice?"Viewing a single invoice":"Batch navigation";
+ clearInvoice.hidden=!focusedInvoice;
+ returnBatch.hidden=!sourceBatch;
+ if(sourceBatch)returnBatch.href="/batches?"+new URLSearchParams({batch:sourceBatch});
+}
+function leaveInvoiceFocus(){
+ if(!focusedInvoice)return;
+ focusedInvoice=null;
+ const params=new URLSearchParams();
+ if(sourceBatch)params.set("batch",sourceBatch);
+ history.replaceState(null,"","/account"+(params.size?"?"+params:"")+"#organization-payments");
+ paintInvoiceContext();
+}
+paintInvoiceContext();
 let cursors=[null],nextCursor=null,paymentRequest=0,exceptionReason=null;
 
 function renderExceptionQueue(data) {
@@ -84,6 +100,7 @@ function renderExceptionQueue(data) {
   }
   for (const [reason, label, total] of options) {
     const button = actionButton(`${label} · ${total}`, () => {
+      leaveInvoiceFocus();
       exceptionReason = reason;
       filter.value = "attention";
       resetPage();
@@ -170,10 +187,10 @@ function renderControlPlane(data){
  recordMetric(infra,"Webhook queue",(BigInt(d.pending)+BigInt(d.sending)).toString(),d.dead+" exhausted");
  controlPlane.hidden=false;
 }
-document.querySelector("#review-queue").addEventListener("click",()=>{exceptionReason=null;filter.value="attention";resetPage();void showPayments();});
+document.querySelector("#review-queue").addEventListener("click",()=>{leaveInvoiceFocus();exceptionReason=null;filter.value="attention";resetPage();void showPayments();});
 function resetPage(){cursors=[null];nextCursor=null;}
 document.querySelector("#refresh-payments").addEventListener("click",()=>void showPayments());
-filter.addEventListener("change",()=>{exceptionReason=null;resetPage();void showPayments();});
+filter.addEventListener("change",()=>{leaveInvoiceFocus();exceptionReason=null;resetPage();void showPayments();});
 previous.addEventListener("click",()=>{if(cursors.length>1){cursors.pop();void showPayments();}});
 next.addEventListener("click",()=>{if(nextCursor){cursors.push(nextCursor);void showPayments();}});
 function actionButton(label,handler){
@@ -337,8 +354,8 @@ function auditControls(row,run){
  return panel;
 }
 async function showPayments(run=generation){
- const request=++paymentRequest;
  if(run!==generation||!identityState)return false;
+ const request=++paymentRequest;
  orgPanel.dataset.snapshot="loading";orgList.inert=true;orgList.setAttribute("aria-busy","true");
  asOf.textContent="Refreshing ledger. Previous figures are not a current snapshot.";
  orgStatus.textContent="Updating payment records…";
@@ -354,7 +371,7 @@ async function showPayments(run=generation){
   const openInvoices = new Set([...orgList.querySelectorAll("details[data-invoice][open]")].map(el=>el.dataset.invoice));
   const openTrails = new Set([...orgList.querySelectorAll(".invoice-timeline[open]")].map(el=>el.closest("[data-invoice]").dataset.invoice));
   orgList.replaceChildren();nextCursor=data.nextCursor;next.disabled=!nextCursor;previous.disabled=cursors.length===1;
-  orgStatus.textContent=data.rows.length?"Page "+cursors.length+" · "+data.rows.length+" invoices.":"No invoices match this filter.";
+  orgStatus.textContent=focusedInvoice?(data.rows.length?"Invoice selected · organization totals remain organization-wide.":"This invoice is not available in the current organization."):data.rows.length?"Page "+cursors.length+" · "+data.rows.length+" invoices.":"No invoices match this filter.";
   for(const row of data.rows){
    const li=document.createElement("li"),heading=document.createElement("div"),title=document.createElement("strong"),state=document.createElement("span"),details=document.createElement("p"),expand=document.createElement("details"),summary=document.createElement("summary");
    li.dataset.invoiceState=row.state;li.dataset.attention=String(Boolean(row.attention));
@@ -586,7 +603,7 @@ async function call(path,options={}){
   return body;
 }
 function render(identity){
-  const run=++generation;identityState=identity;delete orgPanel.dataset.snapshot;orgList.inert=false;orgList.removeAttribute("aria-busy");document.body.classList.toggle("authenticated",Boolean(identity));issueProgress.hidden=true;issueMessage.textContent="";orgPanel.hidden=!identity;orgForm.hidden=!canWrite();draftDetails.hidden=!canWrite();draftDetails.open=false;metrics.replaceChildren();clearControlPlane();asOf.textContent="";filter.value="all";resetPage();orgList.replaceChildren();orgStatus.textContent="";exceptionQueue.hidden=true;exceptionReason=null;draftRequestId=null;updateAgencyOptions([]);if(identity)void showPayments(run);bindings.hidden=!identity;bindingForm.hidden=identity?.role!=="owner";walletList.replaceChildren();bindingStatus.textContent="";detectProviders();if(identity)void showWallets(run);
+  const run=++generation;identityState=identity;document.querySelector("#account-sections").hidden=!identity;delete orgPanel.dataset.snapshot;orgList.inert=false;orgList.removeAttribute("aria-busy");document.body.classList.toggle("authenticated",Boolean(identity));issueProgress.hidden=true;issueMessage.textContent="";orgPanel.hidden=!identity;orgForm.hidden=!canWrite();draftDetails.hidden=!canWrite();draftDetails.open=false;metrics.replaceChildren();clearControlPlane();asOf.textContent="";filter.value="all";resetPage();orgList.replaceChildren();orgStatus.textContent="";exceptionQueue.hidden=true;exceptionReason=null;draftRequestId=null;updateAgencyOptions([]);if(identity)void showPayments(run);bindings.hidden=!identity;bindingForm.hidden=identity?.role!=="owner";walletList.replaceChildren();bindingStatus.textContent="";detectProviders();if(identity)void showWallets(run);
   treasury.hidden = !identity;
   setTreasuryWallets([]);
   if (identity) treasuryStatus.textContent = "Loading verified payment addresses…";
