@@ -98,7 +98,11 @@
 <section id="wallet-bindings" class="verification-feature wallet-bindings" hidden aria-labelledby="wallet-binding-title">
  <div class="demo-heading"><span class="symbol symbol-payment" aria-hidden="true"></span><h2 id="wallet-binding-title">Verified payment wallets</h2><span class="demo-label">CIP-30 / CIP-8</span></div>
  <p>Prove control of a testnet payment address with a short-lived signed message. No transaction, fees, private key or recovery phrase are required. This does not prove Preprod funding.</p>
- <form id="bind-wallet" class="verifier-form" hidden><label>Cardano browser wallet<select id="binding-provider"></select></label><button type="submit" class="button button-primary" disabled>Sign ownership challenge →</button></form>
+ <form id="bind-wallet" class="verifier-form" hidden><label>Cardano browser wallet<select id="binding-provider" aria-describedby="binding-detection" disabled></select></label>
+  <p id="binding-detection" role="status">Checking for a Cardano browser wallet…</p>
+  <button type="button" class="button button-outline" id="refresh-binding-providers">Detect wallets</button>
+  <button type="submit" class="button button-primary" disabled>Sign ownership challenge →</button>
+ </form>
  <p id="binding-status" role="status"></p><ul id="bound-wallets" class="bound-wallets"></ul>
 </section>
 </main></body></html>

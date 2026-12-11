@@ -572,15 +572,21 @@ treasuryWallet.addEventListener("change", () => {
 treasuryRefresh.addEventListener("click", loadTreasury);
 
 const bindings=document.querySelector("#wallet-bindings"),bindingForm=document.querySelector("#bind-wallet"),providers=document.querySelector("#binding-provider"),bindingStatus=document.querySelector("#binding-status"),walletList=document.querySelector("#bound-wallets");
-const bindButton=bindingForm.querySelector("button");
+const bindButton=bindingForm.querySelector('button[type="submit"]');
+const detectionStatus=document.querySelector("#binding-detection");
+const refreshProviders=document.querySelector("#refresh-binding-providers");
 let identityState=null, generation=0;
 const wallets=new Map();
 function detectProviders(){
  for(const [key,provider] of Object.entries(window.cardano??{})){
   if(!wallets.has(key)&&typeof provider?.enable==="function"){wallets.set(key,provider);providers.add(new Option(provider.name||key,key));}
  }
+ providers.disabled=!wallets.size;
  bindButton.disabled=!wallets.size||identityState?.role!=="owner";
+ detectionStatus.textContent=wallets.size?"Select a wallet to prove ownership.":"No Cardano wallet detected. Open this page in the browser profile with your wallet extension enabled, then select Detect wallets.";
+ refreshProviders.hidden=wallets.size>0;
 }
+refreshProviders.addEventListener("click",detectProviders);
 const post=(path,body)=>call(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
 async function showWallets(run=generation){
  try{
