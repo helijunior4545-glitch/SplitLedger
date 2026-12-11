@@ -92,6 +92,9 @@ try {
     await page.locator("#simulate-valid").click();
     await page.waitForFunction(()=>document.querySelector("#evidence-status").textContent.includes("Simulated success"));
     assert.equal(await page.locator('[data-state="passed"]').count(),5);
+    assert.equal(await page.locator(".monitor-track .is-confirmed").count(),8);
+    assert.equal(await page.locator("#monitor-depth").textContent(),"8 / 8");
+    assert.equal(await page.locator("#monitor-observation").textContent(),"Verified");
     await page.locator('[data-monitor="outage"]').click();
     await page.waitForFunction(()=>document.querySelector("#monitor-observation").textContent==="Unavailable");
     assert.equal(await page.locator("#monitor-finance").textContent(),"Verified");
@@ -390,5 +393,14 @@ try {
   await motion.emulateMedia({reducedMotion:"reduce"});
   await motion.waitForFunction(()=>document.querySelector(".split-visual").dataset.phase==="5");
   assert.equal(await motion.locator(".trace-inbound .trace-pulse").evaluate(el=>getComputedStyle(el).animationName),"none");
+  await motion.emulateMedia({reducedMotion:"no-preference"});
+  await motion.locator(".monitor-console").scrollIntoViewIfNeeded();
+  assert.equal(await motion.locator(".monitor-track .is-confirmed").count(),8);
+  await motion.waitForTimeout(500);
+  assert.equal(await motion.locator("#monitor-depth").textContent(),"8 / 8","scrolling must not start monitor");
+  await motion.getByRole("button",{name:"Watch settlement"}).click();
+  await motion.waitForFunction(()=>document.querySelector("#monitor-finance").textContent==="Confirming");
+  await motion.waitForFunction(()=>document.querySelector("#monitor-status").textContent==="Simulation: confirmation policy reached.");
+  assert.equal(await motion.locator(".monitor-track .is-confirmed").count(),8);
   await motion.close();
 } finally {await browser.close();}

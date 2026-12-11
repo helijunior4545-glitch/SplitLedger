@@ -224,6 +224,7 @@ const monitorBlocks=[...monitorConsole.querySelectorAll(".monitor-track i")];
 const monitorDepth=document.querySelector("#monitor-depth"),monitorFinance=document.querySelector("#monitor-finance"),monitorObservation=document.querySelector("#monitor-observation"),monitorStatus=document.querySelector("#monitor-status");
 const monitorSymbol = document.querySelector("#monitor-symbol");
 const observationSymbols = { waiting: "split", confirming: "payment", verified: "approve", outage: "offline", review: "attention" };
+// The HTML starts in the completed illustrative state. Only a button starts a run.
 let monitorGeneration=0;
 function paintMonitor(depth,finance,observation,label){
   monitorBlocks.forEach((block,index)=>block.classList.toggle("is-confirmed",index<depth));
