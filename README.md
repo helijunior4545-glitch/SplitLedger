@@ -4,6 +4,11 @@ SplitLedger is a Cardano invoicing and payout product for small agencies that al
 
 An agency issues a one-time invoice with an agreed split. The customer connects a wallet and pays. Once the payment is confirmed and distributed, the agency can verify settlement and share a receipt that identifies the transaction and both payouts.
 
+## Try SplitLedger
+
+- [Open the public landing demo](https://splitledger.lojasnova.com.br/#payment-demo) or [watch the 15-second payout demo](spec/splitledger-payout-demo.mp4). It shows a simulated valid split followed by rejection when the collaborator payout is below the agreed minimum. The demo submits no transaction.
+- [Open the public Preprod verifier](https://splitledger.lojasnova.com.br/verify) with an invoice output reference and payment transaction hash. The verifier checks the settlement through the configured Preprod provider without requiring an account or wallet.
+
 ## Live Cardano Preprod evidence
 
 **Network integration verified — 11 December 2026.** The deployed SplitLedger V7.2.1 ARM64 runtime successfully queried Cardano Preprod through the authenticated LojasNova Studio HTTPS gateway and Demeter Blockfrost. The MeshJS adapter retrieved protocol parameters, cost models and real transaction outputs using the same native Node.js transport as the receipt reader.
