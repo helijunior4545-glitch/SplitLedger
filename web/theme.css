@@ -126,3 +126,18 @@
   padding: .45rem .75rem;
 }
 .invoice-posting { padding: .6rem .75rem; border-radius: .35rem; background: var(--surface, #222822); }
+
+/* Snapshot status reflects actual reads, not simulated chain progress. */
+[data-snapshot="loading"] :is(#operations-as-of,#batch-status),
+[data-snapshot="unavailable"] :is(#operations-as-of,#batch-status) {
+  color:var(--amber);
+  border-inline-start:2px solid var(--amber);
+  padding-inline-start:.65rem;
+}
+[data-snapshot="loading"] :is(#operations-metrics,#control-plane,#org-payment-list,#reconciliation-queue) {
+  opacity:.62;
+}
+[data-snapshot="ready"] :is(#operations-as-of,#batch-status) {
+  border-inline-start:2px solid var(--teal);
+  padding-inline-start:.65rem;
+}

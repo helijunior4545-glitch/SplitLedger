@@ -179,6 +179,8 @@ try {
     await page.waitForFunction(()=>document.querySelector("#operations-metrics")?.textContent.includes("9,007,199,254.740993 ADA"));
     assert.equal(await page.locator("#org-draft").isVisible(),false);
     assert.equal(await page.locator("#control-plane").isVisible(),true);
+    assert.equal(await page.locator("#organization-payments").getAttribute("data-snapshot"),"ready");
+    assert.equal(await page.locator("#org-payment-list").evaluate(el=>el.inert),false);
     assert.match(await page.locator("#allocation-values").textContent(),/4,503,599,627.370497 ADA/);
     assert.equal(await page.locator("#agency-allocation").evaluate(el=>el.value),5000);
     await page.locator("#review-queue").click();
@@ -236,7 +238,7 @@ try {
     const page=await browser.newPage({viewport:{width,height:900},reducedMotion:"reduce"});
     const batchId="98765432-1111-4111-8111-111111111111";
     const invoiceId="12345678-1111-4111-8111-111111111111";
-    let imported=false;
+    let imported=false,importCount=0,failSnapshot=width===390;
     await page.route("**/api/session",r=>r.fulfill({json:{role:"owner"}}));
     await page.route("**/api/wallets",r=>r.fulfill({json:[{address:"addr_test1example"}]}));
     await page.route(/\/api\/organization\/batches(?:\/import)?(?:\?.*)?$/,async r=>{
@@ -245,10 +247,11 @@ try {
         const input=r.request().postDataJSON();
         assert.equal(input.rows[0].reference,"Services, December");
         assert.equal(input.rows.length,1);
-        imported=true;
+        imported=true;importCount++;
         return r.fulfill({json:{id:batchId,count:1}});
       }
       if(!url.searchParams.has("id"))return r.fulfill({json:imported?[{id:batchId,label:"December close",invoice_count:1}]:[]});
+      if(failSnapshot)return r.fulfill({status:503,json:{error:"QA snapshot unavailable"}});
       return r.fulfill({json:{id:batchId,label:"December close",asOf:"2026-12-10T15:00:00Z",rows:[{
         id:invoiceId,order_reference:"ORDER-001",reference:"Services, December",customer_reference:"CUSTOMER-42",
         state:"verified",agency_lovelace:"3000000",collaborator_lovelace:"1500000",accounting_state:"awaiting_posting",webhook_state:"delivered",exception_reason:"stale_observation",
@@ -270,9 +273,20 @@ try {
     ]);
     assert.equal(importResponse.status(),200,"Batch import response");
     assert.equal(imported,true,"Batch import must reach the fixture");
+    if(width===390){
+      await page.getByText("Batch registered · 1 registered draft. Refresh snapshot to view it; do not import again.",{exact:true}).waitFor();
+      assert.equal(await page.locator("#batch-export").isDisabled(),true);
+      assert.equal(await page.locator(".batch-ledger").getAttribute("data-snapshot"),"unavailable");
+      failSnapshot=false;
+      await page.getByRole("button",{name:"Refresh snapshot"}).click();
+      await page.getByText("Registered batch snapshot recovered.",{exact:true}).waitFor();
+      assert.equal(importCount,1,"Recovery must not send another import");
+    }else{
     await page.getByText("Batch ready · 1 registered draft.",{exact:true}).waitFor().catch(async error=>{
       assert.fail("Batch load: "+(await page.locator("#batch-control-status").textContent())+" / "+(await page.locator("#batch-status").textContent())+" / "+error.message);
     });
+    }
+    assert.equal(await page.locator(".batch-ledger").getAttribute("data-snapshot"),"ready");
     const link=page.getByRole("link",{name:"ORDER-001"});
     await link.waitFor();
     assert.match(await link.getAttribute("href"),new RegExp(invoiceId));

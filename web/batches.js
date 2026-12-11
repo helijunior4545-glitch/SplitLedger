@@ -13,7 +13,8 @@ const exportButton = byId("batch-export");
 const filter = byId("batch-filter");
 const status = byId("batch-status");
 const refresh = byId("batch-select-form").querySelector("button");
-let snapshot, pending, readRequest, previewRevision=0;
+let snapshot, pending, readRequest, previewRevision=0, registeredBatchId=null;
+const ledger=byId("batch-title").closest("section");
 
 async function request(path, options) {
   const response = await fetch("/api/organization/batches"+path,{cache:"no-store",...options});
@@ -107,20 +108,24 @@ async function loadBatch() {
   snapshot = undefined;
   byId("batch-title").textContent = "Batch overview";
   if (!select.value) {
+    ledger.dataset.snapshot="empty";
     status.textContent = "No saved batches yet.";
-    return;
+    return false;
   }
   const controller = new AbortController();
   readRequest = controller;
+  ledger.dataset.snapshot="loading";result.setAttribute("aria-busy","true");
   status.textContent = "Loading reconciliation snapshot…";
   refresh.disabled = true;
   try {
     const data = await request("?"+new URLSearchParams({id:select.value}),{signal:controller.signal});
-    if (!controller.signal.aborted) renderSnapshot(data);
+    if (controller.signal.aborted) return false;
+    renderSnapshot(data);ledger.dataset.snapshot="ready";return true;
   } catch (error) {
-    if (!controller.signal.aborted) status.textContent = error.message;
+    if (!controller.signal.aborted) {ledger.dataset.snapshot="unavailable";status.textContent = error.message;}
+    return false;
   } finally {
-    if (!controller.signal.aborted) refresh.disabled = false;
+    if (!controller.signal.aborted) {refresh.disabled = false;result.removeAttribute("aria-busy");}
   }
 }
 
@@ -133,8 +138,8 @@ async function loadBatches(selected) {
     select.add(new Option(data.label+" · "+data.rows.length+" invoices",selected));
   }
   if(selected)select.value=selected;
-  select.disabled = refresh.disabled = !select.options.length;
-  await loadBatch();
+  select.disabled = !select.options.length;refresh.disabled=false;
+  return loadBatch();
 }
 
 function clearPreview() {
@@ -172,20 +177,33 @@ confirm.addEventListener("click",async()=>{
     const data = await request("/import",{
       method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(pending),
     });
+    registeredBatchId=data.id;
     clearPreview();
     form.reset();
-    await loadBatches(data.id);
-    sidebarStatus.textContent = "Batch ready · "+data.count+(data.count===1?" registered draft.":" registered drafts.");
+    const registered=data.count+(data.count===1?" registered draft.":" registered drafts.");
+    let loaded=false;
+    try{loaded=await loadBatches(data.id);}catch{ledger.dataset.snapshot="unavailable";status.textContent="Batch snapshot unavailable.";}
+    if(loaded){registeredBatchId=null;sidebarStatus.textContent="Batch ready · "+registered;}
+    else{refresh.disabled=false;sidebarStatus.textContent="Batch registered · "+registered+" Refresh snapshot to view it; do not import again.";}
   } catch (error) {
-    sidebarStatus.textContent = error.message;
+    sidebarStatus.textContent = error.message+" If registration is uncertain, retry the same unchanged batch; do not create a different import.";
   } finally {
     confirm.disabled = false;
     for (const field of form.elements) field.disabled = false;
   }
 });
-select.addEventListener("change",()=>{filter.value="all";void loadBatch();});
+select.addEventListener("change",()=>{registeredBatchId=null;filter.value="all";void loadBatch();});
 filter.addEventListener("change",renderRows);
-byId("batch-select-form").addEventListener("submit",event=>{event.preventDefault();void loadBatch();});
+byId("batch-select-form").addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(refresh.disabled)return;
+ if(!registeredBatchId){await loadBatch();return;}
+ refresh.disabled=true;
+ try{
+  if(await loadBatches(registeredBatchId)){registeredBatchId=null;sidebarStatus.textContent="Registered batch snapshot recovered.";}
+ }catch{ledger.dataset.snapshot="unavailable";status.textContent="Batch snapshot unavailable. Refresh to retry.";}
+ finally{refresh.disabled=false;}
+});
 
 exportButton.addEventListener("click",()=>{
   if (!snapshot) return;

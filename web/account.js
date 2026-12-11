@@ -308,7 +308,7 @@ function auditControls(row,run){
        if(run!==generation||identityState?.role!=="owner")return;
        if(!window.confirm("Requeue this existing confirmation notification? The receiver may receive a duplicate. No funds will move."))return;
        button.disabled=true;
-       try{await post("/api/organization/requeue-webhook",{invoiceId:row.id,sequence:delivery.sequence,confirm:true});if(run===generation){await showPayments(run);orgStatus.textContent="Existing notification requeued. No payment was created.";}}
+       try{await post("/api/organization/requeue-webhook",{invoiceId:row.id,sequence:delivery.sequence,confirm:true});if(run===generation){const refreshed=await showPayments(run);if(run===generation)orgStatus.textContent="Existing notification requeued. No payment was created."+(refreshed?"":" Refresh the ledger to see its current state.");}}
        catch(error){if(run===generation)orgStatus.textContent=error.message;button.disabled=false;}
       });content.append(button);
      }
@@ -327,6 +327,10 @@ function auditControls(row,run){
 }
 async function showPayments(run=generation){
  const request=++paymentRequest;
+ if(run!==generation||!identityState)return false;
+ orgPanel.dataset.snapshot="loading";orgList.inert=true;orgList.setAttribute("aria-busy","true");
+ asOf.textContent="Refreshing ledger. Previous figures are not a current snapshot.";
+ orgStatus.textContent="Updating payment records…";
  next.disabled=previous.disabled=true;nextCursor=null;
  try{
   const params=new URLSearchParams({filter:filter.value,limit:"25"});
@@ -399,8 +403,13 @@ async function showPayments(run=generation){
    expand.append(body,audit);li.append(expand);orgList.append(li);
    if (openTrails.has(row.id)) audit.open=true;
   }
+  orgPanel.dataset.snapshot="ready";
+  return true;
  }catch(error){
-  if(run===generation&&request===paymentRequest){orgStatus.textContent=error.message;metrics.replaceChildren();clearControlPlane();exceptionQueue.hidden=true;asOf.textContent="Current ledger snapshot unavailable.";orgList.replaceChildren();previous.disabled=cursors.length===1;}
+  if(run===generation&&request===paymentRequest){orgPanel.dataset.snapshot="unavailable";orgStatus.textContent=error.message;metrics.replaceChildren();clearControlPlane();exceptionQueue.hidden=true;asOf.textContent="Current ledger snapshot unavailable.";orgList.replaceChildren();previous.disabled=cursors.length===1;}
+  return false;
+ }finally{
+  if(run===generation&&request===paymentRequest){orgList.inert=false;orgList.removeAttribute("aria-busy");}
  }
 }
 orgForm.addEventListener("submit",async event=>{
@@ -565,7 +574,7 @@ async function call(path,options={}){
   return body;
 }
 function render(identity){
-  const run=++generation;identityState=identity;document.body.classList.toggle("authenticated",Boolean(identity));issueProgress.hidden=true;issueMessage.textContent="";orgPanel.hidden=!identity;orgForm.hidden=!canWrite();draftDetails.hidden=!canWrite();draftDetails.open=false;metrics.replaceChildren();clearControlPlane();asOf.textContent="";filter.value="all";resetPage();orgList.replaceChildren();orgStatus.textContent="";exceptionQueue.hidden=true;exceptionReason=null;draftRequestId=null;updateAgencyOptions([]);if(identity)void showPayments(run);bindings.hidden=!identity;bindingForm.hidden=identity?.role!=="owner";walletList.replaceChildren();bindingStatus.textContent="";detectProviders();if(identity)void showWallets(run);
+  const run=++generation;identityState=identity;delete orgPanel.dataset.snapshot;orgList.inert=false;orgList.removeAttribute("aria-busy");document.body.classList.toggle("authenticated",Boolean(identity));issueProgress.hidden=true;issueMessage.textContent="";orgPanel.hidden=!identity;orgForm.hidden=!canWrite();draftDetails.hidden=!canWrite();draftDetails.open=false;metrics.replaceChildren();clearControlPlane();asOf.textContent="";filter.value="all";resetPage();orgList.replaceChildren();orgStatus.textContent="";exceptionQueue.hidden=true;exceptionReason=null;draftRequestId=null;updateAgencyOptions([]);if(identity)void showPayments(run);bindings.hidden=!identity;bindingForm.hidden=identity?.role!=="owner";walletList.replaceChildren();bindingStatus.textContent="";detectProviders();if(identity)void showWallets(run);
   treasury.hidden = !identity;
   setTreasuryWallets([]);
   if (identity) treasuryStatus.textContent = "Loading verified payment addresses…";
