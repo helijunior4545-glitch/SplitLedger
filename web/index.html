@@ -97,7 +97,7 @@
               <span class="symbol symbol-split" aria-hidden="true"></span>
               <h3>Set the split</h3>
               <p>Set the agency and collaborator shares before the client pays.</p>
-              <button class="replay" type="button" disabled>Replay split <span aria-hidden="true">→</span></button>
+              <div class="contextual-actions"><a class="text-link product-entry" href="/workspace#draft">Open invoice builder <span aria-hidden="true">↗</span></a><button class="replay" type="button" disabled>Replay split <span aria-hidden="true">→</span></button></div>
             </div>
             <div class="step-diagram split-diagram">
               <div class="diagram-label"><span>Example invoice</span><strong>100 ADA</strong></div>
@@ -129,7 +129,7 @@
               <span class="symbol symbol-receipt" aria-hidden="true"></span>
               <h3>Verify the payouts</h3>
               <p>The verifier checks the contract action and both payouts before returning settlement evidence.</p>
-              <button class="replay" type="button" disabled>Replay verification <span aria-hidden="true">→</span></button>
+              <div class="contextual-actions"><a class="text-link product-entry" href="/verify">Open public verifier <span aria-hidden="true">↗</span></a><button class="replay" type="button" disabled>Replay verification <span aria-hidden="true">→</span></button></div>
             </div>
             <div class="step-diagram receipt-diagram">
               <div class="diagram-label"><span class="symbol symbol-receipt" aria-hidden="true"></span><strong>Example receipt</strong></div>
@@ -160,7 +160,7 @@
       </div>
     </section>
     <section class="shell monitor-section" id="monitoring" aria-labelledby="monitor-title">
-      <div class="monitor-copy"><p class="context">SETTLEMENT MONITOR</p><h2 id="monitor-title">A payment is more than a moment.</h2><p>Follow the difference between detecting a settlement, reaching a confirmation policy and losing visibility of the chain.</p><p class="monitor-availability">The local workspace remains browser-local. Provisioned organizations can use the persistent ledger when configured. <span id="monitor-runtime">Background monitor status not checked.</span></p></div>
+      <div class="monitor-copy"><p class="context">SETTLEMENT MONITOR</p><h2 id="monitor-title">A payment is more than a moment.</h2><p>Follow the difference between detecting a settlement, reaching a confirmation policy and losing visibility of the chain.</p><p class="monitor-availability">The local workspace remains browser-local. Provisioned organizations can use the persistent ledger when configured. <span id="monitor-runtime">Background monitor status not checked.</span></p><div class="contextual-actions"><a class="text-link product-entry" href="/account#organization-payments">Open payment operations <span aria-hidden="true">↗</span></a><a class="text-link" href="/batches">Batch reconciliation <span aria-hidden="true">↗</span></a></div></div>
       <div class="monitor-console" data-observation="verified">
         <div class="demo-heading"><span class="symbol symbol-split" aria-hidden="true"></span><h3>Settlement lifecycle</h3><span class="demo-label">Simulation · 8 confirmations</span></div>
         <div class="monitor-track" aria-hidden="true"><i class="is-confirmed"></i><i class="is-confirmed"></i><i class="is-confirmed"></i><i class="is-confirmed"></i><i class="is-confirmed"></i><i class="is-confirmed"></i><i class="is-confirmed"></i><i class="is-confirmed"></i></div>

@@ -133,6 +133,13 @@ h1 em { color: var(--ink); font-style: italic; }
 .replay { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: .85rem; padding: .55rem 0; margin-top: .4rem; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
 .replay span { display: inline-block; margin-left: .35rem; }
 .replay:hover span { transform: translateX(.2rem); }
+/* Product entry links remain distinct from illustrative replay controls. */
+.contextual-actions { display:flex;align-items:center;flex-wrap:wrap;gap:.4rem 1rem;margin-top:.65rem; }
+.contextual-actions .replay { margin:0; }
+.contextual-actions .text-link { display:inline-flex;align-items:center;min-height:40px;gap:.25rem; }
+.contextual-actions .product-entry { color:var(--teal);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--teal) 45%,transparent);text-underline-offset:.25em; }
+.contextual-actions .product-entry:hover { text-decoration-color:currentColor; }
+.contextual-actions .text-link:hover span { transform:translate(.12rem,-.12rem); }
 .step-diagram { min-width: 0; padding: clamp(.8rem, 2.2vw, 1.2rem); background: #1e221e; border: 1px solid var(--line); border-radius: .55rem; }
 .diagram-label { display: flex; justify-content: space-between; align-items: center; gap: .65rem; padding-bottom: .55rem; font-size: .9rem; }
 .diagram-label > span:not(.symbol) { color: var(--muted); }

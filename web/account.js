@@ -607,6 +607,11 @@ function render(identity){
   treasury.hidden = !identity;
   setTreasuryWallets([]);
   if (identity) treasuryStatus.textContent = "Loading verified payment addresses…";
+  // An authenticated deep link may have been hidden when the browser first resolved it.
+  if(identity&&["#organization-payments","#wallet-treasury","#wallet-bindings"].includes(location.hash)){
+   const target=document.getElementById(location.hash.slice(1));
+   requestAnimationFrame(()=>{if(run===generation&&!target.hidden)target.scrollIntoView({block:"start",behavior:"instant"});});
+  }
   document.querySelector("#account-intro").textContent=identity?"Monitor the financial ledger for "+identity.organization+".":"Sign in with an individually provisioned organization access key. No wallet recovery phrase or private key is required.";fields.hidden=!identity;empty.hidden=Boolean(identity);logout.hidden=!identity;form.hidden=Boolean(identity);
   fields.replaceChildren();
   if(identity)for(const [name,value] of [["Organization",identity.organization],["Tenant ID",identity.tenantId],["Member",identity.subject],["Role",identity.role]]){

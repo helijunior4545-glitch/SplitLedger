@@ -76,6 +76,17 @@ try {
     assert.ok(artwork.every(a=>a.pseudo==="::before"),name+" decorative artwork layer");
     assert.ok(artwork.some(a=>a.image.includes("verification-glass.webp")&&a.image.includes("linear-gradient")),name+" verification overlay");
     assert.equal(await page.locator(".workflow-step").count(),3);
+    const contextual=page.locator(".contextual-actions a");
+    assert.deepEqual(await contextual.evaluateAll(links=>links.map(a=>a.getAttribute("href"))),["/workspace#draft","/verify","/account#organization-payments","/batches"]);
+    assert.ok(await contextual.evaluateAll(links=>links.every(a=>a.getBoundingClientRect().height>=40)),name+" contextual action targets");
+    if(name==="desktop"){
+      for(const href of await contextual.evaluateAll(links=>links.map(a=>a.getAttribute("href")))){
+        const url=new URL(href,base);
+        const response=await page.request.get(url.href);
+        assert.equal(response.status(),200,"Contextual destination "+href);
+        if(url.hash)assert.ok((await response.text()).includes('id="'+url.hash.slice(1)+'"'),"Missing contextual anchor "+href);
+      }
+    }
     assert.equal(await page.locator("#payment-demo .trace-route").count(),3);
     assert.equal(await page.locator("#evidence-demo .evidence-port").count(),5);
     await page.locator("#simulate-payment").click();
