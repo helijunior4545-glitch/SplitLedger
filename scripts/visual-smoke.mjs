@@ -52,12 +52,8 @@ try {
     }),true,name+" payout clipping");
     assert.equal(await page.locator(".product-suite, .verification-grid, .closing-stage").count(),0);
     assert.equal(await page.locator("#verification").count(),1);
-    assert.equal(await page.locator("#chain-evidence").count(),1);
-    assert.equal(await page.locator(".hero-copy a[href='#chain-evidence']").count(),1);
-    assert.match(await page.locator("#chain-evidence").textContent(),/5,517,418/);
-    assert.match(await page.locator(".chain-evidence-note").textContent(),/not a SplitLedger settlement/);
-    assert.equal(await page.locator(".chain-evidence-references a").count(),2);
-    assert.equal(await page.locator(".chain-evidence-references").evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,name+" evidence overflow");
+    assert.equal(await page.locator("#chain-evidence").count(),0);
+    assert.equal(await page.locator(".evidence-caption a").getAttribute("href"),"https://github.com/helijunior4545-glitch/SplitLedger#live-cardano-preprod-evidence");
     const artwork=await page.evaluate(()=>{
       const found=[];
       for(const el of document.querySelectorAll("body *")){
