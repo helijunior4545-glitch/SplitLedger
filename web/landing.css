@@ -103,7 +103,7 @@ h1 em { color: var(--ink); font-style: italic; }
 .symbol-attention { --symbol-image: url("icons/alert-triangle.svg"); --symbol-color: var(--recipient-pink); }
 .symbol-receipt { --symbol-image: url("icons/receipt.svg"); --symbol-color: var(--green); }
 .connector { height:1.8rem;position:relative; }
-.connector svg,.flow-track svg { display:block;width:100%;height:100%;overflow:visible; }
+.connector .trace-vertical,.flow-track svg { display:block;width:100%;height:100%;overflow:visible; }
 .trace-route { color:var(--teal); }
 .trace-inbound,.trace-wallet { color:var(--amber); }
 .trace-agency { color:var(--blue); }
@@ -128,7 +128,9 @@ h1 em { color: var(--ink); font-style: italic; }
 @keyframes receive-payment { 50% { transform:translateY(-3px);box-shadow:0 0 0 2px color-mix(in srgb,var(--arrival,var(--amber)) 55%,transparent),0 8px 20px color-mix(in srgb,var(--arrival,var(--amber)) 18%,transparent); } }
 .demo-controls { display:grid;align-items:center;gap:.3rem .75rem;background:#222622;color:var(--ink);border-top:1px solid var(--line);padding:.55rem var(--demo-inset); }
 .demo-controls label { grid-column:1/-1;display:flex;justify-content:space-between;gap:.5rem;font-weight:750;font-size:.82rem; }
-.demo-controls input { grid-column:1/-1;display:block;width:100%;min-height:24px;margin:0;accent-color:var(--violet);cursor:pointer; }
+.demo-controls input { grid-column:1/-1;display:block;width:100%;min-height:24px;margin:0;accent-color:var(--violet);cursor:pointer;transition:accent-color .18s ease; }
+.demo-controls input:is(:active,:focus-visible) { accent-color:var(--teal); }
+.visual-grid:has(+ .settlement-explorer + .demo-controls input:active) .payout { border-color:var(--arrival); }
 .demo-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
 .demo-actions .button { min-height:44px; padding:.45rem .7rem; gap:.5rem; font-size:.8rem; }
 .demo-controls p { margin:0;font-size:.75rem;line-height:1.35;overflow-wrap:anywhere; }
@@ -275,7 +277,7 @@ h1 em { color: var(--ink); font-style: italic; }
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(90deg, #151715 2%, #151715d9 36%, #15171538 100%),
+  background: linear-gradient(90deg, #151715 2%, #151715ad 36%, #15171525 100%),
     url("art/settlement-panorama.webp") 66% 48% / cover no-repeat;
   opacity: .83;
   animation: panorama-reveal 1.15s ease-out both;
@@ -286,11 +288,11 @@ h1 em { color: var(--ink); font-style: italic; }
 .network-dot { display:inline-block;width:.45rem;height:.45rem;background:#59e5c9;border-radius:50%;box-shadow:0 0 10px #59e5c966;flex:none; }
 .hero-atlas .split-visual {
   --demo-inset:clamp(.75rem,2.3vw,1.65rem);
-  background: #171c20a8;
+  background: #171f24a8;
   backdrop-filter: blur(9px);
   box-shadow: 0 22px 58px #0007, inset 0 1px #ffffff0b;
 }
-.hero-atlas .visual-grid { padding:.65rem var(--demo-inset);background:radial-gradient(ellipse at 50% 20%,#29332bc9,#191d19a8 72%); }
+.hero-atlas .visual-grid { padding:.65rem var(--demo-inset);background:linear-gradient(140deg,#a3d7ea24,#1c2a32a8 58%,#13202688); }
 .hero-atlas .settlement-explorer { padding:.45rem var(--demo-inset);background:#151915c9; }
 .hero-atlas .demo-controls { padding:.55rem var(--demo-inset);background:#222622e6; }
 .hero-atlas .demo-heading { padding:.5rem var(--demo-inset);gap:.45rem; }
@@ -491,12 +493,7 @@ h1 em { color: var(--ink); font-style: italic; }
 }
 
 
-@media (min-width: 56.01rem) {
-  .hero-atlas .hero { column-gap: clamp(1.5rem, 4vw, 3.75rem); }
-  .hero-atlas h1 { font-size:clamp(3.1rem,5.2vw,5.2rem);margin-block:.7rem .95rem; }
-  .hero-atlas .intro { margin-bottom:1rem; }
-  .hero-atlas .availability { margin-top:.65rem; }
-}
+
 
 
 .validator-gate {
@@ -525,3 +522,53 @@ h1 em { color: var(--ink); font-style: italic; }
 .split-visual[data-rejected] :is(.trace-agency,.trace-collaborator) .trace-line { opacity: .2; }
 .split-visual[data-rejected] .payout { opacity: .65; }
 .chain-evidence-link { color: var(--teal); font-weight: 650; text-underline-offset: .2em; }
+
+.connector .trace-horizontal { display: none; }
+@media (min-width: 56.01rem) {
+  .hero-atlas .hero { column-gap: clamp(1.5rem, 4vw, 3.75rem); }
+  .hero-atlas h1 { font-size:clamp(3.1rem,5.2vw,5.2rem);margin-block:.7rem .95rem; }
+  .hero-atlas .intro { margin-bottom:1rem; }
+  .hero-atlas .availability { margin-top:.65rem; }
+  .hero-atlas .visual-grid {
+    --validator-width: clamp(7.8rem, 12vw, 10rem);
+    display: grid;
+    grid-template-columns: var(--validator-width) minmax(2rem, .38fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    row-gap: .4rem;
+  }
+  .visual-grid .invoice-total {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin: 0;
+    padding: .2rem .55rem;
+    background: #15202690;
+  }
+  .visual-grid .invoice-total > div { display: flex; align-items: center; gap: .5rem; }
+  .visual-grid .invoice-total strong { font-size: .95rem; }
+  .hero-atlas .visual-grid .invoice-total .symbol { width: 1.15rem; }
+  .visual-grid .connector {
+    grid-column: 2;
+    align-self: stretch;
+    height: auto;
+  }
+  .connector .trace-vertical { display: none; }
+  .connector .trace-horizontal { display: block; width: 100%; height: 100%; overflow: visible; }
+  .visual-grid .validator-gate {
+    inset: 50% 100% auto auto;
+    transform: translateY(-50%);
+    width: var(--validator-width);
+    justify-content: center;
+    min-height: 3.25rem;
+    gap: .45rem;
+    border-radius: .55rem;
+    background: linear-gradient(145deg,#405760cc,#1d3137e8);
+    font-size: .76rem;
+  }
+  .visual-grid .validator-gate .symbol { width: 1.2rem; }
+  .trace-horizontal .trace-route { color: var(--teal); }
+  .trace-horizontal .trace-line { filter: drop-shadow(0 0 4px currentColor); }
+  .visual-grid .payouts { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, 1fr); }
+  .visual-grid .payout { min-height: 2.9rem; background: linear-gradient(145deg,#41515bb8,#192631d9); border-color: #91adbb62; box-shadow: inset 0 1px #e4f5ff24; }
+  .visual-grid .payout > div { display: flex; align-items: center; flex: 1; justify-content: space-between; gap: .3rem; }
+  .visual-grid .payout strong { font-size: clamp(.88rem, 1.2vw, 1.1rem); }
+}

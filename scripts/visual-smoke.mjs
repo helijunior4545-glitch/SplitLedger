@@ -89,7 +89,8 @@ try {
         if(url.hash)assert.ok((await response.text()).includes('id="'+url.hash.slice(1)+'"'),"Missing contextual anchor "+href);
       }
     }
-    assert.equal(await page.locator("#payment-demo .trace-route").count(),3);
+    assert.equal(await page.locator("#payment-demo svg:visible .trace-route").count(),3);
+    assert.equal(await page.locator(".trace-horizontal").isVisible(),width>=1024);
     assert.equal(await page.locator("#evidence-demo .evidence-port").count(),5);
     await page.locator("#simulate-payment").click();
     await page.waitForFunction(()=>document.querySelector("#simulation-status").textContent.includes("Simulated:"));
@@ -402,9 +403,9 @@ try {
   assert.equal(await motion.locator(".split-visual").getAttribute("data-phase"),"4");
   await motion.locator("#simulate-payment").click();
   await motion.waitForFunction(()=>document.querySelector(".split-visual").dataset.phase==="2");
-  assert.equal(await motion.locator(".trace-inbound .trace-pulse").evaluate(el=>getComputedStyle(el).animationName),"trace-transit");
-  assert.equal(await motion.locator(".trace-agency .trace-pulse").evaluate(el=>getComputedStyle(el).animationName),"trace-transit");
-  assert.equal(await motion.locator(".trace-collaborator .trace-pulse").evaluate(el=>getComputedStyle(el).animationName),"trace-transit");
+  assert.equal(await motion.locator("#payment-demo svg:visible .trace-inbound .trace-pulse").evaluate(el=>getComputedStyle(el).animationName),"trace-transit");
+  assert.equal(await motion.locator("#payment-demo svg:visible .trace-agency .trace-pulse").evaluate(el=>getComputedStyle(el).animationName),"trace-transit");
+  assert.equal(await motion.locator("#payment-demo svg:visible .trace-collaborator .trace-pulse").evaluate(el=>getComputedStyle(el).animationName),"trace-transit");
   await motion.waitForFunction(()=>document.querySelector(".split-visual").dataset.phase==="5");
   assert.equal(await motion.locator("#payment-demo .settlement-stages [data-progress=done]").count(),5);
   await motion.locator("#simulate-payment").click();
@@ -415,7 +416,7 @@ try {
   await motion.locator("#simulate-payment").click();
   await motion.emulateMedia({reducedMotion:"reduce"});
   await motion.waitForFunction(()=>document.querySelector(".split-visual").dataset.phase==="5");
-  assert.equal(await motion.locator(".trace-inbound .trace-pulse").evaluate(el=>getComputedStyle(el).animationName),"none");
+  assert.equal(await motion.locator("#payment-demo svg:visible .trace-inbound .trace-pulse").evaluate(el=>getComputedStyle(el).animationName),"none");
   await motion.emulateMedia({reducedMotion:"no-preference"});
   await motion.locator(".monitor-console").scrollIntoViewIfNeeded();
   assert.equal(await motion.locator(".monitor-track .is-confirmed").count(),8);
