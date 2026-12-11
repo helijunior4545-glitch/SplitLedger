@@ -179,15 +179,16 @@ next.addEventListener("click",()=>{if(nextCursor){cursors.push(nextCursor);void 
 function actionButton(label,handler){
  const button=document.createElement("button");button.type="button";button.className="button button-outline";button.textContent=label;button.addEventListener("click",handler);return button;
 }
+// Historical event categories describe the recorded event, not current finality.
 const eventLabels = new Map([
- ["issuance_prepared","Invoice transaction prepared"],
- ["issuance_submitted","Issuance submitted"],
- ["issuance_observed","Invoice observed on Preprod"],
- ["settlement_observed","Payment observed on Preprod"],
- ["confirmation_reached","Settlement verified"],
- ["rollback_observed","Chain rollback recorded"],
- ["cancellation_observed","Cancellation observed"],
- ["mismatch_observed","Invoice mismatch recorded"],
+ ["issuance_prepared",["Invoice transaction prepared","issuance"]],
+ ["issuance_submitted",["Issuance submitted","issuance"]],
+ ["issuance_observed",["Invoice observed on Preprod","observation"]],
+ ["settlement_observed",["Payment observed on Preprod","observation"]],
+ ["confirmation_reached",["Settlement verified","confirmation"]],
+ ["rollback_observed",["Chain rollback recorded","exception"]],
+ ["cancellation_observed",["Cancellation observed","exception"]],
+ ["mismatch_observed",["Invoice mismatch recorded","exception"]],
 ]);
 
 function addInvoiceTime(parent, value, prefix = "") {
@@ -273,28 +274,38 @@ function auditControls(row,run){
    const note=document.createElement("p");note.textContent=audit.truncated?"Latest 100 of "+audit.eventCount+" events. Export is partial.":audit.eventCount+" stored events. Not a fresh chain verification.";content.append(note);
    const timeline = document.createElement("ol");
    timeline.className = "invoice-events";
-   const addEvent = (label, date) => {
-    const item = document.createElement("li"), title = document.createElement("strong");
+   const addEvent = (label, date, category, sequence) => {
+    const item = document.createElement("li"), title = document.createElement("strong"), header=document.createElement("div");
+    item.dataset.eventCategory=category;
+    header.className="audit-event-heading";
     title.textContent = label;
-    item.append(title);
+    header.append(title);
+    if(sequence!==undefined){
+     const reference=document.createElement("small");reference.textContent="Event #"+sequence;header.append(reference);
+    }
+    item.append(header);
     addInvoiceTime(item, date);
     timeline.append(item);
     return item;
    };
-   if (audit.invoice?.createdAt) addEvent("Invoice registered", audit.invoice.createdAt);
+   if (audit.invoice?.createdAt && !audit.truncated) addEvent("Invoice registered", audit.invoice.createdAt, "registration");
    for (const event of audit.events) {
-    const item = addEvent(eventLabels.get(event.kind) ?? event.kind.replaceAll("_"," "), event.created_at);
+    const [label,category]=eventLabels.get(event.kind) ?? [event.kind.replaceAll("_"," "),"record"];
+    const item=addEvent(label,event.created_at,category,event.sequence);
     if (event.kind === "settlement_observed") addInvoiceTime(item, event.evidence?.recordedAt, "Block time · ");
+    if (Number.isSafeInteger(event.evidence?.confirmations)&&event.evidence.confirmations>=0){
+     const detail=document.createElement("small");detail.textContent=event.evidence.confirmations+" confirmations recorded at this event";item.append(detail);
+    }
     if (event.evidence?.evidenceDigest) {
-     const code = document.createElement("code");
-     code.textContent = event.evidence.evidenceDigest;
-     item.append(code);
+     const proof=document.createElement("details"),summary=document.createElement("summary"),code=document.createElement("code");
+     proof.className="audit-fingerprint";summary.textContent="Evidence fingerprint (SHA-256)";
+     code.textContent=event.evidence.evidenceDigest;proof.append(summary,code);item.append(proof);
     }
    }
    content.append(timeline);
    if (audit.posting) {
     const posting=document.createElement("p");
-    posting.className="invoice-posting";
+    posting.className="invoice-posting";posting.dataset.review=String(Boolean(audit.posting.needsReview));
     posting.textContent="Accounting posting · "+audit.posting.externalReference+" · "+new Date(audit.posting.recordedAt).toLocaleString()+
      " · confirmation #"+audit.posting.sequence+(audit.posting.needsReview?" · Review required":"");
     content.append(posting);
@@ -346,6 +357,7 @@ async function showPayments(run=generation){
   orgStatus.textContent=data.rows.length?"Page "+cursors.length+" · "+data.rows.length+" invoices.":"No invoices match this filter.";
   for(const row of data.rows){
    const li=document.createElement("li"),heading=document.createElement("div"),title=document.createElement("strong"),state=document.createElement("span"),details=document.createElement("p"),expand=document.createElement("details"),summary=document.createElement("summary");
+   li.dataset.invoiceState=row.state;li.dataset.attention=String(Boolean(row.attention));
    heading.className="operation-row-heading";title.textContent=row.reference;state.className="operation-state";state.dataset.state=row.state;state.textContent=row.state.replaceAll("_"," ");heading.append(title,state);
    details.textContent=formatADA(row.agency_lovelace)+" agency · "+formatADA(row.collaborator_lovelace)+" collaborator";
    li.append(heading,details);

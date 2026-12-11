@@ -89,3 +89,6 @@ Readiness now checks the same exact table grants using one set-based catalog que
 
 ### Snapshot and recovery refinement
 While an organization ledger read is pending, its previous figures are explicitly labelled and previous row actions are inert. The latest read alone may restore interactions; a failed read removes the figures and actions. Batch registration and the subsequent reconciliation read have distinct outcomes. A confirmed registration whose read fails can recover the exact batch without re-importing. Export remains disabled until a successful snapshot. These are read-state UI refinements, not new financial transitions.
+
+### V6.8 financial panel and audit presentation
+Audit events preserve the server-provided sequence and category, show confirmation depth only when recorded, and reveal stored evidence fingerprints on request. A historical confirmation does not imply current chain visibility. A truncated audit does not insert an artificial registration entry into the partial history. Invoice rows highlight current exceptions separately from historical events. Existing styles, theme tokens and reduced-motion policy are reused; no schema or settlement changes.

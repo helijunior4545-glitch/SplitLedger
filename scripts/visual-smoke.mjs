@@ -174,7 +174,7 @@ try {
       summary:{verified_lovelace:"9007199254740993",recent_lovelace:"0",verified_count:"1",recent_count:"0",pending_count:"0",attention_count:"1",total_count:"1",agency_verified_lovelace:"4503599627370497",collaborator_verified_lovelace:"4503599627370496",agency_pending_lovelace:"0",collaborator_pending_lovelace:"0",issuing_count:"0"},wallets:{active:"2",revoked:"1"},deliveries:{pending:"1",sending:"1",delivered:"1",dead:"1"},
       asOf:"2026-12-10T15:00:00Z",nextCursor:null,exceptions:{provider_unavailable:"1"},rows:[{id:sampleId,reference:"QA invoice",customer_reference:"CUSTOMER-42",order_reference:"ORDER-101",state:"verified",posting_status:"posted",posting_reference:"ERP-412",delivery_state:"delivered",agency_lovelace:"1000000",collaborator_lovelace:"2000000",attention:true,observation:"provider_unavailable",exception_reason:"provider_unavailable"}]
     }}));
-    await page.route("**/api/organization/audit?**",route=>route.fulfill({json:{eventCount:"1",truncated:false,posting:{sequence:"1",externalReference:"ERP-412",recordedAt:"2026-12-10T15:00:00Z",needsReview:false},deliveries:[{sequence:"1",state:"delivered",attempts:2}],events:[{sequence:"1",kind:"confirmation_reached",created_at:"2026-12-10T15:00:00Z",evidence:{evidenceDigest:"a".repeat(64)}}]}}));
+    await page.route("**/api/organization/audit?**",route=>route.fulfill({json:{eventCount:"1",truncated:false,posting:{sequence:"1",externalReference:"ERP-412",recordedAt:"2026-12-10T15:00:00Z",needsReview:false},deliveries:[{sequence:"1",state:"delivered",attempts:2}],events:[{sequence:"1",kind:"confirmation_reached",created_at:"2026-12-10T15:00:00Z",evidence:{evidenceDigest:"a".repeat(64),confirmations:8}}]}}));
     await page.reload();
     await page.waitForFunction(()=>document.querySelector("#operations-metrics")?.textContent.includes("9,007,199,254.740993 ADA"));
     assert.equal(await page.locator("#org-draft").isVisible(),false);
@@ -195,6 +195,15 @@ try {
     assert.equal(await page.getByRole("button",{name:"Review & recheck",exact:true}).count(),0);
     await page.waitForFunction(()=>document.querySelector("#org-payment-list").textContent.includes("Settlement verified"));
     assert.match(await page.locator("#org-payment-list").textContent(),/delivered · 2 attempts/);
+    const historical=page.locator(".invoice-events > li[data-event-category=confirmation]");
+    assert.equal(await historical.count(),1);
+    assert.match(await historical.textContent(),/Event #1/);
+    assert.match(await historical.textContent(),/8 confirmations recorded at this event/);
+    assert.equal(await historical.locator(".audit-fingerprint code").isVisible(),false);
+    await historical.getByText("Evidence fingerprint (SHA-256)",{exact:true}).click();
+    assert.equal(await historical.locator(".audit-fingerprint code").textContent(),"a".repeat(64));
+    assert.equal(await historical.locator(".audit-fingerprint code").isVisible(),true);
+    assert.equal(await page.locator("#org-payment-list > li").getAttribute("data-attention"),"true");
     assert.equal(await page.getByText("Posted to accounting",{exact:true}).isVisible(),true);
     assert.match(await page.locator("#org-payment-list").textContent(),/Accounting posting · ERP-412/);
     await page.getByText("Commercial record",{exact:true}).waitFor();

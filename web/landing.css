@@ -320,7 +320,8 @@ h1 em { color: var(--ink); font-style: italic; }
 .operations-toolbar select { padding:.65rem; }
 .operations-list li { border:1px solid var(--line);background:var(--surface);padding:1rem;border-radius:var(--radius-control); }
 .operation-row-heading { display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem;overflow-wrap:anywhere; }
-.operation-state { font-size:.76rem;color:var(--blue);text-transform:capitalize; }
+.operation-state { font-size:.76rem;color:var(--blue);text-transform:capitalize;border:1px solid color-mix(in srgb,currentColor 35%,transparent);border-radius:var(--radius-control);padding:.18rem .48rem;background:color-mix(in srgb,currentColor 7%,transparent); }
+.operation-state:is([data-state="rolled_back"],[data-state="mismatch"],[data-state="cancelled"]) { color:var(--recipient-pink); }
 .operation-detail,.operations-list details > div { display:grid;min-width:0;gap:.5rem;margin-top:.7rem;overflow-wrap:anywhere; }
 #draft-details,.operations-list details { border-top:1px solid var(--line);padding-block:.65rem; }
 #draft-details summary,.operations-list summary { cursor:pointer;color:var(--ink);font-size:.85rem; }
