@@ -140,12 +140,19 @@ try {
       let failReceipt=false;
       await page.route("**/api/receipt?**",route=>failReceipt?route.fulfill({status:503,json:{error:"QA provider unavailable"}}):route.fulfill({json:{
         schema:"splitledger.settlement.v1",network:"preprod",invoiceOutput:hash+"#0",paymentHash,validatorHash:"c".repeat(56),blockHash:hash,redeemerDataHash:hash,recordedAt:"2026-12-10T15:00:00Z",confirmations:8,
-        agency:{address:"addr_test_agency",invoicedLovelace:"75000000",receivedLovelace:"77000000"},collaborator:{address:"addr_test_collaborator",invoicedLovelace:"25000000",receivedLovelace:"25000000"},depositLovelace:"2000000",evidenceDigest:hash
+        agency:{address:"addr_test_agency",invoicedLovelace:"75000000",receivedLovelace:"77000000"},collaborator:{address:"addr_test_collaborator",invoicedLovelace:"25000000",receivedLovelace:"25200000"},depositLovelace:"2000000",evidenceDigest:hash
       }}));
       await page.locator('[name="invoiceOutput"]').fill(hash+"#0");
       await page.locator('[name="paymentHash"]').fill(paymentHash);
       await page.getByRole("button",{name:"Verify on Preprod →"}).click();
       await page.waitForFunction(()=>document.querySelector("#verification-signal").dataset.verification==="verified");
+      assert.deepEqual(await page.locator('[data-receipt-role="agency"] dd').allTextContents(),["75 ADA","75 ADA"]);
+      assert.deepEqual(await page.locator('[data-receipt-role="collaborator"] dd').allTextContents(),["25 ADA","25.2 ADA","0.2 ADA"]);
+      assert.equal(await page.locator("#receipt-deposit-value").textContent(),"2 ADA");
+      assert.equal(await page.locator("#receipt-agency-total").textContent(),"77 ADA");
+      assert.equal(await page.locator("#evidence-fields").isVisible(),false);
+      await page.getByText("Transaction and evidence details",{exact:true}).click();
+      assert.equal(await page.locator("#evidence-fields").isVisible(),true);
       assert.equal(await page.locator('[data-evidence-role="agency"]').count(),2);
       assert.equal(await page.locator('[data-evidence-role="fingerprint"] dd').textContent(),hash);
       const [proof]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Download evidence JSON"}).click()]);
@@ -156,6 +163,7 @@ try {
       await page.waitForFunction(()=>document.querySelector("#verification-signal").dataset.verification==="unavailable");
       assert.equal(await page.locator("#download-evidence").isVisible(),false);
       assert.equal(await page.locator("#evidence-fields > div").count(),0);
+      assert.equal(await page.locator("#receipt-amounts").isVisible(),false);
       await page.unroute("**/api/receipt?**");
     }
     await page.goto(base+"/workspace");

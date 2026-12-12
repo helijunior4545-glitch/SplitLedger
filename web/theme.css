@@ -194,3 +194,34 @@
 .account-access-options { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
 .account-access-options .button { min-height: 44px; padding: .45rem .65rem; }
 .account-access-options [aria-pressed="true"] { color: var(--teal); border-color: currentColor; }
+
+.public-receipt #receipt-amounts h3 { margin: 1rem 0 .6rem; }
+.receipt-recipients {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .55rem;
+}
+.receipt-recipients > div {
+  min-width: 0;
+  padding: .65rem .8rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-inline-start: 2px solid var(--receipt-accent);
+  border-radius: var(--radius-control);
+}
+.receipt-recipients [data-receipt-role="agency"] { --receipt-accent: var(--blue); }
+.receipt-recipients [data-receipt-role="collaborator"] { --receipt-accent: var(--recipient-pink); }
+.receipt-recipients h4 { margin: 0; color: var(--receipt-accent); font-size: .9rem; }
+.public-receipt :is(.receipt-recipients dl, .receipt-deposit) { margin: .4rem 0 0; }
+.public-receipt :is(.receipt-recipients dl, .receipt-deposit) > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .12rem .65rem;
+  padding: .35rem 0;
+}
+.public-receipt :is(.receipt-recipients, .receipt-deposit) dd { font-weight: 700; }
+.public-receipt .receipt-deposit { padding: .25rem .75rem; background: var(--surface); border-radius: var(--radius-control); }
+.public-receipt #receipt-chain-details { margin-block: .9rem; }
+.public-receipt #receipt-chain-details > summary { cursor: pointer; padding-block: .4rem; font-weight: 650; }
