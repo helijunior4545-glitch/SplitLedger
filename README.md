@@ -11,6 +11,8 @@ An agency issues a one-time invoice with an agreed split. The customer connects 
 
 ## Live Cardano Preprod evidence
 
+**Wallet ownership and balance observed — 11 December 2026.** In the hosted organization workspace, the operator signed the CIP-30 ownership challenge using Eternl. SplitLedger registered the verified payment address, and Treasury retrieved an address balance of **100 ADA on Cardano Preprod** (test funds). This observation covers wallet binding and balance retrieval. Invoice issuance, settlement and receipt verification are separate checks.
+
 **Network integration verified — 11 December 2026.** The deployed SplitLedger V7.2.1 ARM64 runtime successfully queried Cardano Preprod through the authenticated LojasNova Studio HTTPS gateway and Demeter Blockfrost. The MeshJS adapter retrieved protocol parameters, cost models and real transaction outputs using the same native Node.js transport as the receipt reader.
 
 | Check | Observed result |
