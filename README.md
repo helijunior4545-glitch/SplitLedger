@@ -26,6 +26,7 @@ The operator issued **SL-PREPROD-001** in the hosted organization workspace and 
 1. **Invoice issued.** The checkout displayed the agency and collaborator terms and waited for payment.
 2. **Payment submitted.** Eternl reported submission, and the checkout waited for the provider to observe it.
 3. **Settlement verified.** The checkout displayed the transaction hash and receipt fingerprint after checking the Preprod provider response.
+4. **Organization ledger reconciled.** A subsequent Preprod check recorded **24 confirmations** and marked the invoice **verified**. The organization dashboard showed **one verified invoice totaling 3 tADA**, with **2 tADA** allocated to the agency and **1 tADA** to the collaborator.
 
 ### Network and wallet checks
 
@@ -69,7 +70,7 @@ The invoice draft calculates exact ADA splits in lovelace. A browser wallet can 
 
 The settlement validator enforces the two ADA payouts and refunds the invoice deposit to the agency. It also supports agency-authorized cancellation. The workspace builds Preprod issuance and payment transactions with MeshJS. A CIP-30 browser wallet reviews, signs and submits each transaction. Live provider reads and MeshJS integration are verified as documented above. The funded Preprod pilot above records one issued invoice and its verified checkout settlement.
 
-The enterprise account also supports persistent drafts, wallet ownership checks, confirmation monitoring, signed delivery, accounting acknowledgements and batch reconciliation at `/batches`. Imported orders remain drafts until individually authorized in a wallet. The pilot exercised organization issuance and the public checkout. The broader operations workflows are covered by CI.
+The enterprise account also supports persistent drafts, wallet ownership checks, confirmation monitoring, signed delivery, accounting acknowledgements and batch reconciliation at `/batches`. Imported orders remain drafts until individually authorized in a wallet. The pilot exercised organization issuance, public checkout and ledger reconciliation. The broader operations workflows are covered by CI.
 
 ## Contract checks
 
@@ -136,7 +137,7 @@ node scripts/studio-http-smoke.mjs
 
 ## Release validation (V6.5)
 
-The publication gate includes JavaScript syntax and test inventory validation, real disposable PostgreSQL, authenticated HTTP contract tests, browser smoke and local wallet transaction construction using the compiled validator inside the tested OCI image. These are not live funded transactions. See [live release checklist](spec/live-release-validation.md) for a read-only verification command and the remaining deployment prerequisites. The funded pilot above records the checkout verification. Enterprise-ledger confirmation is a separate reconciliation step.
+The publication gate includes JavaScript syntax and test inventory validation, real disposable PostgreSQL, authenticated HTTP contract tests, browser smoke and local wallet transaction construction using the compiled validator inside the tested OCI image. These are not live funded transactions. See [live release checklist](spec/live-release-validation.md) for a read-only verification command and the remaining deployment prerequisites. The funded pilot above records both checkout verification and the subsequent organization-ledger reconciliation. Webhook delivery and accounting posting were outside the pilot.
 
 ### Administrative database bootstrap
 
