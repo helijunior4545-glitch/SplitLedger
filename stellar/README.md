@@ -37,3 +37,7 @@ The policy checks exact amount units (7 decimal places), approved beneficiary an
 
 ## Existing Cardano product
 The root app continues to run as documented in the original README. This component is independent and does not change the Plutus blueprint, wallet, legacy deployment or database.
+
+## Isolated contract test executor (phase 3)
+
+An administrator-run [Soroban host lab](lab/README.md) is available for testing the candidate without GitHub Actions. It prepares dependencies separately and runs the 15 expected native tests with network disabled and bounded resources. The host pilot and Studio gateway integration remain pending; the executor's own mocked tests are not contract execution evidence.
