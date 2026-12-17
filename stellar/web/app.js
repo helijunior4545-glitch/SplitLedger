@@ -73,3 +73,24 @@ async function loadTestnet(){
   }
 }
 loadTestnet();
+
+async function loadDualTestnet(){
+  try {
+    const response=await fetch('/api/testnet/dual-evidence');
+    if(!response.ok)throw new Error('Archive unavailable');
+    const a=await response.json();
+    if(a.schema!=='splitledger.testnet-dual-archive.v1'||a.mode!=='historical_testnet'||a.liveVerified!==false||a.archiveIntegrity!=='consistent')throw new Error('Invalid archive');
+    const {settlement:s,source}=a;
+    if(s.transaction_status!=='SUCCESS'||s.receipt.reviewed!==true||!s.missing_reviewer_enforce_rejected||!s.treasury_envelope_signed||!s.reviewer_authorization_signed||!s.signed_envelope_readback_verified||!s.negative_state_unchanged||!s.receipt_readback_verified||!/^[a-f0-9]{64}$/.test(s.transaction_hash)||!Number.isSafeInteger(source.run_id))throw new Error('Incomplete dual proof');
+    for(const [id,value] of Object.entries({'dual-amount':xlm(s.receipt.amount),'dual-ledger':s.ledger.toLocaleString('en-US'),'dual-treasury':s.treasury,'dual-reviewer':s.reviewer,'dual-tx':s.transaction_hash,'dual-contract':s.contract_id,'dual-nonce':s.intent.nonce+' → '+s.next_nonce,'dual-expiry':s.authorization_expiry_ledger,'dual-commit':source.commit}))$(id).textContent=value;
+    $('dual-explorer').href='https://stellar.expert/explorer/testnet/tx/'+s.transaction_hash;
+    $('dual-ci').href='https://github.com/helijunior4545-glitch/SplitLedger/actions/runs/'+source.run_id;
+    $('dual-status').textContent='Confirmed in CI · archived';$('dual-status').classList.add('pass');
+    $('dual-note').textContent='Historical proof from a separate disposable deployment. Not live rechecked. Both identities were operated by the CI pilot, not separate human users.';
+    $('dual-content').hidden=false;
+  }catch{
+    $('dual-status').textContent='Evidence unavailable';$('dual-status').classList.add('fail');
+    $('dual-note').textContent='Unable to load the reviewed settlement archive. The local simulator is still available.';
+  }
+}
+loadDualTestnet();

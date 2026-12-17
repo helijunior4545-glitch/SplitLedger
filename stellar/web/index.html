@@ -22,6 +22,17 @@
       <div class="actions proof-actions"><a id="chain-explorer" class="primary" target="_blank" rel="noopener noreferrer">View transaction ↗</a><a id="chain-ci" class="secondary" target="_blank" rel="noopener noreferrer">CI verification ↗</a><a class="secondary" id="chain-export" href="/api/testnet/evidence" download="splitledger-testnet-evidence.json">Download evidence ↓</a></div>
     </div>
   </section>
+  <section class="panel proof" id="dual-proof" aria-labelledby="dual-title">
+    <div class="section-title"><div><p class="eyebrow">Independent authorization · Soroban</p><h2 id="dual-title">Dual-authorized settlement</h2></div><span class="tag" id="dual-status" role="status">Loading evidence…</span></div>
+    <p class="muted" id="dual-note">Historical Testnet evidence of a payment at the review threshold.</p>
+    <div id="dual-content" hidden>
+      <div class="proof-grid"><div class="proof-amount"><small>Reviewed transfer</small><strong id="dual-amount">—</strong><span>Native XLM · Testnet only</span></div><div class="proof-stat"><small>Confirmed ledger</small><strong id="dual-ledger">—</strong><span>RPC SUCCESS at execution</span></div><div class="proof-stat"><small>Required authorizations</small><strong>2 / 2</strong><span>Independent identities</span></div></div>
+      <div class="dual-roles"><div><small>Treasury</small><strong>Transaction envelope signed</strong><p id="dual-treasury"></p></div><div><small>Reviewer</small><strong>Soroban authorization signed</strong><p id="dual-reviewer"></p></div></div>
+      <ul class="proof-checks"><li>✓ Missing reviewer rejected in enforce simulation</li><li>✓ No balance or nonce change after rejection</li><li>✓ Signed envelope read back from RPC</li><li>✓ Exact beneficiary balance delta</li></ul>
+      <details class="proof-details"><summary>Inspect reviewed transaction</summary><dl><dt>Transaction hash</dt><dd id="dual-tx"></dd><dt>Contract address</dt><dd id="dual-contract"></dd><dt>Contract nonce</dt><dd id="dual-nonce"></dd><dt>Authorization expiry ledger</dt><dd id="dual-expiry"></dd><dt>Source commit</dt><dd id="dual-commit"></dd></dl></details>
+      <div class="actions proof-actions"><a id="dual-explorer" class="primary" target="_blank" rel="noopener noreferrer">View reviewed transaction ↗</a><a id="dual-ci" class="secondary" target="_blank" rel="noopener noreferrer">CI verification ↗</a><a class="secondary" href="/api/testnet/dual-evidence" download="splitledger-dual-testnet-evidence.json">Download evidence ↓</a></div>
+    </div>
+  </section>
   <div class="simulation-heading"><h2>Policy simulator</h2><span class="tag">Local demo · not on-chain</span></div>
   <div class="metrics">
     <article><span class="metric-icon aqua">↗</span><p>Evaluations this session</p><strong id="total">0</strong><small>Local session only</small></article>

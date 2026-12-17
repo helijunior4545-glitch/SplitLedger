@@ -64,10 +64,10 @@ The dashboard exposes a read-only archive at `GET /api/testnet/evidence`, clearl
 - Contract: [CD5CJFYJX2OC5OWUZPXDGXZD3GUFUXAT4QMIEETKHGG42RPX5BKHR6QS](https://stellar.expert/explorer/testnet/contract/CD5CJFYJX2OC5OWUZPXDGXZD3GUFUXAT4QMIEETKHGG42RPX5BKHR6QS)
 - Transaction: [46011ae02aae4891c10264351341232c5347c9b407a7c700f3b91f1d6efdad4c](https://stellar.expert/explorer/testnet/tx/46011ae02aae4891c10264351341232c5347c9b407a7c700f3b91f1d6efdad4c)
 - Amount: 1 native Testnet XLM; nonce 0 → 1; ledger 6290717.
-- Review threshold: 50 XLM. This payment did not require reviewer authorization. Dual authorization is tested natively, but a dual-signed Testnet settlement remains pending.
+- Review threshold: 50 XLM. This payment did not require reviewer authorization. Dual authorization is tested natively, and a separate dual-signed Testnet settlement is documented in phase 8.
 
 The historical proof works offline with the included archive. Explorer availability and live state are not guaranteed, especially after Testnet resets. No real funds, secrets, AI APIs or additional hosting resources are required.
 
 ## Dual authorization pilot (phase 8)
 
-The opt-in Testnet CI workflow exercises a payment at the review threshold using two independent disposable identities, without altering the smart contract. See the [contract runbook](contracts/guard/README.md). No assertion of a successful dual-authorized settlement is made until the CI artifact confirms it.
+The opt-in Testnet CI workflow exercises a payment at the review threshold using two independent disposable identities, without altering the smart contract. See the [contract runbook](contracts/guard/README.md). The pilot succeeded in [run 50003099179](https://github.com/helijunior4545-glitch/SplitLedger/actions/runs/50003099179). A 50 XLM reviewed payment was confirmed (ledger 6293968, nonce 1 → 2). The treasury signed the transaction and the distinct reviewer signed the Soroban authorization; both disposable keys were controlled by the CI runner, not separate humans. The original evidence is archived in [testnet/dual/](testnet/dual/) and displayed in the dashboard via `GET /api/testnet/dual-evidence`. No live wallet or approval workflow has been added. The [transaction](https://stellar.expert/explorer/testnet/tx/a4913c1ee29cf30ad9a8c405dde080e942e89ddca13f5f0c86dc97508bb6fa1a) and CI record are independently inspectable.

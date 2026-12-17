@@ -36,6 +36,11 @@ test('HTTP integration',async t=>{
   const proof=await archive.json();assert.equal(proof.liveVerified,false);assert.equal(proof.mode,'historical_testnet');
   assert.equal(proof.settlement.transaction_status,'SUCCESS');
   assert.equal((await send('/api/testnet/evidence',{})).status,404);
+  const dualResponse=await fetch(base+'/api/testnet/dual-evidence');
+  assert.equal(dualResponse.status,200);
+  const dualProof=await dualResponse.json();assert.equal(dualProof.liveVerified,false);
+  assert.equal(dualProof.settlement.receipt.reviewed,true);assert.equal(dualProof.settlement.next_nonce,2);
+  assert.equal((await send('/api/testnet/dual-evidence',{})).status,404);
   for(const path of ['/style.css','/app.js','/api/policy'])assert.equal((await fetch(base+path)).status,200);
   const ok=await send('/api/evaluate',intent);assert.equal(ok.status,200);assert.equal((await ok.json()).decision,'eligible');
   assert.equal((await send('/api/evaluate',{...intent,amount:'1e3'})).status,400);

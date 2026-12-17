@@ -1,0 +1,12 @@
+{
+  "schema": "splitledger.testnet-source.v1",
+  "repository": "helijunior4545-glitch/SplitLedger",
+  "commit": "298a45e4c701592a920319fa46c77470c4560eb9",
+  "run_id": 50003099179,
+  "artifact_id": 17092233402,
+  "artifact_sha256": "87c6a40e1120e72d9791aee1d661dd46fa0a6af8ba1c490fcc2164c36e0ea725",
+  "archived_at": "2026-12-17",
+  "deployment_sha256": "1dca1c0c7044a8f59a4caac782ae881b9cc6e5b5145133027d64478a53747c81",
+  "settlement_sha256": "90c0429e5a55c71c750e19886c723794df219671c0efd4285ca2974d8a06f4f6",
+  "dual_settlement_sha256": "a2ae321831e18198796a8960262f833fb4473fa23961666728a22e98c1beec7e"
+}

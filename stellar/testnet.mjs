@@ -44,3 +44,42 @@ export async function loadArchive() {
   const [source,d,s] = await Promise.all([read('source.json'),read('testnet-deployment.json'),read('testnet-settlement.json')]);
   return verifyArchive(JSON.parse(source),d,s);
 }
+
+// Two consecutive receipts from one deployment; first payment proof is verified
+// independently before the reviewed payment is checked.
+export function verifyDualArchive(source, deploymentBytes, settlementBytes, dualBytes) {
+  const first = verifyArchive(source, deploymentBytes, settlementBytes);
+  check(sha(dualBytes) === source.dual_settlement_sha256, 'dual archive digest mismatch');
+  const s = JSON.parse(dualBytes), {deployment:d,settlement:initial} = first;
+  const {policy:p} = d, {intent:i,receipt:r} = s;
+  check(s.schema === 'splitledger.testnet-dual-settlement.v1' && s.network === 'testnet' &&
+    s.contract_id === d.contract_id && hex.test(s.transaction_hash) &&
+    s.transaction_hash !== initial.transaction_hash && s.transaction_status === 'SUCCESS', 'dual transaction identity');
+  check(account.test(s.reviewer) && s.reviewer === p.reviewer &&
+    s.treasury === p.treasury && s.reviewer !== s.treasury &&
+    i.recipient === initial.intent.recipient && i.asset === p.asset, 'dual signer or policy identity');
+  check(hex.test(i.reference) && i.reference !== '0'.repeat(64) && i.reference !== initial.intent.reference &&
+    i.nonce === initial.next_nonce && s.next_nonce === i.nonce+1 &&
+    Number.isSafeInteger(s.ledger) && s.ledger >= initial.ledger &&
+    Number.isSafeInteger(i.valid_until) && s.ledger <= i.valid_until &&
+    Number.isSafeInteger(s.authorization_expiry_ledger) && s.ledger <= s.authorization_expiry_ledger &&
+    s.authorization_expiry_ledger <= i.valid_until, 'dual intent sequence or expiry');
+  for (const key of ['reference','recipient','asset','amount','nonce']) check(r[key] === i[key], 'dual receipt mismatch: '+key);
+  const amount = int(i.amount), before = int(s.recipient_balance_before), after = int(s.recipient_balance_after);
+  check(amount === int(p.review_threshold) && amount > 0n && amount <= int(p.max_amount) &&
+    before === int(initial.recipient_balance_after) && after-before === amount, 'dual balance or threshold mismatch');
+  check(r.reviewed === true && r.treasury === p.treasury && r.ledger === s.ledger &&
+    int(r.treasury_after) >= int(p.min_reserve), 'dual receipt policy mismatch');
+  for (const flag of ['treasury_envelope_signed','reviewer_authorization_signed','signed_envelope_readback_verified',
+    'missing_reviewer_enforce_rejected','negative_state_unchanged','signed_enforce_simulation_passed','receipt_readback_verified']) {
+    check(s[flag] === true, 'dual missing verification: '+flag);
+  }
+  return {schema:'splitledger.testnet-dual-archive.v1',mode:'historical_testnet',liveVerified:false,
+    archiveIntegrity:'consistent',source,deployment:d,initialSettlement:initial,settlement:s};
+}
+export async function loadDualArchive() {
+  const read = name => readFile(new URL('./testnet/dual/'+name,import.meta.url));
+  const [source,d,s,dual] = await Promise.all([read('source.json'),read('testnet-deployment.json'),
+    read('testnet-settlement.json'),read('testnet-dual-settlement.json')]);
+  return verifyDualArchive(JSON.parse(source),d,s,dual);
+}

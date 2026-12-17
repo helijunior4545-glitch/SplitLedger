@@ -1,0 +1,40 @@
+{
+  "schema": "splitledger.testnet-dual-settlement.v1",
+  "network": "testnet",
+  "contract_id": "CC4R7YDKA6MBHJ7GHH4DDGOTKFWWXXIDBQES3TWWLXEZ4SPHNNODAFXW",
+  "transaction_hash": "a4913c1ee29cf30ad9a8c405dde080e942e89ddca13f5f0c86dc97508bb6fa1a",
+  "transaction_status": "SUCCESS",
+  "ledger": 6293968,
+  "intent": {
+    "reference": "5b57f5627c073993dfba58a8a7bdfcad930586fd507303cef9af8ca05fe7d1a8",
+    "recipient": "GBVP3YECAUGRMWRBGYEOBP44DCYUMXFRGP7CNXDYBLUISSSI6XLNO27M",
+    "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "amount": "500000000",
+    "nonce": 1,
+    "valid_until": 6294086
+  },
+  "receipt": {
+    "amount": "500000000",
+    "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "ledger": 6293968,
+    "nonce": 1,
+    "recipient": "GBVP3YECAUGRMWRBGYEOBP44DCYUMXFRGP7CNXDYBLUISSSI6XLNO27M",
+    "reference": "5b57f5627c073993dfba58a8a7bdfcad930586fd507303cef9af8ca05fe7d1a8",
+    "reviewed": true,
+    "treasury": "GCZKFY6S5H7LBZDBLP6L5JETJTNVCEEHOAKJ2XGPFELL6ARBBZHUMLBS",
+    "treasury_after": "99488552783"
+  },
+  "reviewer": "GCCDQTVEZMGHEG7YLNZ24GOHQCKLA5TMTRUCDHCPRGLEJ3NV6UL3DRIW",
+  "treasury": "GCZKFY6S5H7LBZDBLP6L5JETJTNVCEEHOAKJ2XGPFELL6ARBBZHUMLBS",
+  "authorization_expiry_ledger": 6294026,
+  "treasury_envelope_signed": true,
+  "reviewer_authorization_signed": true,
+  "signed_envelope_readback_verified": true,
+  "missing_reviewer_enforce_rejected": true,
+  "negative_state_unchanged": true,
+  "signed_enforce_simulation_passed": true,
+  "recipient_balance_before": "100010000000",
+  "recipient_balance_after": "100510000000",
+  "next_nonce": 2,
+  "receipt_readback_verified": true
+}
