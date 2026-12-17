@@ -1,5 +1,6 @@
 {
   "dependencies": {
-    "@stellar/stellar-sdk": "17.5.0"
+    "@stellar/stellar-sdk": "17.5.0",
+    "pg": "8.16.3"
   }
 }

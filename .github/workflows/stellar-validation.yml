@@ -32,6 +32,20 @@ jobs:
   guard:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: splitledger
+          POSTGRES_PASSWORD: test-only-password
+          POSTGRES_DB: splitledger_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U splitledger -d splitledger_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       RUSTUP_TOOLCHAIN: '1.100.1'
       CARGO_BUILD_JOBS: '2'
@@ -46,6 +60,8 @@ jobs:
         with:
           node-version: '22'
       - name: Validate Stellar web and executor
+        env:
+          SPLITLEDGER_TEST_POSTGRES_URL: postgresql://splitledger:test-only-password@127.0.0.1:5432/splitledger_test
         run: |
           npm ci --prefix stellar --ignore-scripts
           node --check stellar/web/app.js
@@ -140,6 +156,7 @@ jobs:
         timeout-minutes: 8
         working-directory: stellar/contracts/guard
         env:
+          SPLITLEDGER_TEST_POSTGRES_URL: postgresql://splitledger:test-only-password@127.0.0.1:5432/splitledger_test
           RUN_WORKFLOW: ${{ inputs.testnet_workflow || contains(github.event.head_commit.message || '', '[testnet-workflow]') }}
           RUN_DUAL: ${{ inputs.testnet_dual || contains(github.event.head_commit.message || '', '[testnet-dual]') }}
           RUN_SETTLEMENT: ${{ inputs.testnet_settle || contains(github.event.head_commit.message || '', '[testnet-settle]') }}

@@ -27,7 +27,7 @@ function reset(){
 function render(data){
   snapshot=data;
   const role=data.identity.role,testnet=data.mode==='testnet';
-  $('wf-mode').textContent=testnet?'Stellar Testnet · XLM':'Demo · no execution';
+  $('wf-mode').textContent=(testnet?'Stellar Testnet · XLM':'Demo · no execution')+(data.storage==='postgresql'?' · saved':'');
   $('wf-balance-label').textContent=testnet?'Remaining local planning budget (XLM)':'Available demo balance';
   $('wf-amount-label').textContent='Amount ('+data.policy.asset+')';
   const select=$('wf-request').elements.recipient;
@@ -35,7 +35,7 @@ function render(data){
   if([...select.options].map(o=>o.value).join()!==recipients.join()){select.replaceChildren(...recipients.map(value=>{const opt=node('option',value);opt.value=value;return opt;}));$('wf-request').elements.amount.value=testnet?'1':'5000.00';}
   $('wf-entry').hidden=true;$('wf-active').hidden=false;$('wf-request').hidden=role!=='requester';
   $('wf-role').textContent=(role==='requester'?'Requester':'Reviewer')+(testnet?' · XLM Testnet':' · Demo');
-  $('wf-expiry').textContent='Expires '+new Date(data.expiresAt).toLocaleTimeString();
+  $('wf-expiry').textContent='Expires '+new Date(data.expiresAt).toLocaleString();
   const wallet=data.wallets[role];
   $('wf-wallet-address').textContent=wallet?'Verified address: '+wallet.address:'No wallet bound to this role.';
   $('wf-wallet-connect').disabled=Boolean(wallet);
@@ -100,7 +100,7 @@ function render(data){
         return {signedXdr:await signGuardTransaction(window.freighterApi,wallet.address,c.unsignedXdr)};
       };}
       if(['submitted','submission_unknown'].includes(c?.state)){action='reconcile';label='Check blockchain confirmation';run=async()=>({});}
-      if(action){const button=node('button',label,'primary');button.type='button';button.addEventListener('click',()=>perform(async()=>{
+      if(action&&data.executionEnabled){const button=node('button',label,'primary');button.type='button';button.addEventListener('click',()=>perform(async()=>{
         const body=await run();if(body===null)return;
         const result=await api(path+action,{...body,expectedVersion:r.version});render(result);
         const state=result.requests.find(x=>x.id===r.id)?.chain?.state;message('Testnet state: '+(state??'not prepared').replaceAll('_',' '));
@@ -125,7 +125,7 @@ async function create(mode){
 }
 $('wf-create').addEventListener('click',()=>perform(()=>create('simulation')));
 $('wf-create-testnet').addEventListener('click',()=>perform(()=>create('testnet')));
-api('/api/workflow/capabilities',undefined,null).then(c=>{if(c.testnetConfigured){$('wf-create-testnet').hidden=false;$('wf-testnet-info').textContent='Configured guard available. Only XLM on Stellar Testnet.';}}).catch(()=>{});
+api('/api/workflow/capabilities',undefined,null).then(c=>{if(c.storage==='postgresql')$('wf-storage-info').textContent='PostgreSQL: history survives restarts. Access expires after '+Math.round(c.workspaceTtlHours/24)+' days.';if(c.testnetConfigured){$('wf-create-testnet').hidden=false;$('wf-testnet-info').textContent='Configured guard available. Only XLM on Stellar Testnet.';}}).catch(()=>{});
 $('wf-join').addEventListener('submit',event=>{
   event.preventDefault();const code=new FormData(event.currentTarget).get('code');
   perform(async()=>{

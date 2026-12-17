@@ -51,9 +51,10 @@ export function createWorkflow({now=Date.now,ttlMs=2*60*60*1000,maxWorkspaces=64
   function available(w){
     return units(w.initialBalance)-[...w.requests.values()].reduce((sum,r)=>sum+(RESERVED.has(r.status)?units(r.preview.intent.amount):0n),0n);
   }
+  function chainMatches(w){return Boolean(chain&&JSON.stringify(w.policy)===JSON.stringify(chain.policy));}
   function snapshot(w,role){
     const requests=[...w.requests.values()].reverse();
-    return copy({schema:'splitledger.workflow.v1',mode:w.mode,executionEnabled:w.mode==='testnet',
+    return copy({schema:'splitledger.workflow.v1',mode:w.mode,executionEnabled:w.mode==='testnet'&&chainMatches(w),
       identity:{workspaceId:w.id,role},expiresAt:new Date(w.expiresAt).toISOString(),
       wallets:w.wallets,policy:w.policy,initialBalance:w.initialBalance,availableBalance:amount(available(w)),requests});
   }
@@ -163,10 +164,10 @@ export function createWorkflow({now=Date.now,ttlMs=2*60*60*1000,maxWorkspaces=64
     return snapshot(w,role);
   }
   const chainLocks=new Set();
-  function capabilitiesInfo(){return {testnetConfigured:Boolean(chain)};}
-  async function chainAction(access,id,action,body){
+  function capabilitiesInfo(){return {testnetConfigured:Boolean(chain),storage:'memory',workspaceTtlHours:ttlMs/3600000};}
+  async function chainAction(access,id,action,body,{deferBroadcast=false}={}){
     const {w,role}=authorize(access);
-    if(!chain||w.mode!=='testnet')fail(403,'Only configured XLM Testnet workspaces can execute.');
+    if(w.mode!=='testnet'||!chainMatches(w))fail(403,'Only configured XLM Testnet workspaces can execute.');
     const r=w.requests.get(id);if(!r)fail(404,'Request not found.');
     const field=({prepare:null,approve:'signature',submit:'signedXdr',reconcile:null})[action];
     shape(body,['expectedVersion',...(field?[field]:[])]);
@@ -188,7 +189,7 @@ export function createWorkflow({now=Date.now,ttlMs=2*60*60*1000,maxWorkspaces=64
         const result=chain.verifyEnvelope(r.chain,body.signedXdr);current();
         // Record hash BEFORE attempting broadcast. An uncertain response must never trigger an automatic replacement.
         r.chain={...r.chain,state:'submission_unknown',transactionHash:result.hash,envelopeDigest:result.envelopeDigest};event('testnet_submission_attempt');
-        try{await chain.broadcast(r.chain,body.signedXdr);r.chain.state='submitted';event('testnet_submitted');}catch{ /* Reconcile the known hash, even if RPC disconnected. */ }
+        if(!deferBroadcast){try{await chain.broadcast(r.chain,body.signedXdr);r.chain.state='submitted';event('testnet_submitted');}catch{ /* Reconcile the known hash, even if RPC disconnected. */ }}
       }else if(action==='reconcile'){
         if(!['submitted','submission_unknown'].includes(r.chain?.state))fail(409,'No submitted transaction to reconcile.');
         const result=await chain.reconcile(r.chain);current();
@@ -197,5 +198,37 @@ export function createWorkflow({now=Date.now,ttlMs=2*60*60*1000,maxWorkspaces=64
       return snapshot(w,role);
     }finally{chainLocks.delete(id);}
   }
-  return {create,view,submit,review,walletChallenge,walletVerify,signChallenge,signRequest,chainAction,capabilitiesInfo};
+  // Internal persistence codec; NEVER expose to HTTP or a browser. Array ordering
+  // preserves the exact event/policy JSON serialization used for digest verification.
+  function exportWorkspace(id){
+    const w=workspaces.get(id);if(!w)fail(404,'Workspace missing.');
+    return copy({schema:'splitledger.workflow-storage.v1',id:w.id,mode:w.mode,policy:w.policy,
+      initialBalance:w.initialBalance,expiresAt:w.expiresAt,requests:[...w.requests],references:[...w.references],
+      wallets:w.wallets,challenges:[...w.challenges],keys:w.keys});
+  }
+  function restoreWorkspace(state){
+    if(!state||state.schema!=='splitledger.workflow-storage.v1'||!['simulation','testnet'].includes(state.mode)||
+      typeof state.id!=='string'||!Number.isSafeInteger(state.expiresAt)||!Array.isArray(state.keys)||state.keys.length!==2||
+      state.keys.some(k=>! /^[a-f0-9]{64}$/.test(k))||state.keys[0]===state.keys[1]||!Array.isArray(state.requests)||
+      !Array.isArray(state.references)||!Array.isArray(state.challenges)||!state.wallets||!state.policy)throw new Error('Invalid stored workspace.');
+    if(workspaces.size)throw new Error('Restore requires a fresh engine.');
+    const w=copy(state);delete w.schema;
+    if(w.mode==='simulation'){if(JSON.stringify(w.policy)!==JSON.stringify(POLICY))throw Error('Stored demo policy mismatch.');w.policy=POLICY;}w.requests=new Map(w.requests);w.references=new Set(w.references);w.challenges=new Map(w.challenges);
+    workspaces.set(w.id,w);
+    capabilities.set(w.keys[0],{workspaceId:w.id,role:'requester'});
+    capabilities.set(w.keys[1],{workspaceId:w.id,role:'reviewer'});
+  }
+  // Called only after the durable submission-attempt transaction has committed.
+  // No HTTP route exposes this method; an interrupted attempt is reconciled, not retried.
+  async function broadcastRecorded(access,id,{expectedVersion,signedXdr}){
+    const {w,role}=authorize(access,'requester');
+    if(w.mode!=='testnet'||!chainMatches(w))fail(403,'Configured guard unavailable or changed.');
+    const r=w.requests.get(id);
+    if(!r||r.version!==expectedVersion||r.chain?.state!=='submission_unknown')fail(409,'Submission state changed.');
+    const result=chain.verifyEnvelope(r.chain,signedXdr);
+    if(result.hash!==r.chain.transactionHash||result.envelopeDigest!==r.chain.envelopeDigest)fail(409,'Submission envelope changed.');
+    try{await chain.broadcast(r.chain,signedXdr);r.chain.state='submitted';r.version++;appendEvent(r,role,'testnet_submitted','signed_offchain',timestamp(),'',hash(JSON.stringify(r.chain)));}catch{ /* Known transaction hash remains recoverable. */ }
+    return snapshot(w,role);
+  }
+  return {create,view,submit,review,walletChallenge,walletVerify,signChallenge,signRequest,chainAction,capabilitiesInfo,exportWorkspace,restoreWorkspace,broadcastRecorded};
 }
