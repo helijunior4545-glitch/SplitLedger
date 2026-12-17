@@ -31,6 +31,15 @@ export const bearer = createMiddleware<AppEnv>(async (c, next) => {
   c.set("access", access);
   await next();
 });
+export const organizationBearer = createMiddleware<AppEnv>(async (c, next) => {
+  const access = c.req
+    .header("authorization")
+    ?.match(/^Bearer (sls_[a-f0-9]{64})$/)?.[1];
+  if (!access)
+    throw new ApiError(401, "AUTH_REQUIRED", "Organization session required.");
+  c.set("access", access);
+  await next();
+});
 export async function readBody<T>(
   request: Request,
   schema: z.ZodType<T>,

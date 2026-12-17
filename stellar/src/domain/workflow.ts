@@ -534,6 +534,17 @@ export function createWorkflow({
     capabilities.set(w.keys[0], { workspaceId: w.id, role: "requester" });
     capabilities.set(w.keys[1], { workspaceId: w.id, role: "reviewer" });
   }
+  // Internal only: an organization service authorizes the member before issuing a
+  // fresh, in-memory capability. It is never returned over HTTP or serialized.
+  function internalRoleAccess(id: string, role: Role): string {
+    prune();
+    const w = workspaces.get(id);
+    if (!w || w.mode !== "simulation")
+      fail(404, "Simulation workspace missing.");
+    const access = token();
+    capabilities.set(hash(access), { workspaceId: id, role });
+    return access;
+  }
   // Called only after the durable submission-attempt transaction has committed.
   // No HTTP route exposes this method; an interrupted attempt is reconciled, not retried.
   async function broadcastRecorded(
@@ -592,5 +603,6 @@ export function createWorkflow({
     exportWorkspace,
     restoreWorkspace,
     broadcastRecorded,
+    internalRoleAccess,
   };
 }

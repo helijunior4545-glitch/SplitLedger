@@ -23,6 +23,6 @@
     "test": "node --test *.test.mjs",
     "start": "node server.mjs",
     "lint": "eslint src",
-    "format:check": "prettier --check src http.test.mjs"
+    "format:check": "prettier --check src http.test.mjs iam.test.mjs"
   }
 }

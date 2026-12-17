@@ -1,6 +1,6 @@
 import type { Hono, Context } from "hono";
 import { z } from "zod";
-import { bearer, readBody } from "../middleware/http.ts";
+import { bearer, organizationBearer, readBody } from "../middleware/http.ts";
 import { json } from "../middleware/errors.ts";
 import type { AppEnv } from "../types.ts";
 type RouteHandler<T> = (
@@ -14,14 +14,23 @@ export function registry(app: Hono<AppEnv>) {
     path: string,
     operation: string,
     handler: RouteHandler<T>,
-    opts: { schema?: z.ZodType<T>; auth?: boolean; status?: number } = {},
+    opts: {
+      schema?: z.ZodType<T>;
+      auth?: boolean | "organization";
+      status?: number;
+    } = {},
   ) {
     const status = opts.status ?? 200;
     const openPath = path.replace(/:([a-zA-Z]+)/g, "{$1}");
     const entry: Record<string, unknown> = {
       operationId: operation,
       summary: operation.replaceAll("_", " "),
-      security: opts.auth ? [{ workspaceBearer: [] }] : [],
+      security:
+        opts.auth === "organization"
+          ? [{ organizationBearer: [] }]
+          : opts.auth
+            ? [{ workspaceBearer: [] }]
+            : [],
       responses: {
         [status]: { description: "Successful response" },
         400: { description: "Invalid request" },
@@ -36,15 +45,13 @@ export function registry(app: Hono<AppEnv>) {
         503: { description: "Service unavailable" },
       },
     };
-    if (path.includes(":id"))
-      entry.parameters = [
-        {
-          name: "id",
-          in: "path",
-          required: true,
-          schema: { type: "string", format: "uuid" },
-        },
-      ];
+    const params = [...path.matchAll(/:([a-zA-Z]+)/g)].map((m) => ({
+      name: m[1],
+      in: "path",
+      required: true,
+      schema: { type: "string", format: "uuid" },
+    }));
+    if (params.length) entry.parameters = params;
     if (opts.schema)
       entry.requestBody = {
         required: true,
@@ -60,7 +67,9 @@ export function registry(app: Hono<AppEnv>) {
         : (undefined as T);
       return json(await handler(c, body), status);
     };
-    if (opts.auth) app[method](path, bearer, dispatch);
+    if (opts.auth === "organization")
+      app[method](path, organizationBearer, dispatch);
+    else if (opts.auth) app[method](path, bearer, dispatch);
     else app[method](path, dispatch);
   }
   function document() {
@@ -75,6 +84,11 @@ export function registry(app: Hono<AppEnv>) {
       paths,
       components: {
         securitySchemes: {
+          organizationBearer: {
+            type: "http",
+            scheme: "bearer",
+            bearerFormat: "Opaque organization session",
+          },
           workspaceBearer: {
             type: "http",
             scheme: "bearer",

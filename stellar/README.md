@@ -164,3 +164,23 @@ Prior phase-12 verification: [CI run 50037735159](https://github.com/helijunior4
 The v1 storage codec in `src/domain/workspace-codec.ts` validates stored shape, capability hashes, reference/index uniqueness, request versions, recomputed policy previews and hash-linked audit records before hydration. It preserves the original JSON property ordering and database schema: no destructive migration or rehash is needed. A corrupt stored workspace fails closed, with a redacted storage error and rollback, rather than being silently repaired. These integrity checks detect inconsistent records; they are not authentication of the database or a substitute for database access control. Historical v1 records are expected to satisfy the original engine's invariants. There is still a separately typed boundary to the JavaScript Stellar SDK adapter.
 
 The preceding [phase 13 CI](https://github.com/helijunior4545-glitch/SplitLedger/actions/runs/50039701422) completed successfully, including PostgreSQL-backed recovery after submission and [confirmed Testnet transaction](https://stellar.expert/explorer/testnet/tx/dac965580bfb2c82ad1c1de4390b23cb3851f1a2a33cb60b64d8fee304bda44c). This is historical evidence for phase 13, not a substitute for the new phase 14 CI.
+
+## Phase 15 — organization IAM (optional, simulation only)
+
+An independent PostgreSQL-backed organization API is available under `/api/iam`. The legacy demo, Cardano product and the optional existing Testnet execution lane are unchanged. IAM is **off by default**. Enable it in a trusted deployment with a dedicated PostgreSQL database and exact public HTTPS origin (HTTP localhost is accepted for local development):
+
+```sh
+SPLITLEDGER_IAM_ENABLED=1
+SPLITLEDGER_IAM_ORIGIN=https://splitledger.example
+# Set SPLITLEDGER_WORKFLOW_DATABASE_URL to the dedicated DB secret via your deployment secret manager.
+```
+
+Migration `db/002-iam.sql` initializes separate identity, membership, invitation, session, organization-workspace and audit tables. No existing workspaces are migrated or claimed. Start the existing web server and inspect `/openapi.json` for the enabled routes.
+
+1. POST `/api/iam/challenge` with a Stellar G-address; sign the exact message with SEP-53. POST the challenge ID and signature to `/api/iam/login`. No seed, private key, balance, transaction fee or paid identity provider is needed.
+2. Use the returned `sls_` bearer session in `Authorization` for organization endpoints. It is scoped to the configured origin, expires after one hour, and is revoked by POST `/api/iam/logout`. Challenge lifetime is five minutes; only token hashes are stored.
+3. POST `/api/iam/organizations` to create an organization (owner). The owner creates an organization workspace and invites specific wallet addresses; an invited, authenticated wallet can accept the one-time code within 24 hours. Only the owner may revoke other memberships. Revoked membership is retained and cannot be reactivated in this version.
+4. The **requester** submits a simulated payment intent; the **reviewer** can approve or reject pending review; the **viewer** is read-only; the **owner** administers members, creates workspaces and reads the audit log, but cannot submit or review. No role may execute a real payment in this lane. A wallet identity is not proof of a distinct legal person.
+5. The organization audit associates successful mutations with authenticated account IDs and payment request IDs. Membership, session, and workspace locks are checked inside the same PostgreSQL transaction. Legacy workspace capability tokens never authorize organization operations; internal transient role capabilities are never exposed.
+
+There is no organization frontend yet; API clients can exercise the workflow using the documented routes. Wallet signing of organization payment intents, organization Testnet execution, invite cancellation, account recovery, role transfer, distributed rate limiting and operational retention/archival remain future work. The opt-in pilot uses bounded quotas (accounts, organizations, sessions, challenges, invitations and workspaces); the limits are not a substitute for anti-abuse or production identity governance. See the threat model.

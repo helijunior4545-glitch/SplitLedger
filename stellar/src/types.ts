@@ -6,6 +6,7 @@ import type {
   WorkspaceCreated,
   WalletChallenge,
 } from "./domain/workflow-types.ts";
+import type { Iam } from "./services/iam.ts";
 type Awaitable<T> = T | Promise<T>;
 export type WorkflowPort = {
   create: (body: WorkflowInputs["create"]) => Awaitable<WorkspaceCreated>;
@@ -49,6 +50,7 @@ export type WorkflowPort = {
     workspaceTtlHours: number;
   };
   ready?: () => Awaitable<boolean>;
+  iam?: Iam;
 };
 export type AppEnv = {
   Variables: { requestId: string; operation: string; access: string };

@@ -7,6 +7,7 @@ import { registry } from "./routes/registry.ts";
 import { workflowRoutes } from "./routes/workflow.ts";
 import { policyRoutes } from "./routes/policy.ts";
 import { systemRoutes } from "./routes/system.ts";
+import { iamRoutes } from "./routes/iam.ts";
 import { assetRoutes } from "./routes/assets.ts";
 import type { AppEnv, WorkflowPort } from "./types.ts";
 export function createApp(
@@ -32,6 +33,7 @@ export function createApp(
   systemRoutes(routes, workflow, options.metrics ? stats.snapshot : undefined);
   workflowRoutes(routes, workflow);
   policyRoutes(routes);
+  iamRoutes(routes, workflow.iam);
   app.get("/openapi.json", (c) => {
     c.set("operation", "openapi");
     return json(routes.document());

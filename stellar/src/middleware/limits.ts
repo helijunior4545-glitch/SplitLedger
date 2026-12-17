@@ -21,6 +21,7 @@ export function createLimiter({
     // Use socket peer only; forwarding headers are attacker-controlled unless a trusted proxy is configured.
     const peer = c.env?.incoming?.socket?.remoteAddress ?? "unknown";
     const sensitive =
+      c.req.path.startsWith("/api/iam/") ||
       c.req.path.includes("/wallet/") ||
       c.req.path.includes("/testnet/") ||
       c.req.path.includes("/evidence/") ||

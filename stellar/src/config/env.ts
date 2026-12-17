@@ -21,8 +21,38 @@ const schema = z
     SPLITLEDGER_RATE_LIMIT: integer(10, 10000, 240),
     SPLITLEDGER_METRICS_ENABLED: flag,
     SPLITLEDGER_REQUEST_LOGS: flag,
+    SPLITLEDGER_IAM_ENABLED: flag,
+    SPLITLEDGER_IAM_ORIGIN: z.string().url().optional(),
   })
   .superRefine((data, ctx) => {
+    if (data.SPLITLEDGER_IAM_ENABLED) {
+      if (!data.SPLITLEDGER_WORKFLOW_DATABASE_URL)
+        ctx.addIssue({
+          code: "custom",
+          path: ["SPLITLEDGER_WORKFLOW_DATABASE_URL"],
+          message: "Required for organizations",
+        });
+      const origin = data.SPLITLEDGER_IAM_ORIGIN;
+      try {
+        const url = new URL(origin ?? "");
+        if (
+          url.origin !== origin ||
+          (url.protocol !== "https:" &&
+            !(
+              url.protocol === "http:" &&
+              ["localhost", "127.0.0.1"].includes(url.hostname)
+            ))
+        )
+          throw Error();
+      } catch {
+        ctx.addIssue({
+          code: "custom",
+          path: ["SPLITLEDGER_IAM_ORIGIN"],
+          message:
+            "Expected exact HTTPS origin (localhost HTTP for development)",
+        });
+      }
+    }
     if (
       data.SPLITLEDGER_TESTNET_GUARD &&
       !data.SPLITLEDGER_WORKFLOW_DATABASE_URL
