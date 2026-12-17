@@ -1,2 +1,5 @@
 /target/
 /test_snapshots/
+
+/dist/
+/soroban-tests.log

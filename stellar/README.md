@@ -29,8 +29,8 @@ Container (optional): `docker build -f stellar/Dockerfile -t splitledger-stellar
 The policy checks exact amount units (7 decimal places), approved beneficiary and asset labels, positive spend cap, minimum remaining reserve, and the review threshold. All hard constraints take precedence over review. Input is treated as untrusted. No operation in this app can transfer funds or grant authorization. Reconciliation recalculates policy eligibility, then compares normalized reference, asset, beneficiary and amount. No state is persisted; browser session totals are not operational metrics. No personal or real financial data should be entered.
 
 ## Next phases
-1. Soroban contract candidate and specification drafted: see [Financial Guard](contracts/guard/README.md). Local compilation and execution are pending.
-2. Compile and test the candidate with the official SDK 30 and disposable SAC; generate and commit Cargo.lock before reproducible release builds. Deploy only to Testnet after passing the gate.
+1. Soroban contract candidate and specification drafted: see [Financial Guard](contracts/guard/README.md). Native tests passed on GitHub Actions (15/15).
+2. Compile and test the candidate with the official SDK 30 and disposable SAC; Use the committed Cargo.lock for the WASM build. Deploy only to Testnet after passing the gate.
 3. Implement authenticated organizations, versioned policy approval and a persistent, tenant-isolated audit ledger.
 4. Read real confirmed transaction events and reconcile against approved intent; publish actual Testnet contract IDs and transaction hashes.
 5. Add adversarial contract, API and browser tests, threat model and independent security review before any production use.
@@ -47,3 +47,7 @@ An administrator-run [Soroban host lab](lab/README.md) is available for testing 
 Export a JSON bundle containing the evaluated policy and optional reconciliation. Import it in the Evidence panel to recompute every field using the supported policy and detect inconsistent hashes, rules, decisions or observations. A consistent bundle is not proof of authenticity, completeness, authorization, or an on-chain transaction: anyone can generate a new internally consistent simulation. No external AI, service, database or wallet is required.
 
 Run `node --test stellar/*.test.mjs` for the complete web and evidence suite. The dedicated **Stellar guard validation** GitHub Actions workflow also attempts all 15 native Soroban tests and preserves the resolved Cargo.lock and test log. A successful native run is not equivalent to a WASM build or Testnet transaction.
+
+## WASM and Testnet deployment candidate (phase 5)
+
+The dedicated CI workflow pins the verified lock and toolchain, compiles the WASM using Stellar CLI, and records its digest. An explicit Testnet smoke request deploys a disposable guard and verifies persisted policy and nonce. See [the contract runbook](contracts/guard/README.md) for details and inspect workflow artifacts for evidence. The dashboard remains a simulation; no real funds or wallet are connected.

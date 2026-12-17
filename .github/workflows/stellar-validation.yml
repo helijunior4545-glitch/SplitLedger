@@ -6,6 +6,11 @@ on:
       - 'stellar/**'
       - '.github/workflows/stellar-validation.yml'
   workflow_dispatch:
+    inputs:
+      testnet_deploy:
+        description: Deploy a disposable guard to Stellar Testnet
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -16,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
+      RUSTUP_TOOLCHAIN: '1.100.1'
       CARGO_BUILD_JOBS: '2'
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
@@ -34,21 +40,20 @@ jobs:
           python3 -m unittest discover -s stellar/lab -p 'test_*.py'
       - name: Rust toolchain
         run: |
-          rustup update stable --no-self-update
-          rustc +stable --version
-          cargo +stable --version
+          rustup toolchain install 1.100.1 --profile minimal --target wasm32v1-none
+          rustc --version
+          cargo --version
       - name: Resolve dependencies
         working-directory: stellar/contracts/guard
         run: |
-          if [ ! -f Cargo.lock ]; then cargo +stable generate-lockfile; fi
-          cargo +stable fetch --locked
+          cargo fetch --locked
           sha256sum Cargo.lock
       - name: Execute Soroban native tests
         working-directory: stellar/contracts/guard
         shell: bash
         run: |
           set -o pipefail
-          cargo +stable test --locked --offline --lib -- --test-threads=1 2>&1 | tee soroban-tests.log
+          cargo test --locked --offline --lib -- --test-threads=1 2>&1 | tee soroban-tests.log
           grep -E '^test result: ok\. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;' soroban-tests.log
       - name: Preserve lock and native test results
         if: always()
@@ -60,3 +65,65 @@ jobs:
             stellar/contracts/guard/soroban-tests.log
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Install checksum-pinned Stellar CLI
+        shell: bash
+        run: |
+          cli_dir="$RUNNER_TEMP/splitledger-stellar-cli"
+          mkdir -p "$cli_dir"
+          curl --fail --silent --show-error --location --retry 3             https://github.com/stellar/stellar-cli/releases/download/v30.1.0/stellar-cli_30.1.0_amd64.deb             -o "$cli_dir/stellar.deb"
+          echo "f4c5fdc161ee6945da9983ea29ed1573cbc57b35856534e9f35a5a7fc31a5bc6  $cli_dir/stellar.deb" | sha256sum --check
+          dpkg-deb -x "$cli_dir/stellar.deb" "$cli_dir/extracted"
+          bin=$(find "$cli_dir/extracted" -type f -name stellar -print)
+          test -n "$bin"
+          test -x "$bin"
+          echo "$(dirname "$bin")" >> "$GITHUB_PATH"
+          "$bin" --version
+      - name: Compile optimized Soroban WASM
+        working-directory: stellar/contracts/guard
+        env:
+          CARGO_NET_OFFLINE: 'true'
+        run: |
+          mkdir -p dist
+          stellar contract build --locked --out-dir dist
+          test -s dist/splitledger_guard.wasm
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          wasm = pathlib.Path("dist/splitledger_guard.wasm").read_bytes()
+          assert wasm[:8] == b"\x00asm\x01\x00\x00\x00", "not a WebAssembly v1 module"
+          manifest = {
+              "schema": "splitledger.wasm-build.v1",
+              "commit": os.environ["GITHUB_SHA"],
+              "wasm_sha256": hashlib.sha256(wasm).hexdigest(),
+              "wasm_bytes": len(wasm),
+              "cargo_lock_sha256": hashlib.sha256(pathlib.Path("Cargo.lock").read_bytes()).hexdigest(),
+              "rust": subprocess.check_output(["rustc", "--version"], text=True).strip(),
+              "stellar_cli": subprocess.check_output(["stellar", "--version"], text=True).strip(),
+              "native_tests": 15,
+              "network": "not_deployed"
+          }
+          pathlib.Path("dist/build-manifest.json").write_text(json.dumps(manifest, indent=2)+"\n")
+          print(json.dumps(manifest, indent=2))
+          PY
+      - name: Preserve verified WASM candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: stellar-guard-wasm
+          path: |
+            stellar/contracts/guard/dist/splitledger_guard.wasm
+            stellar/contracts/guard/dist/build-manifest.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Deploy disposable guard to Testnet
+        if: (github.event_name == 'workflow_dispatch' && inputs.testnet_deploy) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[testnet-smoke]'))
+        timeout-minutes: 8
+        working-directory: stellar/contracts/guard
+        run: bash scripts/testnet-deploy.sh dist/splitledger_guard.wasm dist/testnet-deployment.json
+      - name: Preserve Testnet deployment evidence
+        if: (github.event_name == 'workflow_dispatch' && inputs.testnet_deploy) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[testnet-smoke]'))
+        uses: actions/upload-artifact@v4
+        with:
+          name: stellar-testnet-deployment
+          path: stellar/contracts/guard/dist/testnet-deployment.json
+          if-no-files-found: error
+          retention-days: 30

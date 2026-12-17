@@ -1,6 +1,6 @@
 # Financial Guard — Soroban contract candidate (phase 2)
 
-**Status: source and test cases only.** Rust, Cargo and Stellar CLI were unavailable in the editing environment. The contract has not been compiled, run, audited, deployed or connected to the preview UI. No real funds have moved. There are no contract IDs or transaction hashes yet.
+**Status:** all 15 native Soroban tests passed at commit `465651cea84a596a0857863c22be60491be26930` in [GitHub Actions](https://github.com/helijunior4545-glitch/SplitLedger/actions/runs/49961997207). The dependency lock from that run is now committed. WASM build and disposable Testnet deployment verification are performed by the dedicated workflow; inspect its artifacts for actual results. The contract is unaudited and not connected to the web preview. No real funds have moved.
 
 ## Purpose and trust boundary
 
@@ -30,14 +30,14 @@ SDK fixed to `30.0.0`, matching Protocol 30. The SDF states SDK 30 requires Stel
 
 ```sh
 rustup target add wasm32v1-none
-cargo test --manifest-path stellar/contracts/guard/Cargo.toml
+cargo test --locked --manifest-path stellar/contracts/guard/Cargo.toml
 cd stellar/contracts/guard
-stellar contract build
+stellar contract build --locked
 ```
 
 Do not publish a release artifact until the test suite passes, Cargo.lock has been generated and committed, the WASM is built using the official CLI, and its digest is recorded. The documented commands require network access to dependencies on the first run. No deployment or signing commands run automatically.
 
-Test cases cover exact balances, wrong asset, denied beneficiary, zero/negative/oversized amounts, actual reserve shortfall and boundary, missing treasury authorization, threshold requiring reviewer authorization, expiry, zero reference, replay and duplicate reference, failed SAC transfer rollback, and constructor rejection. These are authored tests, not executed evidence. Account-based trustline paths and archived-reference restoration must still be validated on testnet.
+Test cases cover exact balances, wrong asset, denied beneficiary, zero/negative/oversized amounts, actual reserve shortfall and boundary, missing treasury authorization, threshold requiring reviewer authorization, expiry, zero reference, replay and duplicate reference, failed SAC transfer rollback, and constructor rejection. The native tests passed in the linked run; the Testnet deployment and any payment execution require separate evidence. Account-based trustline paths and archived-reference restoration must still be validated on testnet.
 
 ## Official references
 
@@ -45,3 +45,11 @@ Test cases cover exact balances, wrong asset, denied beneficiary, zero/negative/
 - https://docs.rs/soroban-sdk/30.0.0/soroban_sdk/
 - https://developers.stellar.org/docs/build/guides/testing
 - https://developers.stellar.org/docs/tools/cli/cookbook/restore-contract-storage
+
+## CI build and disposable Testnet deployment
+
+The workflow pins Rust 1.100.1, SDK 30.0.0, the verified Cargo.lock and Stellar CLI 30.1.0 (release package SHA-256 checked before extraction). It requires the native tests before building the optimized WASM with the official CLI. The build artifact contains the WASM and a manifest with commit, compiler versions, lock digest and WASM digest. This is a candidate, not an audited or independently reproduced release.
+
+To request the optional Testnet-only smoke, use the workflow dispatch input `testnet_deploy` or an explicit `[testnet-smoke]` marker in the push commit message. The script generates new disposable identities in an isolated temporary directory, uses the faucet for the treasury, deploys the WASM against the native XLM SAC, and reads back the policy and initial nonce. Only public deployment metadata is retained. No production credentials, mainnet calls, or payments are made. The source code and Testnet artifacts are public; Testnet may reset.
+
+A successful deployment/read-back is not evidence of a successful payment. The next milestone is to validate settlement and reconciliation of genuine Testnet events.
