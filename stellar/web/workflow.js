@@ -1,7 +1,8 @@
+import {connectWallet,signWalletMessage} from './wallet-adapter.mjs';
 const $=id=>document.getElementById(id);
 let access=null,snapshot=null,busy=false;
-const states={pending_review:'Pending review',ready_for_signing:'Ready for signing · demo',blocked:'Policy blocked',rejected:'Rejected'};
-const signs={pending_review:'review',ready_for_signing:'pass',blocked:'fail',rejected:'fail'};
+const states={pending_review:'Pending review',ready_for_signing:'Ready for signing · demo',signed_offchain:'Signed off-chain',blocked:'Policy blocked',rejected:'Rejected'};
+const signs={pending_review:'review',ready_for_signing:'pass',signed_offchain:'pass',blocked:'fail',rejected:'fail'};
 const fmt=value=>String(value).replace(/(\.\d*?[1-9])0+$|\.0+$/,'$1');
 function node(tag,text,cls){
   const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;
@@ -29,9 +30,12 @@ function render(data){
   $('wf-entry').hidden=true;$('wf-active').hidden=false;$('wf-request').hidden=role!=='requester';
   $('wf-role').textContent=role==='requester'?'Requester':'Reviewer';
   $('wf-expiry').textContent='Expires '+new Date(data.expiresAt).toLocaleTimeString();
+  const wallet=data.wallets[role];
+  $('wf-wallet-address').textContent=wallet?'Verified address: '+wallet.address:'No wallet bound to this role.';
+  $('wf-wallet-connect').disabled=Boolean(wallet);
   $('wf-balance').textContent=fmt(data.availableBalance);
   $('wf-pending').textContent=data.requests.filter(r=>r.status==='pending_review').length;
-  $('wf-ready').textContent=data.requests.filter(r=>r.status==='ready_for_signing').length;
+  $('wf-ready').textContent=data.requests.filter(r=>['ready_for_signing','signed_offchain'].includes(r.status)).length;
   $('wf-blocked').textContent=data.requests.filter(r=>['blocked','rejected'].includes(r.status)).length;
   const queue=$('wf-queue');queue.replaceChildren();
   if(!data.requests.length){queue.append(node('p','No payment requests yet.','muted'));return;}
@@ -61,6 +65,20 @@ function render(data){
         actions.append(button);
       }card.append(actions);
     }
+    if(['ready_for_signing','signed_offchain'].includes(r.status)){
+      card.append(node('p','Wallet signatures: '+Object.keys(r.walletSignatures).length+'/'+r.requiredSigners.length+' · '+r.requiredSigners.map(signer=>signer+(r.walletSignatures[signer]?' ✓':' pending')).join(' · '),'muted'));
+      if(r.status==='signed_offchain')card.append(node('p','Intent signed off-chain. No transaction submitted.','muted'));
+      if(r.status==='ready_for_signing'&&r.requiredSigners.includes(role)&&!r.walletSignatures[role]){
+        const button=node('button','Sign off-chain intent','primary');button.type='button';button.disabled=!wallet;
+        button.addEventListener('click',()=>perform(async()=>{
+          const path='/api/workflow/requests/'+r.id;
+          const c=await api(path+'/sign-challenge',{expectedVersion:r.version});
+          const signature=await signWalletMessage(window.freighterApi,wallet.address,c.message);
+          render(await api(path+'/sign',{expectedVersion:r.version,challengeId:c.challengeId,signature}));
+          message('Wallet signature verified. No funds moved.');
+        }));card.append(button);
+      }
+    }
     queue.append(card);
   }
 }
@@ -85,6 +103,13 @@ $('wf-join').addEventListener('submit',event=>{
     access=code;clearCodes();$('wf-join').reset();render(data);message('Workspace joined as '+data.identity.role+'.');
   });
 });
+$('wf-wallet-connect').addEventListener('click',()=>perform(async()=>{
+  const address=await connectWallet(window.freighterApi);
+  const c=await api('/api/workflow/wallet/challenge',{address});
+  const signature=await signWalletMessage(window.freighterApi,address,c.message);
+  render(await api('/api/workflow/wallet/verify',{challengeId:c.challengeId,signature}));
+  message('Wallet ownership proof verified for this role.');
+}));
 $('wf-hide-codes').addEventListener('click',clearCodes);
 $('wf-leave').addEventListener('click',()=>{if(!busy){reset();message('Workspace left. Use its saved access code to rejoin before expiry.');}});
 $('wf-refresh').addEventListener('click',()=>perform(async()=>{render(await api('/api/workflow'));message('Queue refreshed.');}));

@@ -1,10 +1,12 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { amount, evaluate, POLICY, units } from './policy.mjs';
 
+import {isStellarAddress,verifySep53} from './wallet.mjs';
+
 const hash = text => createHash('sha256').update(text).digest('hex');
 const token = () => 'slw_'+randomBytes(32).toString('hex');
 const INITIAL_BALANCE = '18000.0000000';
-const RESERVED = new Set(['pending_review','ready_for_signing']);
+const RESERVED = new Set(['pending_review','ready_for_signing','signed_offchain']);
 export class WorkflowError extends Error {
   constructor(status, message){super(message);this.status=status;}
 }
@@ -15,16 +17,16 @@ function shape(body, required, optional=[]){
     Object.keys(body).some(k=>![...required,...optional].includes(k)))fail(400,'Invalid workflow request fields.');
 }
 const copy = value => structuredClone(value);
-function appendEvent(request, role, action, previousStatus, timestamp, note=''){
+function appendEvent(request, role, action, previousStatus, timestamp, note='', proofDigest=null){
   const event={sequence:request.events.length+1,requestId:request.id,
     actorRole:role,action,previousStatus,status:request.status,version:request.version,
     policyDigest:request.preview.evidenceDigest,timestamp,note,
-    previousDigest:request.events.at(-1)?.digest??null};
+    previousDigest:request.events.at(-1)?.digest??null,...(proofDigest?{proofDigest}:{})};
   request.events.push({...event,digest:hash(JSON.stringify(event))});
 }
 
 /**
- * Bounded, ephemeral capability-scoped demo. No wallet, mainnet, database or
+ * Bounded, ephemeral capability-scoped demo. Off-chain wallet proofs only. No mainnet, database or
  * payment execution. The roles are distinct bearer capabilities, not verified people.
  */
 export function createWorkflow({now=Date.now,ttlMs=2*60*60*1000,maxWorkspaces=64,maxRequests=50}={}){
@@ -53,7 +55,7 @@ export function createWorkflow({now=Date.now,ttlMs=2*60*60*1000,maxWorkspaces=64
     const requests=[...w.requests.values()].reverse();
     return copy({schema:'splitledger.workflow.v1',mode:'simulation',executionEnabled:false,
       identity:{workspaceId:w.id,role},expiresAt:new Date(w.expiresAt).toISOString(),
-      policy:POLICY,initialBalance:INITIAL_BALANCE,availableBalance:amount(available(w)),requests});
+      wallets:w.wallets,policy:POLICY,initialBalance:INITIAL_BALANCE,availableBalance:amount(available(w)),requests});
   }
   function create(body){
     shape(body,[]);
@@ -61,7 +63,7 @@ export function createWorkflow({now=Date.now,ttlMs=2*60*60*1000,maxWorkspaces=64
     if(workspaces.size>=maxWorkspaces)fail(503,'Demo workspace capacity reached. Try again after existing workspaces expire.');
     const id=randomUUID(), requesterCode=token(), reviewerCode=token();
     const keys=[hash(requesterCode),hash(reviewerCode)];
-    const w={id,expiresAt:now()+ttlMs,requests:new Map(),references:new Set(),keys};
+    const w={id,expiresAt:now()+ttlMs,requests:new Map(),references:new Set(),wallets:{requester:null,reviewer:null},challenges:new Map(),keys};
     workspaces.set(id,w);
     capabilities.set(keys[0],{workspaceId:id,role:'requester'});
     capabilities.set(keys[1],{workspaceId:id,role:'reviewer'});
@@ -78,7 +80,7 @@ export function createWorkflow({now=Date.now,ttlMs=2*60*60*1000,maxWorkspaces=64
     const reference=preview.intent.reference.toUpperCase();
     if(w.references.has(reference))fail(409,'Payment reference already exists.');
     const status=({blocked:'blocked',eligible:'ready_for_signing',review_required:'pending_review'})[preview.decision];
-    const r={id:randomUUID(),version:1,status,preview,createdAt:timestamp(),events:[]};
+    const r={id:randomUUID(),version:1,status,preview,createdAt:timestamp(),events:[],requiredSigners:preview.decision==='review_required'?['requester','reviewer']:['requester'],walletSignatures:{}};
     appendEvent(r,role,'submitted',null,r.createdAt);
     w.requests.set(r.id,r);w.references.add(reference);
     return snapshot(w,role);
@@ -99,5 +101,62 @@ export function createWorkflow({now=Date.now,ttlMs=2*60*60*1000,maxWorkspaces=64
     appendEvent(r,role,body.decision==='approve'?'approved':'rejected',previous,timestamp(),body.note??'');
     return snapshot(w,role);
   }
-  return {create,view,submit,review};
+  function issue(w,role,scope,address,fields){
+    const challengeId=randomUUID(),expiresAt=new Date(Math.min(w.expiresAt,now()+300000)).toISOString();
+    const message=['SplitLedger off-chain demo '+(scope.startsWith('bind:')?'wallet binding':'payment intent (not a transaction)'),
+      'Network context: Stellar Testnet (off-chain only)','Workspace: '+w.id,'Role: '+role,'Address: '+address,
+      'Challenge: '+challengeId,'Expires: '+expiresAt,...fields].join('\n');
+    const challenge={challengeId,expiresAt,address,message};w.challenges.set(scope,challenge);return copy(challenge);
+  }
+  function verifyChallenge(w,scope,body){
+    const c=w.challenges.get(scope);
+    if(!c||c.challengeId!==body.challengeId||Date.parse(c.expiresAt)<=now())fail(409,'Challenge expired or replaced.');
+    if(!verifySep53(c.address,c.message,body.signature))fail(400,'Invalid wallet signature.');
+    return {...c,signature:body.signature,verifiedAt:timestamp()};
+  }
+  function checkBinding(w,role,address){
+    if(w.wallets[role])fail(409,'Role wallet already bound.');
+    if(Object.values(w.wallets).some(wallet=>wallet?.address===address))fail(409,'Each role requires a distinct wallet.');
+  }
+  function walletChallenge(access,body){
+    const {w,role}=authorize(access);shape(body,['address']);
+    if(!isStellarAddress(body.address))fail(400,'Valid Stellar G-address required.');
+    checkBinding(w,role,body.address);return issue(w,role,'bind:'+role,body.address,[]);
+  }
+  function walletVerify(access,body){
+    const {w,role}=authorize(access);shape(body,['challengeId','signature']);
+    const scope='bind:'+role,proof=verifyChallenge(w,scope,body);checkBinding(w,role,proof.address);
+    w.challenges.delete(scope);w.wallets[role]={address:proof.address,proof};
+    return snapshot(w,role);
+  }
+  function signingRequest(w,role,id,version){
+    const r=w.requests.get(id);if(!r)fail(404,'Request not found.');
+    if(r.version!==version||r.status!=='ready_for_signing')fail(409,'Request changed or is not ready for signing.');
+    if(!r.requiredSigners.includes(role))fail(403,'Role not required for this request.');
+    if(r.walletSignatures[role])fail(409,'Role already signed.');
+    if(!w.wallets[role])fail(409,'Bind a wallet before signing.');
+    return r;
+  }
+  function signChallenge(access,id,body){
+    const {w,role}=authorize(access);shape(body,['expectedVersion']);
+    const r=signingRequest(w,role,id,body.expectedVersion),i=r.preview.intent;
+    const scope='sign:'+role+':'+id;
+    const challenge=issue(w,role,scope,w.wallets[role].address,[
+      'Request: '+id,'Version: '+r.version,'Reference: '+i.reference,'Beneficiary: '+i.recipient,
+      'Asset: '+i.asset,'Amount: '+i.amount,'Policy digest: '+r.preview.evidenceDigest,
+      'Prior event digest: '+r.events.at(-1).digest,'No funds will move.']);
+    w.challenges.get(scope).version=r.version;return challenge;
+  }
+  function signRequest(access,id,body){
+    const {w,role}=authorize(access);shape(body,['expectedVersion','challengeId','signature']);
+    const r=signingRequest(w,role,id,body.expectedVersion),scope='sign:'+role+':'+id;
+    if(w.challenges.get(scope)?.version!==r.version)fail(409,'Challenge does not match request version.');
+    const proof=verifyChallenge(w,scope,body);
+    if(proof.address!==w.wallets[role].address)fail(409,'Wallet binding changed.');
+    w.challenges.delete(scope);r.walletSignatures[role]=proof;
+    const previous=r.status;if(r.requiredSigners.every(signer=>r.walletSignatures[signer]))r.status='signed_offchain';
+    r.version++;appendEvent(r,role,'wallet_signed',previous,timestamp(),'',hash(JSON.stringify(proof)));
+    return snapshot(w,role);
+  }
+  return {create,view,submit,review,walletChallenge,walletVerify,signChallenge,signRequest};
 }

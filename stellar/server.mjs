@@ -7,7 +7,7 @@ import { createWorkflow, WorkflowError } from './workflow.mjs';
 const workflow = createWorkflow();
 const testnetArchive = await loadArchive().catch(error => { console.error(error.message); return null; });
 const dualArchive = await loadDualArchive().catch(error => { console.error(error.message); return null; });
-const files={'/':['index.html','text/html'], '/style.css':['style.css','text/css'], '/app.js':['app.js','text/javascript'], '/workflow.js':['workflow.js','text/javascript']};
+const files={'/':['index.html','text/html'], '/style.css':['style.css','text/css'], '/app.js':['app.js','text/javascript'], '/workflow.js':['workflow.js','text/javascript'], '/wallet-adapter.mjs':['wallet-adapter.mjs','text/javascript'], '/vendor/varial-7.0.0.js':['vendor/varial-7.0.0.js','text/javascript']};
 const assets=new Map(await Promise.all(Object.entries(files).map(async ([url,[name,type]])=>[url,{type,body:await readFile(new URL('./web/'+name,import.meta.url))}])));
 function json(res,status,body){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify(body));}
 async function readJson(req){
@@ -34,8 +34,10 @@ export const server=createServer(async(req,res)=>{
     if(req.method==='POST'){
       if(path==='/api/workflow/workspaces')return json(res,201,workflow.create(await readJson(req)));
       if(path==='/api/workflow/requests')return json(res,201,workflow.submit(access,await readJson(req)));
-      const match=path.match(/^\/api\/workflow\/requests\/([0-9a-f-]{36})\/review$/);
-      if(match)return json(res,200,workflow.review(access,match[1],await readJson(req)));
+      if(path==='/api/workflow/wallet/challenge')return json(res,200,workflow.walletChallenge(access,await readJson(req)));
+      if(path==='/api/workflow/wallet/verify')return json(res,200,workflow.walletVerify(access,await readJson(req)));
+      const match=path.match(/^\/api\/workflow\/requests\/([0-9a-f-]{36})\/(review|sign-challenge|sign)$/);
+      if(match)return json(res,200,workflow[({review:'review','sign-challenge':'signChallenge',sign:'signRequest'})[match[2]]](access,match[1],await readJson(req)));
     }
     if(req.method==='POST'&&['/api/evaluate','/api/reconcile','/api/evidence/verify'].includes(path)){
       const body=await readJson(req);

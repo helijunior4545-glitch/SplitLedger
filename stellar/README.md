@@ -21,12 +21,12 @@ Container (optional): `docker build -f stellar/Dockerfile -t splitledger-stellar
 ## Demo
 - Evaluate a 4,200-unit payment to Vendor Alpha; the preview is eligible.
 - Try a policy violation; the recipient and transfer amount checks fail.
-- Use 5,000 as amount for an additional authorization requirement; no approval mechanism is implemented.
+- Use 5,000 as amount for an additional authorization requirement; the preview itself does not approve the request; use the Payment workspace below.
 - Reconcile a manual observation against the last evaluated intent; change its amount to demonstrate mismatch.
 - Export the generated report JSON with a deterministic digest.
 
 ## Invariants
-The policy checks exact amount units (7 decimal places), approved beneficiary and asset labels, positive spend cap, minimum remaining reserve, and the review threshold. All hard constraints take precedence over review. Input is treated as untrusted. No operation in this app can transfer funds or grant authorization. Reconciliation recalculates policy eligibility, then compares normalized reference, asset, beneficiary and amount. No state is persisted; browser session totals are not operational metrics. No personal or real financial data should be entered.
+The policy checks exact amount units (7 decimal places), approved beneficiary and asset labels, positive spend cap, minimum remaining reserve, and the review threshold. All hard constraints take precedence over review. Input is treated as untrusted. No operation in this app can transfer funds or grant on-chain authorization. Reconciliation recalculates policy eligibility, then compares normalized reference, asset, beneficiary and amount. No state is persisted; browser session totals are not operational metrics. No personal or real financial data should be entered.
 
 ## Next phases
 1. Soroban contract candidate and specification drafted: see [Financial Guard](contracts/guard/README.md). Native tests passed on GitHub Actions (15/15).
@@ -70,20 +70,33 @@ The historical proof works offline with the included archive. Explorer availabil
 
 ## Dual authorization pilot (phase 8)
 
-The opt-in Testnet CI workflow exercises a payment at the review threshold using two independent disposable identities, without altering the smart contract. See the [contract runbook](contracts/guard/README.md). The pilot succeeded in [run 50003099179](https://github.com/helijunior4545-glitch/SplitLedger/actions/runs/50003099179). A 50 XLM reviewed payment was confirmed (ledger 6293968, nonce 1 → 2). The treasury signed the transaction and the distinct reviewer signed the Soroban authorization; both disposable keys were controlled by the CI runner, not separate humans. The original evidence is archived in [testnet/dual/](testnet/dual/) and displayed in the dashboard via `GET /api/testnet/dual-evidence`. No live wallet or approval workflow has been added. The [transaction](https://stellar.expert/explorer/testnet/tx/a4913c1ee29cf30ad9a8c405dde080e942e89ddca13f5f0c86dc97508bb6fa1a) and CI record are independently inspectable.
+The opt-in Testnet CI workflow exercises a payment at the review threshold using two independent disposable identities, without altering the smart contract. See the [contract runbook](contracts/guard/README.md). The pilot succeeded in [run 50003099179](https://github.com/helijunior4545-glitch/SplitLedger/actions/runs/50003099179). A 50 XLM reviewed payment was confirmed (ledger 6293968, nonce 1 → 2). The treasury signed the transaction and the distinct reviewer signed the Soroban authorization; both disposable keys were controlled by the CI runner, not separate humans. The original evidence is archived in [testnet/dual/](testnet/dual/) and displayed in the dashboard via `GET /api/testnet/dual-evidence`. At this phase no live wallet or approval workflow had been added; see phases 9–10. The [transaction](https://stellar.expert/explorer/testnet/tx/a4913c1ee29cf30ad9a8c405dde080e942e89ddca13f5f0c86dc97508bb6fa1a) and CI record are independently inspectable.
 
 
 ## Payment workspace — role-separated demonstration (phase 9)
 
 The dashboard now has a working two-role payment queue. Start with `node stellar/server.mjs` and open `http://localhost:8000`. Create a workspace, save its two randomly generated access codes and share only the reviewer code with another browser. Submit a 5,000 DEMO_USDC request in the requester workspace, then join the same workspace in the other browser with the reviewer code and approve or reject it. Use Refresh to see the current server state. A lower eligible amount becomes ready for demo signing immediately; a policy-blocked request cannot be approved. No transaction is created or submitted.
 
-The backend enforces capability scope, not browser-selected roles. Request fields are immutable after submission, and reference uniqueness is case-insensitive within a workspace. Approval or rejection requires the reviewer capability and the currently observed version. Pending and ready requests reserve the same simulated treasury balance (18,000 demo units), so cumulative requests cannot erode the 2,500 reserve; rejecting a pending request releases its reservation. Every transition records role, policy digest, version, timestamp and a linked event fingerprint. The exported snapshot contains no generated access codes. The hashes are consistency fingerprints, not digital signatures or independent attestations.
+The backend enforces capability scope, not browser-selected roles. Request fields are immutable after submission, and reference uniqueness is case-insensitive within a workspace. Approval or rejection requires the reviewer capability and the currently observed version. Pending and ready requests reserve the same simulated treasury balance (18,000 demo units), so cumulative requests cannot erode the 2,500 reserve; rejecting a pending request releases its reservation. Every transition records role, policy digest, version, timestamp and a linked event fingerprint. The exported snapshot contains no generated access codes. The event hashes are consistency fingerprints, not digital signatures or independent attestations. Phase 10 adds separate wallet proofs.
 
 API (JSON only):
 - `POST /api/workflow/workspaces` with `{}` creates requester/reviewer bearer codes and a scoped workspace.
 - `GET /api/workflow` returns the workspace visible to the supplied `Authorization: Bearer <code>`.
 - `POST /api/workflow/requests` with reference, recipient, asset, amount (all strings) requires the requester code; balance and policy are server-owned.
 - `POST /api/workflow/requests/:id/review` with decision (`approve` or `reject`), expectedVersion (integer), and optional note (up to 160 characters) requires the reviewer code.
-- There is intentionally no execute, custody, signing or real settlement endpoint.
+- There is intentionally no execute, custody or real settlement endpoint. Off-chain signing was added in phase 10.
 
 Limits and deployment: this is a process-local, bounded demonstration (64 workspaces, 50 requests per workspace, two-hour expiry, all state lost on restart), not an enterprise IAM or durable ledger. Codes are bearer secrets shown once at creation and not persisted in browser storage; do not use production credentials or sensitive payment data. The creator initially sees both codes, so two roles do not prove two independent humans. Use HTTPS if exposing outside localhost. This demo is best run in a single replica; no database or paid services are needed. For a production workflow, implement authenticated organizations, member enrollment/revocation, durable transactional storage, deployment-specific rate limits, and separate wallet signatures tied to the exact approved intent and fresh on-chain policy. No live Testnet state is used in this queue. Historical on-chain proofs remain independently accessible below it.
+
+
+## Wallet-signed payment intents (phase 10)
+
+The demo workspace supports Varial/Freighter-compatible wallets using SEP-53 Ed25519 signed messages. Each role binds a different Stellar G-address by signing a short-lived, random, workspace- and role-specific challenge. Select Stellar Testnet in the extension. The requester submits a request, the reviewer approves a threshold-sized payment, and the required roles sign the exact approved intent using their bound wallets. After the first signature, refresh the other role's queue before signing. A below-threshold request requires only the requester signature.
+
+The server validates the StrKey checksum and canonical base64 signature, scoped challenge, expiry, role, request version, wallet address and approval history. Each signature covers the request ID, amount, asset, recipient, reference, policy fingerprint and prior event digest. Proofs are exported alongside hash-linked events. A fully signed request becomes `signed_offchain` and retains its simulated reserve; this is NOT a settlement. Replays and stale challenges fail. Each scope has at most one outstanding challenge (5-minute expiry).
+
+Additional JSON endpoints (same bearer authentication):
+- `POST /api/workflow/wallet/challenge` with address; `POST /api/workflow/wallet/verify` with challengeId and signature.
+- `POST /api/workflow/requests/:id/sign-challenge` with expectedVersion; `POST /api/workflow/requests/:id/sign` with expectedVersion, challengeId and signature.
+
+The SDK is pinned and self-hosted: `@stellar/varial-sdk@7.0.0`, unmodified UMD bundle SHA-256 `13b83ece9af439c4cd8eef69e6a0ce41ca3ec386ef588312aa433a897a2dc73c`. See [license](web/vendor/VARIAL-LICENSE.txt) and [notice](web/vendor/VARIAL-NOTICE.md). No paid API, CDN, wallet seed, or funds are required. The server checks proofs independently of the extension; the selected network is a browser UX check, not an on-chain fact attested by a SEP-53 signature. These proofs establish possession of signing keys, not legal identity, account authority, signer weights, or Soroban authorization. No RPC query, transaction construction, broadcasting or new on-chain receipt occurs. The process-local workspace limits from phase 9 still apply; use disposable Testnet keys and non-sensitive demo data. Real extension interaction requires manual browser verification; automated tests use generated keys, official SEP-53 vectors and a mocked extension API.

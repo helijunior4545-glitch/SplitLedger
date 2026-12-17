@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>SplitLedger | Financial control</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script><script type="module" src="/workflow.js"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>SplitLedger | Financial control</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script><script defer src="/vendor/varial-7.0.0.js"></script><script type="module" src="/workflow.js"></script></head>
 <body>
 <div class="layout">
 <aside class="sidebar">
@@ -22,7 +22,8 @@
     <div id="wf-active" hidden>
       <div class="wf-toolbar"><div><span class="tag" id="wf-role"></span><small id="wf-expiry" class="muted"></small></div><div class="actions"><button id="wf-refresh" class="secondary" type="button">Refresh</button><button id="wf-export" class="secondary" type="button">Export history</button><button id="wf-leave" class="secondary" type="button">Leave</button></div></div>
       <div class="wf-invite" id="wf-invite" hidden><p class="muted">Save these codes now. They are shown only when the workspace is created. Share only the reviewer code for review.</p><div class="fields"><label>Requester access code<input id="wf-requester-code" readonly autocomplete="off"></label><label>Reviewer access code<input id="wf-reviewer-code" readonly autocomplete="off"></label></div><button class="secondary" type="button" id="wf-hide-codes">Hide codes</button></div>
-      <div class="policy-grid wf-metrics"><div><small>Available demo balance</small><strong id="wf-balance">—</strong></div><div><small>Pending review</small><strong id="wf-pending">0</strong></div><div><small>Ready for signing</small><strong id="wf-ready">0</strong></div><div><small>Blocked / rejected</small><strong id="wf-blocked">0</strong></div></div>
+      <div class="wf-entry-card"><h3>Wallet authorization</h3><p id="wf-wallet-address" class="muted">No wallet bound to this role.</p><button id="wf-wallet-connect" class="secondary" type="button">Bind Testnet wallet</button><p class="muted">Signs off-chain messages only. No tokens, transaction or seed phrase required.</p></div>
+      <div class="policy-grid wf-metrics"><div><small>Available demo balance</small><strong id="wf-balance">—</strong></div><div><small>Pending review</small><strong id="wf-pending">0</strong></div><div><small>Ready / signed off-chain</small><strong id="wf-ready">0</strong></div><div><small>Blocked / rejected</small><strong id="wf-blocked">0</strong></div></div>
       <form id="wf-request" hidden><h3>New payment request</h3><div class="fields"><label>Reference<input name="reference" required maxlength="64" placeholder="INV-2026-002"></label><label>Beneficiary<select name="recipient"><option value="vendor-alpha">Vendor Alpha</option><option value="vendor-beta">Vendor Beta</option><option value="unapproved-vendor">Unapproved vendor</option></select></label><label>Amount (DEMO_USDC)<input name="amount" required inputmode="decimal" value="5000.00"></label></div><button class="primary" type="submit">Submit request ↗</button></form>
       <h3>Payment queue</h3><div id="wf-queue" class="wf-queue"></div>
     </div>
