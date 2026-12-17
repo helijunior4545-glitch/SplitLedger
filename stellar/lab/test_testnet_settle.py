@@ -53,10 +53,10 @@ a=sys.argv[1:]
 assert a[-1]=="https://soroban-testnet.stellar.org"
 request=json.loads(a[a.index("--data")+1]); method=request["method"]
 if method=="getNetwork": result={"passphrase":"Test SDF Network ; September 2015"}
-elif method=="getLatestLedger": result={"sequence":100}
+elif method=="getLatestLedger": result={"sequence":100,"metadataXdr":"A"*200000}
 elif method=="getTransaction":
     assert request["params"]["hash"]=="a"*64
-    result={"status":"FAILED" if os.environ.get("BAD_TX") else "SUCCESS","ledger":101}
+    result={"status":"FAILED" if os.environ.get("BAD_TX") else "SUCCESS","ledger":101,"resultMetaXdr":"A"*200000}
 else: raise AssertionError(method)
 print(json.dumps({"result":result}))
 '''

@@ -18,10 +18,10 @@ rpc() {
   curl --silent --show-error --fail --max-time 25 --retry 2 \
     -H 'Content-Type: application/json' --data "$1" https://soroban-testnet.stellar.org
 }
-network=$(rpc '{"jsonrpc":"2.0","id":1,"method":"getNetwork"}')
-python3 - "$network" <<'PY'
+rpc '{"jsonrpc":"2.0","id":1,"method":"getNetwork"}' > network.json
+python3 - network.json <<'PY'
 import json,sys
-assert json.loads(sys.argv[1])["result"]["passphrase"] == "Test SDF Network ; September 2015"
+assert json.load(open(sys.argv[1]))["result"]["passphrase"] == "Test SDF Network ; September 2015"
 PY
 invoke() {
   stellar contract invoke --id "$contract" --source treasury --network testnet "$@"
@@ -30,11 +30,11 @@ balance() {
   stellar contract invoke --id "$asset" --source treasury --network testnet --send=no -- balance --id "$recipient"
 }
 before=$(balance)
-ledger=$(rpc '{"jsonrpc":"2.0","id":1,"method":"getLatestLedger"}')
+rpc '{"jsonrpc":"2.0","id":1,"method":"getLatestLedger"}' > ledger.json
 reference=$(python3 -c 'import secrets; print(secrets.token_hex(32))')
-intent=$(python3 - "$ledger" "$reference" "$recipient" "$asset" <<'PY'
+intent=$(python3 - ledger.json "$reference" "$recipient" "$asset" <<'PY'
 import json,sys
-ledger = json.loads(sys.argv[1])["result"]["sequence"]
+ledger = json.load(open(sys.argv[1]))["result"]["sequence"]
 assert isinstance(ledger,int) and 0 < ledger < 2**32-120
 print(json.dumps(dict(reference=sys.argv[2],recipient=sys.argv[3],asset=sys.argv[4],
     amount="10000000",nonce="0",valid_until=ledger+120),separators=(",",":")))
@@ -55,11 +55,11 @@ print(hashes.pop())
 PY
 )
 # Cross-check RPC final status rather than trusting just CLI exit.
-tx=$(rpc "$(python3 - "$hash" <<'PY'
+rpc "$(python3 - "$hash" <<'PY'
 import json,sys
 print(json.dumps(dict(jsonrpc="2.0",id=1,method="getTransaction",params=dict(hash=sys.argv[1]))))
 PY
-)")
+)" > transaction.json
 stored=$(invoke --send=no -- get_receipt --reference "$reference")
 nonce=$(invoke --send=no -- next_nonce)
 after=$(balance)
@@ -87,10 +87,10 @@ PY
 reject duplicate 9 "$duplicate" DuplicateReference
 final_nonce=$(invoke --send=no -- next_nonce)
 final_balance=$(balance)
-python3 - "$output" "$contract" "$hash" "$tx" "$intent" "$receipt" "$stored" "$nonce" "$before" "$after" "$final_nonce" "$final_balance" "$treasury" <<'PY'
+python3 - "$output" "$contract" "$hash" transaction.json "$intent" "$receipt" "$stored" "$nonce" "$before" "$after" "$final_nonce" "$final_balance" "$treasury" <<'PY'
 import json,sys
 path,contract,tx_hash,raw_tx,raw_intent,raw_receipt,raw_stored,raw_nonce,raw_before,raw_after,raw_final_nonce,raw_final_balance,treasury=sys.argv[1:]
-tx=json.loads(raw_tx)["result"]
+tx=json.load(open(raw_tx))["result"]
 intent=json.loads(raw_intent)
 receipt=json.loads(raw_receipt)
 stored=json.loads(raw_stored)
