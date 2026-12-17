@@ -13,3 +13,5 @@
 | Chain or asset substitution | Explicit Testnet guard configuration; contract and signed transaction checks; no mainnet switch | No production custody, monitoring or chain audit |
 
 Metrics are opt-in process-local aggregates, not billing figures. Do not store real financial or personal data in demo workspaces. Run behind HTTPS with a dedicated PostgreSQL database if enabling Testnet; use disposable wallet identities. Do not expose environment secrets, bearer capabilities, signatures or unsigned/signed XDR in logs. Contract and HTTP controls are complementary, not interchangeable.
+
+Phase 14: workspace hydration validates stored structure, reconstructs the canonical policy preview, and checks event hash links and versions before any mutation or broadcast. Tests corrupt a stored event and confirm that reads and writes fail closed without modifying the row. These checks cannot establish authenticity against an attacker with arbitrary database write access who can recompute digests; encrypted backups, least-privilege database access and external audit anchoring remain separate controls.

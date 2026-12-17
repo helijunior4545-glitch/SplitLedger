@@ -1,5 +1,5 @@
 import type { Context } from "hono";
-import { WorkflowError } from "../../workflow.mjs";
+import { WorkflowError } from "../domain/workflow.ts";
 import type { AppEnv } from "../types.ts";
 export class ApiError extends Error {
   readonly status: number;

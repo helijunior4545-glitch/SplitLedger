@@ -1,45 +1,54 @@
-import type { z } from "zod";
-import type * as schemas from "./routes/schemas.ts";
-type Input<T extends z.ZodType> = z.infer<T>;
-type Result = unknown | Promise<unknown>;
+import type {
+  WorkflowInputs,
+  ChainAction,
+  ChainInput,
+  WorkspaceSnapshot,
+  WorkspaceCreated,
+  WalletChallenge,
+} from "./domain/workflow-types.ts";
+type Awaitable<T> = T | Promise<T>;
 export type WorkflowPort = {
-  create: (body: Input<typeof schemas.workspace>) => Result;
-  view: (access: string) => Result;
-  submit: (access: string, body: Input<typeof schemas.payment>) => Result;
+  create: (body: WorkflowInputs["create"]) => Awaitable<WorkspaceCreated>;
+  view: (access: string) => Awaitable<WorkspaceSnapshot>;
+  submit: (
+    access: string,
+    body: WorkflowInputs["payment"],
+  ) => Awaitable<WorkspaceSnapshot>;
   walletChallenge: (
     access: string,
-    body: Input<typeof schemas.walletChallenge>,
-  ) => Result;
+    body: { address: string },
+  ) => Awaitable<WalletChallenge>;
   walletVerify: (
     access: string,
-    body: Input<typeof schemas.walletVerify>,
-  ) => Result;
+    body: WorkflowInputs["signature"],
+  ) => Awaitable<WorkspaceSnapshot>;
   review: (
     access: string,
     id: string,
-    body: Input<typeof schemas.review>,
-  ) => Result;
+    body: WorkflowInputs["review"],
+  ) => Awaitable<WorkspaceSnapshot>;
   signChallenge: (
     access: string,
     id: string,
-    body: Input<typeof schemas.version>,
-  ) => Result;
+    body: WorkflowInputs["version"],
+  ) => Awaitable<WalletChallenge>;
   signRequest: (
     access: string,
     id: string,
-    body: Input<typeof schemas.sign>,
-  ) => Result;
+    body: WorkflowInputs["sign"],
+  ) => Awaitable<WorkspaceSnapshot>;
   chainAction: (
     access: string,
     id: string,
-    action: "prepare" | "approve" | "submit" | "reconcile",
-    body:
-      | Input<typeof schemas.version>
-      | Input<typeof schemas.approve>
-      | Input<typeof schemas.submit>,
-  ) => Result;
-  capabilitiesInfo: () => Record<string, unknown>;
-  ready?: () => boolean | Promise<boolean>;
+    action: ChainAction,
+    body: ChainInput,
+  ) => Awaitable<WorkspaceSnapshot>;
+  capabilitiesInfo: () => {
+    testnetConfigured: boolean;
+    storage: string;
+    workspaceTtlHours: number;
+  };
+  ready?: () => Awaitable<boolean>;
 };
 export type AppEnv = {
   Variables: { requestId: string; operation: string; access: string };

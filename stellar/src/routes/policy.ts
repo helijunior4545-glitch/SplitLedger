@@ -1,5 +1,5 @@
 import { evaluate, reconcile, POLICY } from "../domain/policy.ts";
-import { verifyBundle } from "../../evidence.mjs";
+import { verifyBundle } from "../domain/evidence.ts";
 import type { Registry } from "./registry.ts";
 import { ApiError } from "../middleware/errors.ts";
 import * as S from "./schemas.ts";

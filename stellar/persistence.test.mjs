@@ -82,10 +82,11 @@ test('PostgreSQL commits unknown submission before RPC, then reconciles after re
  const config={contract_id:StrKey.encodeContract(Buffer.alloc(32,7)),wasm_sha256:'a'.repeat(64),policy:{treasury:treasury.publicKey(),reviewer:reviewer.publicKey(),asset:Asset.native().contractId(Networks.TESTNET),recipients:[recipient],max_amount:'1000000000',min_reserve:'100000000',review_threshold:'500000000'}};
  const {policy,initialBalance}=chainConfig(config);
  let sends=0,workspaceId,inspect,persistedBeforeSend=false;
- const chain={policy,initialBalance,prepare:async()=>({state:'treasury_required',intent:{reference:'b'.repeat(64)},fee:'1000',unsignedXdr:'mock'}),
+ const mockIntent={reference:'b'.repeat(64),recipient,asset:config.policy.asset,amount:'10000000',nonce:'0',valid_until:200};
+ const chain={policy,initialBalance,prepare:async()=>({state:'treasury_required',intent:mockIntent,fee:'1000',unsignedXdr:'mock',reviewerPreimage:null,expiresAt:new Date(Date.now()+60000).toISOString()}),
   verifyEnvelope:()=>({hash:'c'.repeat(64),envelopeDigest:'d'.repeat(64)}),
   broadcast:async()=>{sends++;const row=(await inspect.query('SELECT state FROM splitledger_stellar.workspaces WHERE id=$1',[workspaceId])).rows[0];const r=JSON.parse(row.state).requests[0][1];persistedBeforeSend=r.chain.state==='submission_unknown'&&r.chain.transactionHash==='c'.repeat(64);throw Error('RPC timeout after possible send');},
-  reconcile:async()=>({state:'confirmed',ledger:123,receipt:{reference:'b'.repeat(64)}})};
+  reconcile:async()=>({state:'confirmed',ledger:123,receipt:{reference:mockIntent.reference,recipient,asset:mockIntent.asset,amount:mockIntent.amount,nonce:mockIntent.nonce,treasury:treasury.publicKey(),reviewed:false,ledger:123,treasury_after:'100000000'}})};
  const {a,b,p,q}=await stores(t,{chain});inspect=q;
  const w=await a.create({mode:'testnet'});workspaceId=w.workspace.identity.workspaceId;
  await bind(a,w.requesterCode,treasury);
@@ -111,4 +112,39 @@ test('HTTP persistent workflow awaits writes and health fails closed',{skip},asy
  const unavailable={...a,ready:async()=>false};const failed=createHttpServer(unavailable);
  await new Promise(resolve=>failed.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>failed.close(resolve)));
  assert.equal((await fetch('http://127.0.0.1:'+failed.address().port+'/health/ready')).status,503);
+});
+
+test('v1 codec rejects malformed records, duplicate keys, and broken evidence without partial restore',()=>{
+ const engine=createWorkflow(),created=engine.create({});
+ engine.submit(created.requesterCode,request('CODEC-1','10'));
+ const original=engine.exportWorkspace(created.workspace.identity.workspaceId);
+ const variants=[
+  s=>{s.requests.push(s.requests[0]);},
+  s=>{s.references[0]='WRONG';},
+  s=>{s.keys[1]=s.keys[0];},
+  s=>{s.requests[0][1].preview.intent.amount='999';},
+  s=>{s.requests[0][1].events[0].note='altered';},
+  s=>{s.requests[0][1].version=2;},
+  s=>{s.challenges.push(['sign:reviewer:'+crypto.randomUUID(),{challengeId:crypto.randomUUID(),expiresAt:new Date().toISOString(),address:Keypair.random().publicKey(),message:'wrong',version:1}]);}
+ ];
+ for(const alter of variants){
+  const state=structuredClone(original);alter(state);
+  const restored=createWorkflow();
+  assert.throws(()=>restored.restoreWorkspace(state),/Invalid stored workspace/);
+  restored.restoreWorkspace(original);
+  assert.deepEqual(restored.exportWorkspace(original.id),original);
+ }
+});
+test('PostgreSQL corrupt history fails closed and leaves stored bytes untouched',{skip},async t=>{
+ const {a,p}=await stores(t),w=await a.create({});
+ const id=w.workspace.identity.workspaceId;
+ await a.submit(w.requesterCode,request('CORRUPT','10'));
+ const row=(await p.query('SELECT state,revision FROM splitledger_stellar.workspaces WHERE id=$1',[id])).rows[0];
+ const s=JSON.parse(row.state);s.requests[0][1].events[0].digest='0'.repeat(64);
+ const altered=JSON.stringify(s);
+ await p.query('UPDATE splitledger_stellar.workspaces SET state=$1 WHERE id=$2',[altered,id]);
+ await assert.rejects(a.view(w.requesterCode),status(503));
+ await assert.rejects(a.submit(w.requesterCode,request('SHOULD-NOT-WRITE','10')),status(503));
+ const latest=(await p.query('SELECT state,revision FROM splitledger_stellar.workspaces WHERE id=$1',[id])).rows[0];
+ assert.equal(latest.state,altered);assert.equal(latest.revision,row.revision);
 });
