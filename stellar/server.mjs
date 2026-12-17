@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { evaluate,reconcile,POLICY } from './policy.mjs';
+import { verifyBundle } from './evidence.mjs';
 const files={'/':['index.html','text/html'], '/style.css':['style.css','text/css'], '/app.js':['app.js','text/javascript']};
 const assets=new Map(await Promise.all(Object.entries(files).map(async ([url,[name,type]])=>[url,{type,body:await readFile(new URL('./web/'+name,import.meta.url))}])));
 function json(res,status,body){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify(body));}
@@ -21,9 +22,9 @@ export const server=createServer(async(req,res)=>{
       if(path==='/api/policy')return json(res,200,POLICY);
       const asset=assets.get(path);if(asset)return res.writeHead(200,{'Content-Type':asset.type+'; charset=utf-8'}).end(asset.body);
     }
-    if(req.method==='POST'&&['/api/evaluate','/api/reconcile'].includes(path)){
+    if(req.method==='POST'&&['/api/evaluate','/api/reconcile','/api/evidence/verify'].includes(path)){
       const body=await readJson(req);
-      return json(res,200,path==='/api/evaluate'?evaluate(body):reconcile(body.intent,body.observation));
+      return json(res,200,path==='/api/evaluate'?evaluate(body):path==='/api/reconcile'?reconcile(body.intent,body.observation):verifyBundle(body));
     }
     return json(res,404,{error:'Not found'});
   }catch(error){return json(res,400,{error:error.message||'Invalid request'});}

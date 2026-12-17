@@ -41,3 +41,9 @@ The root app continues to run as documented in the original README. This compone
 ## Isolated contract test executor (phase 3)
 
 An administrator-run [Soroban host lab](lab/README.md) is available for testing the candidate without GitHub Actions. It prepares dependencies separately and runs the 15 expected native tests with network disabled and bounded resources. The host pilot and Studio gateway integration remain pending; the executor's own mocked tests are not contract execution evidence.
+
+## Portable evidence bundle (phase 4)
+
+Export a JSON bundle containing the evaluated policy and optional reconciliation. Import it in the Evidence panel to recompute every field using the supported policy and detect inconsistent hashes, rules, decisions or observations. A consistent bundle is not proof of authenticity, completeness, authorization, or an on-chain transaction: anyone can generate a new internally consistent simulation. No external AI, service, database or wallet is required.
+
+Run `node --test stellar/*.test.mjs` for the complete web and evidence suite. The dedicated **Stellar guard validation** GitHub Actions workflow also attempts all 15 native Soroban tests and preserves the resolved Cargo.lock and test log. A successful native run is not equivalent to a WASM build or Testnet transaction.

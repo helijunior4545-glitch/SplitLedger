@@ -1,0 +1,62 @@
+name: Stellar guard validation
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'stellar/**'
+      - '.github/workflows/stellar-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: stellar-guard-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate Stellar web and executor
+        run: |
+          node --check stellar/web/app.js
+          node --test stellar/*.test.mjs
+          python3 -m unittest discover -s stellar/lab -p 'test_*.py'
+      - name: Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustc +stable --version
+          cargo +stable --version
+      - name: Resolve dependencies
+        working-directory: stellar/contracts/guard
+        run: |
+          if [ ! -f Cargo.lock ]; then cargo +stable generate-lockfile; fi
+          cargo +stable fetch --locked
+          sha256sum Cargo.lock
+      - name: Execute Soroban native tests
+        working-directory: stellar/contracts/guard
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo +stable test --locked --offline --lib -- --test-threads=1 2>&1 | tee soroban-tests.log
+          grep -E '^test result: ok\. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;' soroban-tests.log
+      - name: Preserve lock and native test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stellar-native-validation
+          path: |
+            stellar/contracts/guard/Cargo.lock
+            stellar/contracts/guard/soroban-tests.log
+          if-no-files-found: ignore
+          retention-days: 7
