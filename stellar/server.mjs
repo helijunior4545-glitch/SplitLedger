@@ -3,9 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { evaluate,reconcile,POLICY } from './policy.mjs';
 import { verifyBundle } from './evidence.mjs';
 import { loadArchive, loadDualArchive } from './testnet.mjs';
+import { createWorkflow, WorkflowError } from './workflow.mjs';
+const workflow = createWorkflow();
 const testnetArchive = await loadArchive().catch(error => { console.error(error.message); return null; });
 const dualArchive = await loadDualArchive().catch(error => { console.error(error.message); return null; });
-const files={'/':['index.html','text/html'], '/style.css':['style.css','text/css'], '/app.js':['app.js','text/javascript']};
+const files={'/':['index.html','text/html'], '/style.css':['style.css','text/css'], '/app.js':['app.js','text/javascript'], '/workflow.js':['workflow.js','text/javascript']};
 const assets=new Map(await Promise.all(Object.entries(files).map(async ([url,[name,type]])=>[url,{type,body:await readFile(new URL('./web/'+name,import.meta.url))}])));
 function json(res,status,body){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify(body));}
 async function readJson(req){
@@ -19,19 +21,27 @@ export const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
   const path=req.url.split('?')[0];
+  const access=req.headers.authorization?.match(/^Bearer (slw_[a-f0-9]{64})$/)?.[1];
   try {
     if(req.method==='GET'){
       if(path==='/health/ready'||path==='/health/live')return json(res,200,{status:'ok',mode:'simulation',chainConnected:false});
       if(path==='/api/testnet/evidence')return testnetArchive ? json(res,200,testnetArchive) : json(res,503,{error:'Historical evidence unavailable'});
       if(path==='/api/testnet/dual-evidence')return dualArchive ? json(res,200,dualArchive) : json(res,503,{error:'Historical dual evidence unavailable'});
+      if(path==='/api/workflow')return json(res,200,workflow.view(access));
       if(path==='/api/policy')return json(res,200,POLICY);
       const asset=assets.get(path);if(asset)return res.writeHead(200,{'Content-Type':asset.type+'; charset=utf-8'}).end(asset.body);
+    }
+    if(req.method==='POST'){
+      if(path==='/api/workflow/workspaces')return json(res,201,workflow.create(await readJson(req)));
+      if(path==='/api/workflow/requests')return json(res,201,workflow.submit(access,await readJson(req)));
+      const match=path.match(/^\/api\/workflow\/requests\/([0-9a-f-]{36})\/review$/);
+      if(match)return json(res,200,workflow.review(access,match[1],await readJson(req)));
     }
     if(req.method==='POST'&&['/api/evaluate','/api/reconcile','/api/evidence/verify'].includes(path)){
       const body=await readJson(req);
       return json(res,200,path==='/api/evaluate'?evaluate(body):path==='/api/reconcile'?reconcile(body.intent,body.observation):verifyBundle(body));
     }
     return json(res,404,{error:'Not found'});
-  }catch(error){return json(res,400,{error:error.message||'Invalid request'});}
+  }catch(error){return json(res,error instanceof WorkflowError?error.status:400,{error:error.message||'Invalid request'});}
 });
 if(process.argv[1]&&new URL('file://'+process.argv[1]).href===import.meta.url)server.listen(Number(process.env.PORT||8000),'0.0.0.0');

@@ -1,17 +1,33 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>SplitLedger | Financial control</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>SplitLedger | Financial control</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script><script type="module" src="/workflow.js"></script></head>
 <body>
 <div class="layout">
 <aside class="sidebar">
   <a class="brand" href="/"><span class="mark" aria-hidden="true">◈</span><span>splitledger<span class="brand-dot">.</span><small>FINANCIAL CONTROL</small></span></a>
   <div class="workspace"><span class="avatar">S</span><span>Settlement lab<small>Stellar Testnet lab</small></span></div>
-  <nav aria-label="Workspace"><a class="nav active" href="#overview">◫ <span>Overview</span></a><a class="nav" href="#testnet">◎ <span>Testnet proof</span></a><a class="nav" href="#execution">◈ <span>Execution guard</span></a><a class="nav" href="#policies">◇ <span>Policy rules</span></a><a class="nav" href="#reconciliation">≋ <span>Reconciliation</span></a><a class="nav" href="#evidence">▤ <span>Evidence</span></a></nav>
+  <nav aria-label="Workspace"><a class="nav active" href="#overview">◫ <span>Overview</span></a><a class="nav" href="#workflow">◇ <span>Payment requests</span></a><a class="nav" href="#testnet">◎ <span>Testnet proof</span></a><a class="nav" href="#execution">◈ <span>Execution guard</span></a><a class="nav" href="#policies">◇ <span>Policy rules</span></a><a class="nav" href="#reconciliation">≋ <span>Reconciliation</span></a><a class="nav" href="#evidence">▤ <span>Evidence</span></a></nav>
   <footer><span class="status-dot"></span> Local simulation<small>No wallet or real funds connected</small></footer>
 </aside>
 <main id="overview">
   <header class="top"><div class="crumb">Workspace <span>/</span> Financial operations</div><span class="environment"><span class="status-dot"></span> Preview · no wallet</span></header>
-  <section class="intro"><div><p class="eyebrow">Execution workspace</p><h1>Control every settlement<span>.</span></h1><p>Evaluate payment rules, reconcile observations and inspect reproducible evidence.</p></div><a class="primary" href="#execution">New evaluation <span>↗</span></a></section>
+  <section class="intro"><div><p class="eyebrow">Execution workspace</p><h1>Control every settlement<span>.</span></h1><p>Evaluate payment rules, reconcile observations and inspect reproducible evidence.</p></div><a class="primary" href="#workflow">Payment workspace <span>↗</span></a></section>
+  <section class="panel workspace-flow" id="workflow" aria-labelledby="workflow-title">
+    <div class="section-title"><div><p class="eyebrow">Financial operations</p><h2 id="workflow-title">Payment workspace</h2></div><span class="tag">Demo · no execution</span></div>
+    <p class="muted">Create a temporary workspace and submit payment requests. Give the reviewer code to a separate browser or person to test review independently. Codes represent demo roles, not verified identities.</p>
+    <div id="wf-entry">
+      <div class="wf-entry-grid"><div class="wf-entry-card"><h3>Create a workspace</h3><p class="muted">A private demo queue with separate requester and reviewer access codes. Expires after two hours or a server restart.</p><button class="primary" id="wf-create" type="button">Create workspace</button></div>
+      <form class="wf-entry-card" id="wf-join"><h3>Join a workspace</h3><label>Access code<input name="code" type="password" required autocomplete="off" maxlength="68" placeholder="slw_…"></label><button class="secondary" type="submit">Join workspace</button></form></div>
+    </div>
+    <div id="wf-active" hidden>
+      <div class="wf-toolbar"><div><span class="tag" id="wf-role"></span><small id="wf-expiry" class="muted"></small></div><div class="actions"><button id="wf-refresh" class="secondary" type="button">Refresh</button><button id="wf-export" class="secondary" type="button">Export history</button><button id="wf-leave" class="secondary" type="button">Leave</button></div></div>
+      <div class="wf-invite" id="wf-invite" hidden><p class="muted">Save these codes now. They are shown only when the workspace is created. Share only the reviewer code for review.</p><div class="fields"><label>Requester access code<input id="wf-requester-code" readonly autocomplete="off"></label><label>Reviewer access code<input id="wf-reviewer-code" readonly autocomplete="off"></label></div><button class="secondary" type="button" id="wf-hide-codes">Hide codes</button></div>
+      <div class="policy-grid wf-metrics"><div><small>Available demo balance</small><strong id="wf-balance">—</strong></div><div><small>Pending review</small><strong id="wf-pending">0</strong></div><div><small>Ready for signing</small><strong id="wf-ready">0</strong></div><div><small>Blocked / rejected</small><strong id="wf-blocked">0</strong></div></div>
+      <form id="wf-request" hidden><h3>New payment request</h3><div class="fields"><label>Reference<input name="reference" required maxlength="64" placeholder="INV-2026-002"></label><label>Beneficiary<select name="recipient"><option value="vendor-alpha">Vendor Alpha</option><option value="vendor-beta">Vendor Beta</option><option value="unapproved-vendor">Unapproved vendor</option></select></label><label>Amount (DEMO_USDC)<input name="amount" required inputmode="decimal" value="5000.00"></label></div><button class="primary" type="submit">Submit request ↗</button></form>
+      <h3>Payment queue</h3><div id="wf-queue" class="wf-queue"></div>
+    </div>
+    <p id="wf-message" class="notice" role="status">Choose a workspace to start.</p>
+  </section>
   <section class="panel proof" id="testnet" aria-labelledby="testnet-title">
     <div class="section-title"><div><p class="eyebrow">Stellar · Soroban</p><h2 id="testnet-title">On-chain settlement</h2></div><span class="tag" id="chain-status" role="status">Loading evidence…</span></div>
     <p class="muted" id="chain-note">Historical Testnet proof, independent of the payment simulator below.</p>

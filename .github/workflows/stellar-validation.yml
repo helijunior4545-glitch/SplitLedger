@@ -44,6 +44,7 @@ jobs:
       - name: Validate Stellar web and executor
         run: |
           node --check stellar/web/app.js
+          node --check stellar/web/workflow.js
           node --test stellar/*.test.mjs
           python3 -m unittest discover -s stellar/lab -p 'test_*.py'
       - name: Rust toolchain

@@ -20,7 +20,7 @@ payment.addEventListener('submit',async e=>{
     $('outcome').textContent=names[result.decision];$('outcome').className='tag '+(result.decision==='eligible'?'pass':'fail');
     $('remaining').textContent=result.remainingBalance;
     const items=result.rules.map(rule=>{const li=document.createElement('li'),label=document.createElement('span'),status=document.createElement('strong');label.textContent=rule.label;status.textContent=rule.pass?'PASS':rule.id==='review'?'REVIEW':'FAIL';status.className=rule.pass?'pass':'fail';li.append(label,status);return li;});$('checks').replaceChildren(...items);
-    $('message').textContent= result.decision==='eligible'?'Eligible for preview only. No transaction submitted.':result.decision==='blocked'?'Blocked by policy. No transaction submitted.':'Requires additional authorization; approvals are not implemented.';
+    $('message').textContent= result.decision==='eligible'?'Eligible for preview only. No transaction submitted.':result.decision==='blocked'?'Blocked by policy. No transaction submitted.':'Requires additional authorization. Use the payment workspace to test demo approvals.';
     for(const key of ['reference','recipient','asset','amount'])reconciliation.elements[key].value=result.intent[key];
     $('reconcile-button').disabled=false;$('reconcile-result').textContent='Edit or compare the sample observation.';addEvent(result);saveEvidence(result);
   }catch(error){$('message').textContent=error.message;$('outcome').textContent='Invalid request';}finally{submit.disabled=false;}
