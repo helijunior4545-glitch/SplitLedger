@@ -22,7 +22,7 @@ impl Fixture {
         let reviewer = Address::generate(&e);
         let recipient = Address::generate(&e);
         let sac = e.register_stellar_asset_contract_v2(admin.clone());
-        sac.issuer().set_flag(IssuerFlags::AuthRevocableFlag);
+        sac.issuer().set_flag(IssuerFlags::RevocableFlag);
         let asset = sac.address();
         let cfg = Policy {
             treasury, reviewer, asset,
@@ -31,8 +31,8 @@ impl Fixture {
             min_reserve: 2_500 * UNIT,
             review_threshold: 5_000 * UNIT,
         };
-        let guard = e.register(FinancialGuard, (cfg.clone(),));
         e.mock_all_auths();
+        let guard = e.register(FinancialGuard, (cfg.clone(),));
         StellarAssetClient::new(&e, &cfg.asset).mint(&cfg.treasury, &(18_000 * UNIT));
         e.mock_auths(&[]);
         Self { e, guard, cfg, admin, recipient }
@@ -210,6 +210,7 @@ fn rejects_same_treasury_and_reviewer() {
     let f = Fixture::new();
     let mut cfg = f.cfg;
     cfg.reviewer = cfg.treasury.clone();
+    f.e.mock_all_auths();
     f.e.register(FinancialGuard, (cfg,));
 }
 
@@ -219,6 +220,7 @@ fn rejects_duplicate_recipients() {
     let f = Fixture::new();
     let mut cfg = f.cfg;
     cfg.recipients.push_back(f.recipient.clone());
+    f.e.mock_all_auths();
     f.e.register(FinancialGuard, (cfg,));
 }
 
@@ -228,5 +230,6 @@ fn rejects_unregistered_asset() {
     let f = Fixture::new();
     let mut cfg = f.cfg;
     cfg.asset = Address::generate(&f.e);
+    f.e.mock_all_auths();
     f.e.register(FinancialGuard, (cfg,));
 }
