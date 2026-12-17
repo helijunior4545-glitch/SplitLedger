@@ -6,7 +6,7 @@ A new, standalone workspace for previewing financial authorization rules and rec
 By default, the web application evaluates **simulated payments only** and displays an archived, independently executed Stellar Testnet settlement. The separate [Soroban contract candidate](contracts/guard/README.md) has been compiled, deployed and exercised in CI on Testnet; it has not been independently audited. The default demo has no live Stellar connection or submission. See phase 11 for optional, separately configured Testnet execution. There is no custody or enterprise authentication. Optional PostgreSQL persistence is documented in phase 12. DEMO_USDC is an illustrative asset label, not a real token. A user-entered observation is not independent settlement verification. A SHA-256 fingerprint detects content changes when compared against a trusted copy; it is not a signature or proof of settlement.
 
 ## How to run
-Node.js 22.12+; the lockfile pins the Stellar SDK for the optional execution lane. No paid credentials.
+Node.js 22.18+; the lockfile pins the Stellar SDK for the optional execution lane. No paid credentials.
 From the repository root:
 
 ```sh
@@ -137,3 +137,22 @@ Two committed transactions separate the durable `submission_unknown` checkpoint 
 This is a compact per-workspace aggregate persistence model, not separate relational tables for every entity, immutable external auditing, account-based IAM, formal tenant RLS, or production custodial accounting. The two capabilities identify roles, not verified people. Database administrators remain trusted. Use HTTPS, backups and operational monitoring; organization enrollment, membership revocation, retention/export administration, and external security review remain future work. No Mainnet support.
 
 For integration tests, supply a **disposable** database using `SPLITLEDGER_TEST_POSTGRES_URL` and run `node --test stellar/*.test.mjs`. The tests create records but never drop schemas or user data. The CI uses a PostgreSQL 15 service, covering concurrent role updates, tenant isolation, hash-only credentials, restart, expiry, readiness and checkpoint-before-broadcast. The opt-in Testnet workflow now also reopens the database connection after submission and verifies the original transaction hash before reconciliation.
+
+## Phase 13 — typed HTTP architecture
+
+The Stellar HTTP entrypoint is now a small Node bootstrap around Hono. `src/routes/` registers API operations and generates OpenAPI 3.1 at `/openapi.json`; `src/middleware/` owns errors, headers, input size limits, rate limiting and telemetry; `src/domain/` contains strict TypeScript policy and wallet logic; `src/services/` adapts the existing workflow and archive implementation. The existing public ES module imports remain compatible. The persistence, workflow and evidence internals are still JavaScript behind this typed boundary.
+
+```sh
+npm ci --prefix stellar --ignore-scripts
+npm run lint --prefix stellar
+npm run format:check --prefix stellar
+npm run typecheck --prefix stellar
+npm test --prefix stellar
+node stellar/server.mjs
+```
+
+New optional configuration: `SPLITLEDGER_RATE_LIMIT` (default 240 general requests per socket peer per minute; sensitive requests have a smaller quota and an aggregate process cap), `SPLITLEDGER_METRICS_ENABLED=1` (aggregate JSON at `/api/metrics`), `SPLITLEDGER_REQUEST_LOGS=1` (redacted structured HTTP logs). Defaults remain simulation-only; invalid config aborts at startup. Strict request fields are enforced, wrong media type returns 415, and oversized bodies return 413. Errors include an operation-safe code and request ID. Metrics and limiter are not distributed; behind a reverse proxy clients may share a rate quota. OpenAPI is machine-readable; an interactive documentation UI is not included.
+
+See [threat model](docs/THREAT-MODEL.md). Mainnet is intentionally unsupported. No legacy Cardano runtime change, contract change or new frontend framework in this phase.
+
+Prior phase-12 verification: [CI run 50037735159](https://github.com/helijunior4545-glitch/SplitLedger/actions/runs/50037735159) confirmed the persistent wallet workflow, reopening after submission and a 50 XLM Testnet payment ([transaction](https://stellar.expert/explorer/testnet/tx/2cd2f0f553782c7736e9b99ca043b90e461cc66a3ff39f205ddfa096e74b5915)). This is historical evidence from the previous commit, not evidence that the refactored HTTP layer has already completed its CI gate.

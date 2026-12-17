@@ -64,6 +64,9 @@ jobs:
           SPLITLEDGER_TEST_POSTGRES_URL: postgresql://splitledger:test-only-password@127.0.0.1:5432/splitledger_test
         run: |
           npm ci --prefix stellar --ignore-scripts
+          npm run lint --prefix stellar
+          npm run format:check --prefix stellar
+          npm run typecheck --prefix stellar
           node --check stellar/web/app.js
           node --check stellar/web/workflow.js
           node --test stellar/*.test.mjs

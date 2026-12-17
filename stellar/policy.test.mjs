@@ -45,7 +45,7 @@ test('HTTP integration',async t=>{
   const ok=await send('/api/evaluate',intent);assert.equal(ok.status,200);assert.equal((await ok.json()).decision,'eligible');
   assert.equal((await send('/api/evaluate',{...intent,amount:'1e3'})).status,400);
   const rec=await send('/api/reconcile',{intent,observation:sample});assert.equal((await rec.json()).decision,'matched');
-  assert.equal((await send('/api/evaluate',{...intent,extra:'a'.repeat(17000)})).status,400);
+  assert.equal((await send('/api/evaluate',{...intent,extra:'a'.repeat(17000)})).status,413);
   const bundle={schema:'splitledger.evidence-bundle.v1',preview:evaluate(intent),reconciliation:reconcile(intent,sample)};
   const verify=await send('/api/evidence/verify',bundle);assert.equal(verify.status,200);assert.equal((await verify.json()).status,'consistent');
   bundle.preview.decision='blocked';assert.equal((await (await send('/api/evidence/verify',bundle)).json()).status,'inconsistent');
