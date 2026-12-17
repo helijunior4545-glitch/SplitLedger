@@ -8,3 +8,10 @@ test:
 
 clean:
     @echo "No generated build artifacts."
+
+# Separate contract gate: requires the Rust and Stellar CLI toolchain.
+contract-test:
+    cargo test --manifest-path contracts/guard/Cargo.toml
+
+contract-build:
+    cd contracts/guard && stellar contract build
