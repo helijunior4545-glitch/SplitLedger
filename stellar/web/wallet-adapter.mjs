@@ -16,3 +16,15 @@ export async function signWalletMessage(wallet,address,message){
   if(result.signerAddress!==address||typeof result.signedMessage!=='string')throw new Error('Unexpected wallet signer or signature.');
   await checkNetwork(wallet);return result.signedMessage;
 }
+export async function signGuardAuthorization(wallet,address,preimage){
+  if(await connectWallet(wallet)!==address)throw new Error('Select the configured reviewer wallet.');
+  const result=check(await wallet.signAuthEntry(preimage,{address,networkPassphrase:TESTNET}));
+  if(result.signerAddress!==address||typeof result.signedAuthEntry!=='string')throw new Error('Unexpected authorization signer.');
+  await checkNetwork(wallet);return result.signedAuthEntry;
+}
+export async function signGuardTransaction(wallet,address,unsignedXdr){
+  if(await connectWallet(wallet)!==address)throw new Error('Select the configured treasury wallet.');
+  const result=check(await wallet.signTransaction(unsignedXdr,{address,networkPassphrase:TESTNET}));
+  if(result.signerAddress!==address||typeof result.signedTxXdr!=='string')throw new Error('Unexpected transaction signer.');
+  await checkNetwork(wallet);return result.signedTxXdr;
+}

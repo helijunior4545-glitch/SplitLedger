@@ -1,0 +1,3 @@
+stellar/node_modules
+stellar/**/__pycache__
+stellar/contracts/guard/target

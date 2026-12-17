@@ -1,8 +1,8 @@
-import {connectWallet,signWalletMessage} from './wallet-adapter.mjs';
+import {connectWallet,signWalletMessage,signGuardAuthorization,signGuardTransaction} from './wallet-adapter.mjs';
 const $=id=>document.getElementById(id);
 let access=null,snapshot=null,busy=false;
-const states={pending_review:'Pending review',ready_for_signing:'Ready for signing · demo',signed_offchain:'Signed off-chain',blocked:'Policy blocked',rejected:'Rejected'};
-const signs={pending_review:'review',ready_for_signing:'pass',signed_offchain:'pass',blocked:'fail',rejected:'fail'};
+const states={pending_review:'Pending review',ready_for_signing:'Ready for off-chain signing',signed_offchain:'Signed off-chain',settled_testnet:'Confirmed on Testnet',blocked:'Policy blocked',rejected:'Rejected'};
+const signs={pending_review:'review',ready_for_signing:'pass',signed_offchain:'pass',settled_testnet:'pass',blocked:'fail',rejected:'fail'};
 const fmt=value=>String(value).replace(/(\.\d*?[1-9])0+$|\.0+$/,'$1');
 function node(tag,text,cls){
   const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;
@@ -20,15 +20,21 @@ async function api(path,body,code=access){
   return result;
 }
 function reset(){
-  access=null;snapshot=null;clearCodes();$('wf-entry').hidden=false;$('wf-active').hidden=true;
+  access=null;snapshot=null;$('wf-mode').textContent='Demo · no execution';clearCodes();$('wf-entry').hidden=false;$('wf-active').hidden=true;
   $('wf-queue').replaceChildren();$('wf-join').reset();$('wf-request').reset();
   $('wf-role').textContent='';$('wf-expiry').textContent='';
 }
 function render(data){
   snapshot=data;
-  const role=data.identity.role;
+  const role=data.identity.role,testnet=data.mode==='testnet';
+  $('wf-mode').textContent=testnet?'Stellar Testnet · XLM':'Demo · no execution';
+  $('wf-balance-label').textContent=testnet?'Remaining local planning budget (XLM)':'Available demo balance';
+  $('wf-amount-label').textContent='Amount ('+data.policy.asset+')';
+  const select=$('wf-request').elements.recipient;
+  const recipients=testnet?data.policy.recipients:['vendor-alpha','vendor-beta','unapproved-vendor'];
+  if([...select.options].map(o=>o.value).join()!==recipients.join()){select.replaceChildren(...recipients.map(value=>{const opt=node('option',value);opt.value=value;return opt;}));$('wf-request').elements.amount.value=testnet?'1':'5000.00';}
   $('wf-entry').hidden=true;$('wf-active').hidden=false;$('wf-request').hidden=role!=='requester';
-  $('wf-role').textContent=role==='requester'?'Requester':'Reviewer';
+  $('wf-role').textContent=(role==='requester'?'Requester':'Reviewer')+(testnet?' · XLM Testnet':' · Demo');
   $('wf-expiry').textContent='Expires '+new Date(data.expiresAt).toLocaleTimeString();
   const wallet=data.wallets[role];
   $('wf-wallet-address').textContent=wallet?'Verified address: '+wallet.address:'No wallet bound to this role.';
@@ -60,14 +66,14 @@ function render(data){
         const button=node('button',label,cls);button.type='button';
         button.addEventListener('click',()=>perform(async()=>{
           render(await api('/api/workflow/requests/'+r.id+'/review',{decision,expectedVersion:r.version,note:note.value}));
-          message(decision==='approve'?'Approved for demo signing. No transaction submitted.':'Request rejected; demo reserve released.');
+          message(decision==='approve'?'Approved for off-chain signing. No transaction submitted.':'Request rejected; local reserve released.');
         }));
         actions.append(button);
       }card.append(actions);
     }
     if(['ready_for_signing','signed_offchain'].includes(r.status)){
       card.append(node('p','Wallet signatures: '+Object.keys(r.walletSignatures).length+'/'+r.requiredSigners.length+' · '+r.requiredSigners.map(signer=>signer+(r.walletSignatures[signer]?' ✓':' pending')).join(' · '),'muted'));
-      if(r.status==='signed_offchain')card.append(node('p','Intent signed off-chain. No transaction submitted.','muted'));
+      if(r.status==='signed_offchain'&&!r.chain)card.append(node('p','Intent signed off-chain. No transaction submitted.','muted'));
       if(r.status==='ready_for_signing'&&r.requiredSigners.includes(role)&&!r.walletSignatures[role]){
         const button=node('button','Sign off-chain intent','primary');button.type='button';button.disabled=!wallet;
         button.addEventListener('click',()=>perform(async()=>{
@@ -78,6 +84,27 @@ function render(data){
           message('Wallet signature verified. No funds moved.');
         }));card.append(button);
       }
+    }
+    if(testnet&&['signed_offchain','settled_testnet'].includes(r.status)){
+      const c=r.chain,path='/api/workflow/requests/'+r.id+'/testnet/';
+      if(c){
+        card.append(node('p','Testnet: '+c.state.replaceAll('_',' ')+' · fee '+fmt((Number(c.fee)/1e7).toFixed(7))+' XLM','muted'));
+        if(c.transactionHash){const link=node('a','View Testnet transaction');link.href='https://stellar.expert/explorer/testnet/tx/'+c.transactionHash;link.target='_blank';link.rel='noopener noreferrer';card.append(link);}
+        if(c.receipt)card.append(node('p','Receipt and exact invocation verified · ledger '+c.ledger,'muted'));
+      }
+      let action,label,run;
+      if(!c&&role==='requester'){action='prepare';label='Prepare Testnet payment';run=async()=>({});}
+      if(c?.state==='reviewer_required'&&role==='reviewer'){action='approve';label='Authorize Soroban invocation';run=async()=>({signature:await signGuardAuthorization(window.freighterApi,wallet.address,c.reviewerPreimage)});}
+      if(c?.state==='treasury_required'&&role==='requester'){action='submit';label='Sign & submit Testnet XLM';run=async()=>{
+        if(!window.confirm('Submit '+r.preview.intent.amount+' Testnet XLM to '+r.preview.intent.recipient+'? This is a real Testnet transaction, not demo USDC.'))return null;
+        return {signedXdr:await signGuardTransaction(window.freighterApi,wallet.address,c.unsignedXdr)};
+      };}
+      if(['submitted','submission_unknown'].includes(c?.state)){action='reconcile';label='Check blockchain confirmation';run=async()=>({});}
+      if(action){const button=node('button',label,'primary');button.type='button';button.addEventListener('click',()=>perform(async()=>{
+        const body=await run();if(body===null)return;
+        const result=await api(path+action,{...body,expectedVersion:r.version});render(result);
+        const state=result.requests.find(x=>x.id===r.id)?.chain?.state;message('Testnet state: '+(state??'not prepared').replaceAll('_',' '));
+      }));card.append(button);}
     }
     queue.append(card);
   }
@@ -90,12 +117,15 @@ async function perform(run){
     message(error.message+(error.status===409?' Refresh the queue if needed.':''),true);
   }finally{busy=false;$('workflow').removeAttribute('aria-busy');}
 }
-$('wf-create').addEventListener('click',()=>perform(async()=>{
-  const result=await api('/api/workflow/workspaces',{},null);
+async function create(mode){
+  const result=await api('/api/workflow/workspaces',mode==='testnet'?{mode}:{},null);
   access=result.requesterCode;render(result.workspace);
   $('wf-requester-code').value=result.requesterCode;$('wf-reviewer-code').value=result.reviewerCode;$('wf-invite').hidden=false;
   message('Workspace created. Save both codes before closing this page.');
-}));
+}
+$('wf-create').addEventListener('click',()=>perform(()=>create('simulation')));
+$('wf-create-testnet').addEventListener('click',()=>perform(()=>create('testnet')));
+api('/api/workflow/capabilities',undefined,null).then(c=>{if(c.testnetConfigured){$('wf-create-testnet').hidden=false;$('wf-testnet-info').textContent='Configured guard available. Only XLM on Stellar Testnet.';}}).catch(()=>{});
 $('wf-join').addEventListener('submit',event=>{
   event.preventDefault();const code=new FormData(event.currentTarget).get('code');
   perform(async()=>{
@@ -114,7 +144,7 @@ $('wf-hide-codes').addEventListener('click',clearCodes);
 $('wf-leave').addEventListener('click',()=>{if(!busy){reset();message('Workspace left. Use its saved access code to rejoin before expiry.');}});
 $('wf-refresh').addEventListener('click',()=>perform(async()=>{render(await api('/api/workflow'));message('Queue refreshed.');}));
 $('wf-request').addEventListener('submit',event=>{
-  event.preventDefault();const body=Object.fromEntries(new FormData(event.currentTarget));body.asset='DEMO_USDC';
+  event.preventDefault();const body=Object.fromEntries(new FormData(event.currentTarget));body.asset=snapshot.policy.asset;
   perform(async()=>{
     render(await api('/api/workflow/requests',body));$('wf-request').elements.reference.value='';
     message('Request recorded. Review the queue for its policy outcome.');

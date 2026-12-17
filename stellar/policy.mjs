@@ -21,21 +21,21 @@ function id(value) {
   if(typeof value !== 'string'||!identifier.test(value)) throw new Error('Invalid reference or recipient.');
   return value;
 }
-export function evaluate(input) {
+export function evaluate(input, policy=POLICY) {
   if(!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Invalid payment request.');
   const intent = {reference:id(input.reference), recipient:id(input.recipient), asset:id(input.asset),
     amount:amount(units(input.amount)), balance:amount(units(input.balance))};
   const n=units(intent.amount), b=units(intent.balance);
   const rules=[
-    {id:'asset',label:'Approved asset',pass:intent.asset===POLICY.asset},
-    {id:'recipient',label:'Approved beneficiary',pass:POLICY.recipients.includes(intent.recipient)},
-    {id:'amount',label:'Positive amount within limit',pass:n>0n&&n<=units(POLICY.maxAmount)},
-    {id:'reserve',label:'Minimum treasury reserve',pass:b-n>=units(POLICY.minReserve)},
-    {id:'review',label:'Additional authorization required',pass:n<units(POLICY.reviewThreshold)}
+    {id:'asset',label:'Approved asset',pass:intent.asset===policy.asset},
+    {id:'recipient',label:'Approved beneficiary',pass:policy.recipients.includes(intent.recipient)},
+    {id:'amount',label:'Positive amount within limit',pass:n>0n&&n<=units(policy.maxAmount)},
+    {id:'reserve',label:'Minimum treasury reserve',pass:b-n>=units(policy.minReserve)},
+    {id:'review',label:'Additional authorization required',pass:n<units(policy.reviewThreshold)}
   ];
   const blocked=rules.slice(0,4).some(r=>!r.pass);
   const decision=blocked?'blocked':rules[4].pass?'eligible':'review_required';
-  const material={schema:'splitledger.policy-preview.v1',mode:'simulation',policy:POLICY,intent,
+  const material={schema:'splitledger.policy-preview.v1',mode:policy===POLICY?'simulation':'testnet-planning',policy,intent,
     remainingBalance:amount(b-n),rules,decision};
   return {...material,evidenceDigest:digest(material)};
 }

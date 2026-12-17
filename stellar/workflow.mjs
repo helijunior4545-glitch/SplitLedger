@@ -6,7 +6,7 @@ import {isStellarAddress,verifySep53} from './wallet.mjs';
 const hash = text => createHash('sha256').update(text).digest('hex');
 const token = () => 'slw_'+randomBytes(32).toString('hex');
 const INITIAL_BALANCE = '18000.0000000';
-const RESERVED = new Set(['pending_review','ready_for_signing','signed_offchain']);
+const RESERVED = new Set(['pending_review','ready_for_signing','signed_offchain','settled_testnet']);
 export class WorkflowError extends Error {
   constructor(status, message){super(message);this.status=status;}
 }
@@ -29,7 +29,7 @@ function appendEvent(request, role, action, previousStatus, timestamp, note='', 
  * Bounded, ephemeral capability-scoped demo. Off-chain wallet proofs only. No mainnet, database or
  * payment execution. The roles are distinct bearer capabilities, not verified people.
  */
-export function createWorkflow({now=Date.now,ttlMs=2*60*60*1000,maxWorkspaces=64,maxRequests=50}={}){
+export function createWorkflow({now=Date.now,ttlMs=2*60*60*1000,maxWorkspaces=64,maxRequests=50,chain=null}={}){
   const workspaces=new Map(), capabilities=new Map();
   const timestamp=()=>new Date(now()).toISOString();
   function prune(){
@@ -49,21 +49,24 @@ export function createWorkflow({now=Date.now,ttlMs=2*60*60*1000,maxWorkspaces=64
     return {role:identity.role,w:workspaces.get(identity.workspaceId)};
   }
   function available(w){
-    return units(INITIAL_BALANCE)-[...w.requests.values()].reduce((sum,r)=>sum+(RESERVED.has(r.status)?units(r.preview.intent.amount):0n),0n);
+    return units(w.initialBalance)-[...w.requests.values()].reduce((sum,r)=>sum+(RESERVED.has(r.status)?units(r.preview.intent.amount):0n),0n);
   }
   function snapshot(w,role){
     const requests=[...w.requests.values()].reverse();
-    return copy({schema:'splitledger.workflow.v1',mode:'simulation',executionEnabled:false,
+    return copy({schema:'splitledger.workflow.v1',mode:w.mode,executionEnabled:w.mode==='testnet',
       identity:{workspaceId:w.id,role},expiresAt:new Date(w.expiresAt).toISOString(),
-      wallets:w.wallets,policy:POLICY,initialBalance:INITIAL_BALANCE,availableBalance:amount(available(w)),requests});
+      wallets:w.wallets,policy:w.policy,initialBalance:w.initialBalance,availableBalance:amount(available(w)),requests});
   }
   function create(body){
-    shape(body,[]);
+    shape(body,[],['mode']);
+    const mode=body.mode??'simulation';
+    if(!['simulation','testnet'].includes(mode))fail(400,'Unknown workflow mode.');
+    if(mode==='testnet'&&!chain)fail(503,'Testnet guard not configured.');
     prune();
     if(workspaces.size>=maxWorkspaces)fail(503,'Demo workspace capacity reached. Try again after existing workspaces expire.');
     const id=randomUUID(), requesterCode=token(), reviewerCode=token();
     const keys=[hash(requesterCode),hash(reviewerCode)];
-    const w={id,expiresAt:now()+ttlMs,requests:new Map(),references:new Set(),wallets:{requester:null,reviewer:null},challenges:new Map(),keys};
+    const w={id,mode,policy:mode==='testnet'?chain.policy:POLICY,initialBalance:mode==='testnet'?chain.initialBalance:INITIAL_BALANCE,expiresAt:now()+ttlMs,requests:new Map(),references:new Set(),wallets:{requester:null,reviewer:null},challenges:new Map(),keys};
     workspaces.set(id,w);
     capabilities.set(keys[0],{workspaceId:id,role:'requester'});
     capabilities.set(keys[1],{workspaceId:id,role:'reviewer'});
@@ -76,7 +79,7 @@ export function createWorkflow({now=Date.now,ttlMs=2*60*60*1000,maxWorkspaces=64
     shape(body,['reference','recipient','asset','amount']);
     if(w.requests.size>=maxRequests)fail(409,'Workspace request limit reached.');
     let preview;
-    try{preview=evaluate({...body,balance:amount(available(w))});}catch(error){fail(400,error.message);}
+    try{preview=evaluate({...body,balance:amount(available(w))},w.policy);}catch(error){fail(400,error.message);}
     const reference=preview.intent.reference.toUpperCase();
     if(w.references.has(reference))fail(409,'Payment reference already exists.');
     const status=({blocked:'blocked',eligible:'ready_for_signing',review_required:'pending_review'})[preview.decision];
@@ -103,7 +106,7 @@ export function createWorkflow({now=Date.now,ttlMs=2*60*60*1000,maxWorkspaces=64
   }
   function issue(w,role,scope,address,fields){
     const challengeId=randomUUID(),expiresAt=new Date(Math.min(w.expiresAt,now()+300000)).toISOString();
-    const message=['SplitLedger off-chain demo '+(scope.startsWith('bind:')?'wallet binding':'payment intent (not a transaction)'),
+    const message=['SplitLedger off-chain '+w.mode+' '+(scope.startsWith('bind:')?'wallet binding':'payment intent (not a transaction)'),
       'Network context: Stellar Testnet (off-chain only)','Workspace: '+w.id,'Role: '+role,'Address: '+address,
       'Challenge: '+challengeId,'Expires: '+expiresAt,...fields].join('\n');
     const challenge={challengeId,expiresAt,address,message};w.challenges.set(scope,challenge);return copy(challenge);
@@ -115,6 +118,7 @@ export function createWorkflow({now=Date.now,ttlMs=2*60*60*1000,maxWorkspaces=64
     return {...c,signature:body.signature,verifiedAt:timestamp()};
   }
   function checkBinding(w,role,address){
+    if(w.mode==='testnet'&&address!==w.policy[role==='requester'?'treasury':'reviewer'])fail(403,'Wallet must match the configured Testnet guard role.');
     if(w.wallets[role])fail(409,'Role wallet already bound.');
     if(Object.values(w.wallets).some(wallet=>wallet?.address===address))fail(409,'Each role requires a distinct wallet.');
   }
@@ -144,7 +148,7 @@ export function createWorkflow({now=Date.now,ttlMs=2*60*60*1000,maxWorkspaces=64
     const challenge=issue(w,role,scope,w.wallets[role].address,[
       'Request: '+id,'Version: '+r.version,'Reference: '+i.reference,'Beneficiary: '+i.recipient,
       'Asset: '+i.asset,'Amount: '+i.amount,'Policy digest: '+r.preview.evidenceDigest,
-      'Prior event digest: '+r.events.at(-1).digest,'No funds will move.']);
+      'Prior event digest: '+r.events.at(-1).digest,...(w.mode==='testnet'?['Contract: '+w.policy.contractId,'WASM: '+w.policy.wasmHash,'Asset contract: '+w.policy.assetContract]:[]),'No funds will move from this message alone.']);
     w.challenges.get(scope).version=r.version;return challenge;
   }
   function signRequest(access,id,body){
@@ -158,5 +162,40 @@ export function createWorkflow({now=Date.now,ttlMs=2*60*60*1000,maxWorkspaces=64
     r.version++;appendEvent(r,role,'wallet_signed',previous,timestamp(),'',hash(JSON.stringify(proof)));
     return snapshot(w,role);
   }
-  return {create,view,submit,review,walletChallenge,walletVerify,signChallenge,signRequest};
+  const chainLocks=new Set();
+  function capabilitiesInfo(){return {testnetConfigured:Boolean(chain)};}
+  async function chainAction(access,id,action,body){
+    const {w,role}=authorize(access);
+    if(!chain||w.mode!=='testnet')fail(403,'Only configured XLM Testnet workspaces can execute.');
+    const r=w.requests.get(id);if(!r)fail(404,'Request not found.');
+    const field=({prepare:null,approve:'signature',submit:'signedXdr',reconcile:null})[action];
+    shape(body,['expectedVersion',...(field?[field]:[])]);
+    if(r.version!==body.expectedVersion||r.status!=='signed_offchain')fail(409,'Request changed or not signed off-chain.');
+    if(action!=='reconcile'&&role!==(action==='approve'?'reviewer':'requester'))fail(403,'Wrong execution role.');
+    if(chainLocks.has(id))fail(409,'Execution operation in progress.');
+    chainLocks.add(id);
+    const event=(name)=>{r.version++;appendEvent(r,role,name,'signed_offchain',timestamp(),'',hash(JSON.stringify(r.chain)));};
+    const current=()=>{authorize(access);};
+    try{
+      if(action==='prepare'){
+        if(r.chain)fail(409,'Already prepared; create a new request if expired.');
+        const result=await chain.prepare(r,w.wallets);current();r.chain=result;event('testnet_prepared');
+      }else if(action==='approve'){
+        if(r.chain?.state!=='reviewer_required')fail(409,'Not awaiting reviewer authorization.');
+        const result=await chain.approve(r.chain,body.signature);current();r.chain=result;event('testnet_reviewer_signed');
+      }else if(action==='submit'){
+        if(r.chain?.state!=='treasury_required')fail(409,'Not awaiting treasury signature.');
+        const result=chain.verifyEnvelope(r.chain,body.signedXdr);current();
+        // Record hash BEFORE attempting broadcast. An uncertain response must never trigger an automatic replacement.
+        r.chain={...r.chain,state:'submission_unknown',transactionHash:result.hash,envelopeDigest:result.envelopeDigest};event('testnet_submission_attempt');
+        try{await chain.broadcast(r.chain,body.signedXdr);r.chain.state='submitted';event('testnet_submitted');}catch{ /* Reconcile the known hash, even if RPC disconnected. */ }
+      }else if(action==='reconcile'){
+        if(!['submitted','submission_unknown'].includes(r.chain?.state))fail(409,'No submitted transaction to reconcile.');
+        const result=await chain.reconcile(r.chain);current();
+        if(result){r.chain={...r.chain,...result};if(result.state==='confirmed')r.status='settled_testnet';event('testnet_'+result.state);}
+      }else fail(400,'Unknown execution action.');
+      return snapshot(w,role);
+    }finally{chainLocks.delete(id);}
+  }
+  return {create,view,submit,review,walletChallenge,walletVerify,signChallenge,signRequest,chainAction,capabilitiesInfo};
 }
