@@ -2,23 +2,35 @@
 # Disposable testnet-only deployment and read-back. No real keys or funds.
 set -euo pipefail
 umask 077
-if [ "$#" -ne 2 ]; then
-  echo "usage: testnet-deploy.sh WASM EVIDENCE_JSON" >&2
+if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
+  echo "usage: testnet-deploy.sh WASM EVIDENCE_JSON [SETTLEMENT_JSON]" >&2
   exit 2
 fi
+script_dir=$(cd "$(dirname "$0")" && pwd)
 wasm=$(realpath "$1")
 output=$(realpath -m "$2")
 [ -f "$wasm" ]
 [ ! -e "$output" ]
+settlement=""
+if [ "$#" -eq 3 ]; then
+  settlement=$(realpath -m "$3")
+  [ ! -e "$settlement" ]
+fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
 export HOME="$work"
+export XDG_CONFIG_HOME="$work/config"
+mkdir -p "$XDG_CONFIG_HOME"
 unset STELLAR_NETWORK STELLAR_RPC_URL STELLAR_RPC_HEADERS STELLAR_NETWORK_PASSPHRASE STELLAR_SECRET_KEY STELLAR_SOURCE_ACCOUNT
 # Only the public test network, with newly generated one-use identities.
 stellar keys generate treasury --network testnet --fund
 stellar keys generate reviewer --network testnet
-stellar keys generate recipient --network testnet
+if [ -n "$settlement" ]; then
+  stellar keys generate recipient --network testnet --fund
+else
+  stellar keys generate recipient --network testnet
+fi
 treasury=$(stellar keys address treasury)
 reviewer=$(stellar keys address reviewer)
 recipient=$(stellar keys address recipient)
@@ -59,3 +71,7 @@ with open(path, "x") as handle:
     handle.write("\n")
 print(json.dumps(evidence, indent=2))
 PY
+
+if [ -n "$settlement" ]; then
+  bash "$script_dir/testnet-settle.sh" "$contract" "$asset" "$treasury" "$recipient" "$settlement"
+fi

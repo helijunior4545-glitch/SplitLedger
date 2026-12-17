@@ -11,6 +11,10 @@ on:
         description: Deploy a disposable guard to Stellar Testnet
         type: boolean
         default: false
+      testnet_settle:
+        description: Execute one disposable Testnet payment and duplicate checks
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -115,15 +119,22 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Deploy disposable guard to Testnet
-        if: (github.event_name == 'workflow_dispatch' && inputs.testnet_deploy) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[testnet-smoke]'))
+        if: (github.event_name == 'workflow_dispatch' && (inputs.testnet_deploy || inputs.testnet_settle)) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[testnet-smoke]') || contains(github.event.head_commit.message, '[testnet-settle]')))
         timeout-minutes: 8
         working-directory: stellar/contracts/guard
-        run: bash scripts/testnet-deploy.sh dist/splitledger_guard.wasm dist/testnet-deployment.json
+        env:
+          RUN_SETTLEMENT: ${{ inputs.testnet_settle || contains(github.event.head_commit.message || '', '[testnet-settle]') }}
+        run: |
+          args=(dist/splitledger_guard.wasm dist/testnet-deployment.json)
+          if [ "$RUN_SETTLEMENT" = true ]; then args+=(dist/testnet-settlement.json); fi
+          bash scripts/testnet-deploy.sh "${args[@]}"
       - name: Preserve Testnet deployment evidence
-        if: (github.event_name == 'workflow_dispatch' && inputs.testnet_deploy) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[testnet-smoke]'))
+        if: always() && ((github.event_name == 'workflow_dispatch' && (inputs.testnet_deploy || inputs.testnet_settle)) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[testnet-smoke]') || contains(github.event.head_commit.message, '[testnet-settle]'))))
         uses: actions/upload-artifact@v4
         with:
           name: stellar-testnet-deployment
-          path: stellar/contracts/guard/dist/testnet-deployment.json
+          path: |
+            stellar/contracts/guard/dist/testnet-deployment.json
+            stellar/contracts/guard/dist/testnet-settlement.json
           if-no-files-found: error
           retention-days: 30

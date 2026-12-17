@@ -53,3 +53,16 @@ The workflow pins Rust 1.100.1, SDK 30.0.0, the verified Cargo.lock and Stellar 
 To request the optional Testnet-only smoke, use the workflow dispatch input `testnet_deploy` or an explicit `[testnet-smoke]` marker in the push commit message. The script generates new disposable identities in an isolated temporary directory, uses the faucet for the treasury, deploys the WASM against the native XLM SAC, and reads back the policy and initial nonce. Only public deployment metadata is retained. No production credentials, mainnet calls, or payments are made. The source code and Testnet artifacts are public; Testnet may reset.
 
 A successful deployment/read-back is not evidence of a successful payment. The next milestone is to validate settlement and reconciliation of genuine Testnet events.
+
+### Verified Testnet deployment (phase 5)
+
+- Contract: `CAKS7MSY2VC2HNJUNP522H67GMH3KIHKWL3UW72ZP7ILGW7G56UWBUIM`
+- [Deployment transaction](https://stellar.expert/explorer/testnet/tx/5155d2f1575e2419dc79dcecb2beb569d78d27b53524cff12c8244ad28ef867b)
+- [Successful CI run](https://github.com/helijunior4545-glitch/SplitLedger/actions/runs/49963119089)
+- WASM SHA-256: `a8b9f899582c56b87542238594d5673024a3b0da0c5ba04aea7b929ea9e50ca8`
+
+This deployment verified the stored policy and initial nonce. Its keys were destroyed; it was never used for payments.
+
+### Settlement smoke (phase 6)
+
+Use the workflow dispatch input `testnet_settle` or explicit `[testnet-settle]` push marker. A fresh disposable instance and two faucet-funded testnet accounts are used. The runner submits one below-review-threshold 1 XLM **testnet** payment, verifies RPC final status, reads the stored receipt and exact beneficiary balance change, then simulates nonce replay and duplicate business reference rejection. Negative probes must identify the precise contract errors; generic transport failures are not evidence. It verifies that the nonce and balance remain unchanged after both probes. The artifact contains public transaction and receipt data only. The runner discards all keys, does not use Mainnet, and does not exercise the two-signature path on-chain yet. Results are valid only after successful CI execution.

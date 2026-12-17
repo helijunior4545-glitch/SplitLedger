@@ -51,3 +51,7 @@ Run `node --test stellar/*.test.mjs` for the complete web and evidence suite. Th
 ## WASM and Testnet deployment candidate (phase 5)
 
 The dedicated CI workflow pins the verified lock and toolchain, compiles the WASM using Stellar CLI, and records its digest. An explicit Testnet smoke request deploys a disposable guard and verifies persisted policy and nonce. See [the contract runbook](contracts/guard/README.md) for details and inspect workflow artifacts for evidence. The dashboard remains a simulation; no real funds or wallet are connected.
+
+## Testnet settlement smoke (phase 6)
+
+The confirmed deployment from phase 5 is documented in the contract runbook. The optional settlement workflow now checks a disposable 1 XLM Testnet payment end to end, reads the receipt back, verifies the beneficiary balance delta, and simulates replay and duplicate-reference rejection. It must pass on Testnet before the results are claimed. The web preview still does not submit transactions.
