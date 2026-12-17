@@ -1,5 +1,7 @@
 # SplitLedger
 
+> **Stellar development:** The new Financial Execution Guard workspace lives in [`stellar/`](stellar/README.md). Phase 1 is a standalone simulation; the existing Cardano product and deployment described below remain unchanged.
+
 SplitLedger is a Cardano invoicing and payout product for small agencies that already accept crypto and share revenue with collaborators.
 
 An agency issues a one-time invoice with an agreed split. The customer connects a wallet and pays. Once the payment is confirmed and distributed, the agency can verify settlement and share a receipt that identifies the transaction and both payouts.

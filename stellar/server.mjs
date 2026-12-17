@@ -1,0 +1,31 @@
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { evaluate,reconcile,POLICY } from './policy.mjs';
+const files={'/':['index.html','text/html'], '/style.css':['style.css','text/css'], '/app.js':['app.js','text/javascript']};
+const assets=new Map(await Promise.all(Object.entries(files).map(async ([url,[name,type]])=>[url,{type,body:await readFile(new URL('./web/'+name,import.meta.url))}])));
+function json(res,status,body){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify(body));}
+async function readJson(req){
+  if(req.headers['content-type']?.split(';')[0]!=='application/json') throw new Error('Use application/json.');
+  let size=0;const chunks=[];
+  for await(const chunk of req.iterator({destroyOnReturn:false})){size+=chunk.length;if(size>16384){req.resume();throw new Error('Request too large.');}chunks.push(chunk);}
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+export const server=createServer(async(req,res)=>{
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+  const path=req.url.split('?')[0];
+  try {
+    if(req.method==='GET'){
+      if(path==='/health/ready'||path==='/health/live')return json(res,200,{status:'ok',mode:'simulation',chainConnected:false});
+      if(path==='/api/policy')return json(res,200,POLICY);
+      const asset=assets.get(path);if(asset)return res.writeHead(200,{'Content-Type':asset.type+'; charset=utf-8'}).end(asset.body);
+    }
+    if(req.method==='POST'&&['/api/evaluate','/api/reconcile'].includes(path)){
+      const body=await readJson(req);
+      return json(res,200,path==='/api/evaluate'?evaluate(body):reconcile(body.intent,body.observation));
+    }
+    return json(res,404,{error:'Not found'});
+  }catch(error){return json(res,400,{error:error.message||'Invalid request'});}
+});
+if(process.argv[1]&&new URL('file://'+process.argv[1]).href===import.meta.url)server.listen(Number(process.env.PORT||8000),'0.0.0.0');

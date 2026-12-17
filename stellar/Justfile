@@ -1,0 +1,10 @@
+build:
+    node --check policy.mjs
+    node --check server.mjs
+    node --check web/app.js
+
+test:
+    node --test policy.test.mjs
+
+clean:
+    @echo "No generated build artifacts."
