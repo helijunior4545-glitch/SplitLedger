@@ -37,7 +37,7 @@ import json,sys
 ledger = json.load(open(sys.argv[1]))["result"]["sequence"]
 assert isinstance(ledger,int) and 0 < ledger < 2**32-120
 print(json.dumps(dict(reference=sys.argv[2],recipient=sys.argv[3],asset=sys.argv[4],
-    amount="10000000",nonce="0",valid_until=ledger+120),separators=(",",":")))
+    amount="10000000",nonce=0,valid_until=ledger+120),separators=(",",":")))
 PY
 )
 # Exactly one submitted positive payment; replay probes are simulation-only.
@@ -81,7 +81,7 @@ PY
 reject replay 7 "$intent" InvalidNonce
 duplicate=$(python3 - "$intent" <<'PY'
 import json,sys
-p=json.loads(sys.argv[1]);p["nonce"]="1";print(json.dumps(p,separators=(",",":")))
+p=json.loads(sys.argv[1]);p["nonce"]=1;print(json.dumps(p,separators=(",",":")))
 PY
 )
 reject duplicate 9 "$duplicate" DuplicateReference

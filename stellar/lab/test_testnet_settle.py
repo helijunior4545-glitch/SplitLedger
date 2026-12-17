@@ -33,6 +33,8 @@ elif call[0]=="get_receipt":
     print(json.dumps(r))
 elif call[0]=="execute":
     p=json.loads(call[2])
+    assert type(p["nonce"]) is int
+    assert type(p["amount"]) is str
     if "--send=yes" in a:
         assert not state.exists()
         r={k:p[k] for k in ("reference","recipient","asset","amount","nonce")}
@@ -43,7 +45,7 @@ elif call[0]=="execute":
     else:
         assert "--send=no" in a and state.exists()
         if os.environ.get("BAD_REJECTION"): print("network unavailable",file=sys.stderr)
-        else: print("Error(Contract, #"+("7" if p["nonce"]=="0" else "9")+")",file=sys.stderr)
+        else: print("Error(Contract, #"+("7" if p["nonce"]==0 else "9")+")",file=sys.stderr)
         sys.exit(1)
 else: raise AssertionError(call)
 '''
