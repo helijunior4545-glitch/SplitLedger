@@ -44,3 +44,32 @@ $('verify').addEventListener('submit',async e=>{
   }catch(error){output.className='notice fail';output.textContent=error.message;}
   finally{button.disabled=false;}
 });
+
+// Archived, public CI evidence. Never changes preview/session metrics.
+function xlm(stroops){
+  const n=BigInt(stroops), whole=n/10000000n, fraction=String(n%10000000n).padStart(7,'0').replace(/0+$/,'');
+  return whole.toString()+(fraction?'.'+fraction:'')+' XLM';
+}
+async function loadTestnet(){
+  try {
+    const response=await fetch('/api/testnet/evidence');
+    if(!response.ok)throw new Error('Archive unavailable');
+    const a=await response.json();
+    if(a.schema!=='splitledger.testnet-archive.v1'||a.mode!=='historical_testnet'||a.liveVerified!==false||a.archiveIntegrity!=='consistent')throw new Error('Invalid archive');
+    const {settlement:s,deployment:d,source}=a;
+    if(s.transaction_status!=='SUCCESS'||!s.receipt_readback_verified||!s.replay_simulation_rejected||!s.duplicate_reference_simulation_rejected||!s.no_additional_payment||!/^[a-f0-9]{64}$/.test(s.transaction_hash)||!Number.isSafeInteger(source.run_id))throw new Error('Incomplete proof');
+    $('chain-amount').textContent=xlm(s.receipt.amount);
+    $('chain-ledger').textContent=s.ledger.toLocaleString('en-US');
+    $('chain-nonce').textContent=s.intent.nonce+' → '+s.next_nonce;
+    for(const [id,value] of Object.entries({'chain-tx':s.transaction_hash,'chain-contract':s.contract_id,'chain-recipient':s.receipt.recipient,'chain-wasm':d.wasm_sha256,'chain-threshold':xlm(d.policy.review_threshold),'chain-review':s.receipt.reviewed?'Required and authorized':'Not required for this amount','chain-commit':source.commit}))$(id).textContent=value;
+    $('chain-explorer').href='https://stellar.expert/explorer/testnet/tx/'+s.transaction_hash;
+    $('chain-ci').href='https://github.com/helijunior4545-glitch/SplitLedger/actions/runs/'+source.run_id;
+    $('chain-status').textContent='Confirmed in CI · archived';$('chain-status').classList.add('pass');
+    $('chain-note').textContent='Historical Testnet settlement verified during CI. Not live rechecked; Testnet state may reset. No wallet connected.';
+    $('chain-content').hidden=false;
+  }catch{
+    $('chain-status').textContent='Evidence unavailable';$('chain-status').classList.add('fail');
+    $('chain-note').textContent='Unable to load the archived proof. The local simulator is still available.';
+  }
+}
+loadTestnet();

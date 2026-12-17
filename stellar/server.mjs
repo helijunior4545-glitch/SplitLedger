@@ -2,6 +2,8 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { evaluate,reconcile,POLICY } from './policy.mjs';
 import { verifyBundle } from './evidence.mjs';
+import { loadArchive } from './testnet.mjs';
+const testnetArchive = await loadArchive().catch(error => { console.error(error.message); return null; });
 const files={'/':['index.html','text/html'], '/style.css':['style.css','text/css'], '/app.js':['app.js','text/javascript']};
 const assets=new Map(await Promise.all(Object.entries(files).map(async ([url,[name,type]])=>[url,{type,body:await readFile(new URL('./web/'+name,import.meta.url))}])));
 function json(res,status,body){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify(body));}
@@ -19,6 +21,7 @@ export const server=createServer(async(req,res)=>{
   try {
     if(req.method==='GET'){
       if(path==='/health/ready'||path==='/health/live')return json(res,200,{status:'ok',mode:'simulation',chainConnected:false});
+      if(path==='/api/testnet/evidence')return testnetArchive ? json(res,200,testnetArchive) : json(res,503,{error:'Historical evidence unavailable'});
       if(path==='/api/policy')return json(res,200,POLICY);
       const asset=assets.get(path);if(asset)return res.writeHead(200,{'Content-Type':asset.type+'; charset=utf-8'}).end(asset.body);
     }

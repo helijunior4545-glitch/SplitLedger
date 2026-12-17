@@ -31,6 +31,11 @@ test('HTTP integration',async t=>{
   const send=(path,body)=>fetch(base+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
   const h=await fetch(base+'/health/ready');assert.equal(h.status,200);assert.equal((await h.json()).chainConnected,false);
   const page=await fetch(base);assert.match(await page.text(),/Control every settlement/);assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'none'/);
+  const archive=await fetch(base+'/api/testnet/evidence');
+  assert.equal(archive.status,200);
+  const proof=await archive.json();assert.equal(proof.liveVerified,false);assert.equal(proof.mode,'historical_testnet');
+  assert.equal(proof.settlement.transaction_status,'SUCCESS');
+  assert.equal((await send('/api/testnet/evidence',{})).status,404);
   for(const path of ['/style.css','/app.js','/api/policy'])assert.equal((await fetch(base+path)).status,200);
   const ok=await send('/api/evaluate',intent);assert.equal(ok.status,200);assert.equal((await ok.json()).decision,'eligible');
   assert.equal((await send('/api/evaluate',{...intent,amount:'1e3'})).status,400);

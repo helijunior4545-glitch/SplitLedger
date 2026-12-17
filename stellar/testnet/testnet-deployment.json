@@ -1,0 +1,20 @@
+{
+  "schema": "splitledger.testnet-deployment.v1",
+  "network": "testnet",
+  "contract_id": "CD5CJFYJX2OC5OWUZPXDGXZD3GUFUXAT4QMIEETKHGG42RPX5BKHR6QS",
+  "wasm_sha256": "a8b9f899582c56b87542238594d5673024a3b0da0c5ba04aea7b929ea9e50ca8",
+  "policy": {
+    "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "max_amount": "1000000000",
+    "min_reserve": "100000000",
+    "recipients": [
+      "GCCNW5OQX76LBII64PQ3FR3M33W5C3EMZKCW4DRXFTN4BQTMNTU263OA"
+    ],
+    "review_threshold": "500000000",
+    "reviewer": "GARSUADQJRJVPPFGPNKMFU7FOZ5M2DXH26MQ4K7LQ4QTJR27XP7CK3S4",
+    "treasury": "GDIGF5YMFX2FLEM43VZZXWV3NH2L2ULFCF2LS4OQCNMPLO6P3RNBYJ4N"
+  },
+  "next_nonce": 0,
+  "policy_readback_verified": true,
+  "payment_executed": false
+}

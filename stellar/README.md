@@ -3,7 +3,7 @@
 ## Phase 1: scope and status
 A new, standalone workspace for previewing financial authorization rules and reconciling sample payment observations. Built during Stellar Hacks: Full Orbit. The existing root project is the earlier Cardano SplitLedger, submitted on December 12 (baseline commit 9344f31dcc0218fa5d1504e4cda1139df0a2331b). Its architectural lessons inform this workspace: exact integer arithmetic, strict validation and structured evidence fingerprints. The Cardano runtime, contracts, evidence, and tests are not presented as Stellar work.
 
-The web application remains **simulation only**. Phase 2 adds a separate [Soroban contract candidate](contracts/guard/README.md); it is not compiled, deployed, connected to the UI or audited yet. There is no live Stellar connection, wallet signing, submission, custody, trusted balance, authentication or durable application ledger. DEMO_USDC is an illustrative asset label, not a real token. A user-entered observation is not independent settlement verification. A SHA-256 fingerprint detects content changes when compared against a trusted copy; it is not a signature or proof of settlement.
+The web application evaluates **simulated payments only** and displays an archived, independently executed Stellar Testnet settlement. The separate [Soroban contract candidate](contracts/guard/README.md) has been compiled, deployed and exercised in CI on Testnet; it has not been independently audited. There is no live Stellar connection, wallet signing, submission, custody, trusted live balance, authentication or durable application ledger. DEMO_USDC is an illustrative asset label, not a real token. A user-entered observation is not independent settlement verification. A SHA-256 fingerprint detects content changes when compared against a trusted copy; it is not a signature or proof of settlement.
 
 ## How to run
 Node.js 22+; no third-party dependencies or credentials.
@@ -54,4 +54,16 @@ The dedicated CI workflow pins the verified lock and toolchain, compiles the WAS
 
 ## Testnet settlement smoke (phase 6)
 
-The confirmed deployment from phase 5 is documented in the contract runbook. The optional settlement workflow now checks a disposable 1 XLM Testnet payment end to end, reads the receipt back, verifies the beneficiary balance delta, and simulates replay and duplicate-reference rejection. It must pass on Testnet before the results are claimed. The web preview still does not submit transactions.
+The confirmed deployment from phase 5 is documented in the contract runbook. The optional settlement workflow now checks a disposable 1 XLM Testnet payment end to end, reads the receipt back, verifies the beneficiary balance delta, and simulates replay and duplicate-reference rejection. The suite passed in [GitHub Actions run 49965613499](https://github.com/helijunior4545-glitch/SplitLedger/actions/runs/49965613499). The web preview still does not submit transactions.
+
+
+## Historical Testnet settlement dashboard (phase 7)
+
+The dashboard exposes a read-only archive at `GET /api/testnet/evidence`, clearly separated from simulated session counters. The original deployment and settlement JSON files are preserved in [testnet/](testnet/), together with the source commit, successful CI run, artifact ID, ZIP SHA-256 and per-file SHA-256 values. The server checks byte digests and cross-record policy, receipt, amount, nonce and transaction consistency before serving the record. These are integrity checks, not signatures or a live RPC re-query.
+
+- Contract: [CD5CJFYJX2OC5OWUZPXDGXZD3GUFUXAT4QMIEETKHGG42RPX5BKHR6QS](https://stellar.expert/explorer/testnet/contract/CD5CJFYJX2OC5OWUZPXDGXZD3GUFUXAT4QMIEETKHGG42RPX5BKHR6QS)
+- Transaction: [46011ae02aae4891c10264351341232c5347c9b407a7c700f3b91f1d6efdad4c](https://stellar.expert/explorer/testnet/tx/46011ae02aae4891c10264351341232c5347c9b407a7c700f3b91f1d6efdad4c)
+- Amount: 1 native Testnet XLM; nonce 0 → 1; ledger 6290717.
+- Review threshold: 50 XLM. This payment did not require reviewer authorization. Dual authorization is tested natively, but a dual-signed Testnet settlement remains pending.
+
+The historical proof works offline with the included archive. Explorer availability and live state are not guaranteed, especially after Testnet resets. No real funds, secrets, AI APIs or additional hosting resources are required.
