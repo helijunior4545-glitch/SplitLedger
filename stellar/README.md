@@ -67,3 +67,7 @@ The dashboard exposes a read-only archive at `GET /api/testnet/evidence`, clearl
 - Review threshold: 50 XLM. This payment did not require reviewer authorization. Dual authorization is tested natively, but a dual-signed Testnet settlement remains pending.
 
 The historical proof works offline with the included archive. Explorer availability and live state are not guaranteed, especially after Testnet resets. No real funds, secrets, AI APIs or additional hosting resources are required.
+
+## Dual authorization pilot (phase 8)
+
+The opt-in Testnet CI workflow exercises a payment at the review threshold using two independent disposable identities, without altering the smart contract. See the [contract runbook](contracts/guard/README.md). No assertion of a successful dual-authorized settlement is made until the CI artifact confirms it.

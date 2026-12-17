@@ -2,8 +2,8 @@
 # Disposable testnet-only deployment and read-back. No real keys or funds.
 set -euo pipefail
 umask 077
-if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
-  echo "usage: testnet-deploy.sh WASM EVIDENCE_JSON [SETTLEMENT_JSON]" >&2
+if [ "$#" -lt 2 ] || [ "$#" -gt 4 ]; then
+  echo "usage: testnet-deploy.sh WASM EVIDENCE_JSON [SETTLEMENT_JSON [DUAL_JSON]]" >&2
   exit 2
 fi
 script_dir=$(cd "$(dirname "$0")" && pwd)
@@ -12,9 +12,15 @@ output=$(realpath -m "$2")
 [ -f "$wasm" ]
 [ ! -e "$output" ]
 settlement=""
-if [ "$#" -eq 3 ]; then
+if [ "$#" -ge 3 ]; then
   settlement=$(realpath -m "$3")
   [ ! -e "$settlement" ]
+fi
+dual=""
+if [ "$#" -eq 4 ]; then
+  dual=$(realpath -m "$4")
+  [ ! -e "$dual" ]
+  [ -x "${STELLAR_DUAL_PYTHON:?Missing isolated SDK interpreter}" ]
 fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -25,7 +31,11 @@ mkdir -p "$XDG_CONFIG_HOME"
 unset STELLAR_NETWORK STELLAR_RPC_URL STELLAR_RPC_HEADERS STELLAR_NETWORK_PASSPHRASE STELLAR_SECRET_KEY STELLAR_SOURCE_ACCOUNT
 # Only the public test network, with newly generated one-use identities.
 stellar keys generate treasury --network testnet --fund
-stellar keys generate reviewer --network testnet
+if [ -n "$dual" ]; then
+  stellar keys generate reviewer --network testnet --fund
+else
+  stellar keys generate reviewer --network testnet
+fi
 if [ -n "$settlement" ]; then
   stellar keys generate recipient --network testnet --fund
 else
@@ -74,4 +84,8 @@ PY
 
 if [ -n "$settlement" ]; then
   bash "$script_dir/testnet-settle.sh" "$contract" "$asset" "$treasury" "$recipient" "$settlement"
+fi
+
+if [ -n "$dual" ]; then
+  STELLAR_DISPOSABLE_TESTNET=1 "$STELLAR_DUAL_PYTHON" "$script_dir/testnet-dual.py" "$contract" "$asset" "$treasury" "$reviewer" "$recipient" "$dual"
 fi

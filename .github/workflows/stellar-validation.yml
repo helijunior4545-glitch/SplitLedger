@@ -15,6 +15,10 @@ on:
         description: Execute one disposable Testnet payment and duplicate checks
         type: boolean
         default: false
+      testnet_dual:
+        description: Execute disposable Testnet payments including dual authorization
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -118,23 +122,33 @@ jobs:
             stellar/contracts/guard/dist/build-manifest.json
           if-no-files-found: error
           retention-days: 30
+      - name: Install isolated Python SDK for dual authorization
+        if: inputs.testnet_dual || contains(github.event.head_commit.message || '', '[testnet-dual]')
+        run: |
+          python3 -m venv "$RUNNER_TEMP/stellar-dual-sdk"
+          "$RUNNER_TEMP/stellar-dual-sdk/bin/python" -m pip install --disable-pip-version-check 'stellar-sdk==17.0.2'
+          "$RUNNER_TEMP/stellar-dual-sdk/bin/python" -m unittest discover -s stellar/contracts/guard/scripts -p 'test_dual.py'
+          echo "STELLAR_DUAL_PYTHON=$RUNNER_TEMP/stellar-dual-sdk/bin/python" >> "$GITHUB_ENV"
       - name: Deploy disposable guard to Testnet
-        if: (github.event_name == 'workflow_dispatch' && (inputs.testnet_deploy || inputs.testnet_settle)) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[testnet-smoke]') || contains(github.event.head_commit.message, '[testnet-settle]')))
+        if: (github.event_name == 'workflow_dispatch' && (inputs.testnet_deploy || inputs.testnet_settle || inputs.testnet_dual)) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[testnet-smoke]') || contains(github.event.head_commit.message, '[testnet-settle]') || contains(github.event.head_commit.message, '[testnet-dual]')))
         timeout-minutes: 8
         working-directory: stellar/contracts/guard
         env:
+          RUN_DUAL: ${{ inputs.testnet_dual || contains(github.event.head_commit.message || '', '[testnet-dual]') }}
           RUN_SETTLEMENT: ${{ inputs.testnet_settle || contains(github.event.head_commit.message || '', '[testnet-settle]') }}
         run: |
           args=(dist/splitledger_guard.wasm dist/testnet-deployment.json)
-          if [ "$RUN_SETTLEMENT" = true ]; then args+=(dist/testnet-settlement.json); fi
+          if [ "$RUN_SETTLEMENT" = true ] || [ "$RUN_DUAL" = true ]; then args+=(dist/testnet-settlement.json); fi
+          if [ "$RUN_DUAL" = true ]; then args+=(dist/testnet-dual-settlement.json); fi
           bash scripts/testnet-deploy.sh "${args[@]}"
       - name: Preserve Testnet deployment evidence
-        if: always() && ((github.event_name == 'workflow_dispatch' && (inputs.testnet_deploy || inputs.testnet_settle)) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[testnet-smoke]') || contains(github.event.head_commit.message, '[testnet-settle]'))))
+        if: always() && ((github.event_name == 'workflow_dispatch' && (inputs.testnet_deploy || inputs.testnet_settle || inputs.testnet_dual)) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[testnet-smoke]') || contains(github.event.head_commit.message, '[testnet-settle]') || contains(github.event.head_commit.message, '[testnet-dual]'))))
         uses: actions/upload-artifact@v4
         with:
           name: stellar-testnet-deployment
           path: |
             stellar/contracts/guard/dist/testnet-deployment.json
             stellar/contracts/guard/dist/testnet-settlement.json
+            stellar/contracts/guard/dist/testnet-dual-settlement.json
           if-no-files-found: error
           retention-days: 30
