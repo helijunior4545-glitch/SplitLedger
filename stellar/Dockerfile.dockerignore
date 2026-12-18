@@ -1,3 +1,6 @@
 stellar/node_modules
 stellar/**/__pycache__
 stellar/contracts/guard/target
+
+stellar/frontend/.svelte-kit
+stellar/web-enterprise

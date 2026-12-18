@@ -4,6 +4,8 @@ import type { z } from "zod";
 import { ApiError } from "./errors.ts";
 import type { AppEnv } from "../types.ts";
 const MAX_BODY = 16384;
+export const DEFAULT_CSP =
+  "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; connect-src 'self'";
 export const security = createMiddleware<AppEnv>(async (c, next) => {
   c.set("requestId", randomUUID());
   c.set("operation", "unmatched");
@@ -17,10 +19,8 @@ export const security = createMiddleware<AppEnv>(async (c, next) => {
     "Permissions-Policy",
     "camera=(), microphone=(), geolocation=()",
   );
-  c.res.headers.set(
-    "Content-Security-Policy",
-    "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; connect-src 'self'",
-  );
+  if (!c.res.headers.has("Content-Security-Policy"))
+    c.res.headers.set("Content-Security-Policy", DEFAULT_CSP);
 });
 export const bearer = createMiddleware<AppEnv>(async (c, next) => {
   const access = c.req

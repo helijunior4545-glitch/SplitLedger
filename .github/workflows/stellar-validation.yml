@@ -67,6 +67,8 @@ jobs:
           npm run lint --prefix stellar
           npm run format:check --prefix stellar
           npm run typecheck --prefix stellar
+          npm run frontend:check --prefix stellar
+          npm run frontend:build --prefix stellar
           node --check stellar/web/app.js
           node --check stellar/web/workflow.js
           node --test stellar/*.test.mjs

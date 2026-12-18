@@ -7,12 +7,19 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@sveltejs/adapter-static": "3.0.11",
+    "@sveltejs/kit": "2.70.4",
+    "@sveltejs/vite-plugin-svelte": "6.2.4",
     "@types/node": "22.19.0",
     "@types/pg": "8.15.6",
     "eslint": "9.39.1",
     "prettier": "3.6.2",
+    "prettier-plugin-svelte": "3.5.2",
+    "svelte": "5.61.1",
+    "svelte-check": "4.8.1",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.48.1"
+    "typescript-eslint": "8.48.1",
+    "vite": "7.3.8"
   },
   "type": "module",
   "engines": {
@@ -23,6 +30,8 @@
     "test": "node --test *.test.mjs",
     "start": "node server.mjs",
     "lint": "eslint src",
-    "format:check": "prettier --check src http.test.mjs iam.test.mjs"
+    "format:check": "prettier --check src http.test.mjs iam.test.mjs frontend.test.mjs && prettier --plugin prettier-plugin-svelte --check \"frontend/src/**/*.{ts,svelte,css,html}\" frontend/svelte.config.js frontend/vite.config.ts frontend/tsconfig.json",
+    "frontend:check": "cd frontend && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "frontend:build": "cd frontend && vite build"
   }
 }

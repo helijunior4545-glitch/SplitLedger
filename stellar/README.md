@@ -183,4 +183,22 @@ Migration `db/002-iam.sql` initializes separate identity, membership, invitation
 4. The **requester** submits a simulated payment intent; the **reviewer** can approve or reject pending review; the **viewer** is read-only; the **owner** administers members, creates workspaces and reads the audit log, but cannot submit or review. No role may execute a real payment in this lane. A wallet identity is not proof of a distinct legal person.
 5. The organization audit associates successful mutations with authenticated account IDs and payment request IDs. Membership, session, and workspace locks are checked inside the same PostgreSQL transaction. Legacy workspace capability tokens never authorize organization operations; internal transient role capabilities are never exposed.
 
-There is no organization frontend yet; API clients can exercise the workflow using the documented routes. Wallet signing of organization payment intents, organization Testnet execution, invite cancellation, account recovery, role transfer, distributed rate limiting and operational retention/archival remain future work. The opt-in pilot uses bounded quotas (accounts, organizations, sessions, challenges, invitations and workspaces); the limits are not a substitute for anti-abuse or production identity governance. See the threat model.
+At phase 15 there was no organization frontend; API clients can exercise the workflow using the documented routes. Wallet signing of organization payment intents, organization Testnet execution, invite cancellation, account recovery, role transfer, distributed rate limiting and operational retention/archival remain future work. The opt-in pilot uses bounded quotas (accounts, organizations, sessions, challenges, invitations and workspaces); the limits are not a substitute for anti-abuse or production identity governance. See the threat model.
+
+## Phase 16 — enterprise web interface
+
+The SvelteKit + TypeScript dashboard lives at `/enterprise/`. The existing root Stellar demo and Testnet lab are preserved; the Cardano root project is unchanged. The dashboard integrates policy evaluation, wallet sign-in (Varial/Freighter or an external SEP-53 signer), organization creation, invitations, workspace management, payment requests, reviewer actions and owner audit. Data is read from the real API, not mock balances or fabricated records. The organization lane is explicitly simulation-only; IAM must be enabled as described above.
+
+Local build and run:
+
+```sh
+npm ci --prefix stellar --ignore-scripts
+npm run frontend:check --prefix stellar
+npm run frontend:build --prefix stellar
+npm test --prefix stellar
+node stellar/server.mjs
+```
+
+The dedicated `stellar/Dockerfile` builds the SvelteKit static site in a separate build stage. Hono serves the generated files from the same origin; no additional frontend process or hosted service is needed. Generated files and build caches are ignored in Git. Script hydration is permitted by exact SHA-256 hashes only, with one narrowly scoped style-attribute hash for the SvelteKit accessible announcer. The frontend does not persist session tokens in browser storage.
+
+Optional repeatable browser smoke: start the server against a **disposable local database** with IAM enabled and exact origin `http://127.0.0.1:18080`; install Python Playwright and Chromium separately; run `python stellar/frontend/browser-smoke.py`. It generates three disposable wallet identities, creates an organization, invites members, submits a simulated payment, reviews it, checks the audit log and checks 390px responsiveness. No actual transaction or funding is involved. The real wallet extension is not exercised by the external-signer smoke.
