@@ -81,7 +81,7 @@
     <header class="topbar">
       <div class="breadcrumb">Workspace <span>/</span> Operations</div>
       <div class="top-actions">
-        <span class="chip neutral">Simulation only</span>{#if session}<span
+        <span class="chip neutral">Simulation · Testnet</span>{#if session}<span
             class="wallet-short"
             title={session.account.wallet}>{short(session.account.wallet)}</span
           ><button class="secondary" disabled={busy} onclick={logout}

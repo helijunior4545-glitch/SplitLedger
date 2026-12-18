@@ -9,7 +9,12 @@ export type Challenge = {
   message: string;
   expiresAt: string;
 };
-export type Workspace = { id: string; expires_at: string; revision: string };
+export type Workspace = {
+  id: string;
+  expires_at: string;
+  revision: string;
+  mode: "simulation" | "testnet";
+};
 export type Payment = {
   reference: string;
   recipient: string;
@@ -29,6 +34,7 @@ export type RequestRecord = {
   status: string;
   preview: Preview;
   createdAt: string;
+  chain?: { state: string; transactionHash?: string; ledger?: number };
   events: {
     sequence: number;
     action: string;
@@ -42,7 +48,7 @@ export type Snapshot = {
   memberRole: Role;
   workspace: {
     identity: { workspaceId: string; role: Role };
-    mode: "simulation";
+    mode: "simulation" | "testnet";
     availableBalance: string;
     initialBalance: string;
     requests: RequestRecord[];

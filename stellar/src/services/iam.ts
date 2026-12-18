@@ -2,10 +2,17 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import type { Pool, PoolClient } from "pg";
 import { WorkflowError, createWorkflow } from "../domain/workflow.ts";
+import { units } from "../domain/policy.ts";
 import { isStellarAddress, verifySep53 } from "../domain/wallet.ts";
 import type {
   WorkflowInputs,
   WorkspaceSnapshot,
+  ChainPort,
+  ChainAction,
+  ChainInput,
+  Mode,
+  StoredWorkspace,
+  WalletChallenge,
 } from "../domain/workflow-types.ts";
 
 type Role = "owner" | "requester" | "reviewer" | "viewer";
@@ -27,16 +34,19 @@ export async function createIam({
   pool,
   origin,
   now = Date.now,
+  pilot,
 }: {
   pool: Pool;
   origin: string;
   now?: () => number;
+  pilot?: { organizationId: string; chain: ChainPort };
 }) {
   async function tx<T>(op: (c: PoolClient) => Promise<T>): Promise<T> {
     let c: PoolClient | undefined;
     try {
       c = await pool.connect();
       await c.query("BEGIN");
+      await c.query("SET LOCAL synchronous_commit = on");
       const result = await op(c);
       await c.query("COMMIT");
       return result;
@@ -390,7 +400,14 @@ export async function createIam({
       return q.rows;
     });
   }
-  async function createWorkspace(access: string, org: string) {
+  function pilotChain(org: string) {
+    return pilot?.organizationId === org ? pilot.chain : null;
+  }
+  async function createWorkspace(
+    access: string,
+    org: string,
+    mode: Mode = "simulation",
+  ) {
     return tx(async (c) => {
       const a = await member(c, access, org, ["owner"]);
       await c.query(
@@ -404,8 +421,36 @@ export async function createIam({
         [org],
       );
       if (n.rows[0].n >= 10) fail(503, "Workspace capacity reached.");
-      const engine = createWorkflow({ now, ttlMs: ttl }),
-        created = engine.create({ mode: "simulation" }),
+      const chain = mode === "testnet" ? pilotChain(org) : null;
+      if (mode === "testnet") {
+        if (!chain) fail(403, "Organization Testnet pilot not authorized.");
+        // One workspace for this dedicated guard, including historical/expired ones.
+        await c.query("SELECT pg_advisory_xact_lock(1785191224)");
+        const old = await c.query(
+          "SELECT 1 FROM " +
+            db +
+            "organization_workspaces WHERE state::jsonb->>'mode'='testnet' AND (organization_id=$1 OR state::jsonb->'policy'->>'contractId'=$2)",
+          [org, chain.policy.contractId],
+        );
+        const legacyGuard = await c.query(
+          "SELECT 1 FROM " +
+            db +
+            "workspaces WHERE state::jsonb->'policy'->>'contractId'=$1 LIMIT 1",
+          [chain.policy.contractId],
+        );
+        if (legacyGuard.rowCount)
+          fail(
+            409,
+            "Guard already used by a legacy workspace; deploy a dedicated guard.",
+          );
+        if (old.rowCount)
+          fail(
+            409,
+            "A Testnet workspace already exists for this organization or guard.",
+          );
+      }
+      const engine = createWorkflow({ now, ttlMs: ttl, chain }),
+        created = engine.create({ mode }),
         id = created.workspace.identity.workspaceId,
         state = engine.exportWorkspace(id);
       await c.query(
@@ -418,7 +463,7 @@ export async function createIam({
       return {
         id,
         organizationId: org,
-        mode: "simulation",
+        mode,
         expiresAt: created.workspace.expiresAt,
       };
     });
@@ -427,7 +472,7 @@ export async function createIam({
     return tx(async (c) => {
       await member(c, access, org);
       const q = await c.query(
-        "SELECT id,expires_at,revision FROM " +
+        "SELECT id,expires_at,revision,state::jsonb->>'mode' AS mode FROM " +
           db +
           "organization_workspaces WHERE organization_id=$1 ORDER BY created_at DESC",
         [org],
@@ -435,17 +480,21 @@ export async function createIam({
       return q.rows;
     });
   }
-  async function workspace(
+  type Engine = ReturnType<typeof createWorkflow>;
+  async function runWorkspace<T>(
     access: string,
     org: string,
     id: string,
     allowed: Role[] | undefined,
     op: (
-      engine: ReturnType<typeof createWorkflow>,
+      engine: Engine,
       code: string,
-    ) => WorkspaceSnapshot,
+      actor: Member,
+      stored: StoredWorkspace,
+    ) => T | Promise<T>,
     action?: string,
     requestId?: string,
+    testnetOnly = false,
   ) {
     return tx(async (c) => {
       const a = await member(c, access, org, allowed);
@@ -458,36 +507,165 @@ export async function createIam({
       const row = q.rows[0];
       if (!row || row.expires_at.getTime() <= now())
         fail(404, "Workspace not found or expired.");
-      const engine = createWorkflow({ now, ttlMs: ttl });
+      const chain = pilotChain(org);
+      const engine = createWorkflow({ now, ttlMs: ttl, chain });
       engine.restoreWorkspace(JSON.parse(row.state));
-      const restored = engine.exportWorkspace(id);
-      if (
-        restored.mode !== "simulation" ||
-        restored.expiresAt !== row.expires_at.getTime()
-      )
+      const stored = engine.exportWorkspace(id);
+      if (stored.id !== id || stored.expiresAt !== row.expires_at.getTime())
         throw Error("Workspace identity mismatch.");
+      if (testnetOnly && stored.mode !== "testnet")
+        fail(403, "Testnet workspace required.");
+      if (stored.mode === "testnet") {
+        if (
+          !chain ||
+          JSON.stringify(stored.policy) !== JSON.stringify(chain.policy)
+        )
+          fail(403, "Dedicated Testnet pilot unavailable or changed.");
+        // Exact treasury/reviewer identities are required, not just the organization role.
+        if (
+          action &&
+          a.wallet !==
+            stored.policy[a.role === "requester" ? "treasury" : "reviewer"]
+        )
+          fail(403, "Wallet does not match the Testnet guard role.");
+      }
       const code = engine.internalRoleAccess(
         id,
         a.role === "reviewer" ? "reviewer" : "requester",
+        stored.mode === "testnet",
       );
-      const result = op(engine, code);
+      const result = await op(engine, code, a, stored);
       if (action) {
+        const next = engine.exportWorkspace(id);
         await c.query(
           "UPDATE " +
             db +
             "organization_workspaces SET state=$1,revision=revision+1 WHERE organization_id=$2 AND id=$3",
-          [JSON.stringify(engine.exportWorkspace(id)), org, id],
+          [JSON.stringify(next), org, id],
         );
-        const target = requestId ?? result.requests[0]?.id;
+        const target =
+          requestId ??
+          (action === "payment_submitted" ? next.requests.at(-1)?.[0] : id);
         if (!target) throw Error("Missing audit target.");
         await audit(c, org, a.id, action, target, id);
       }
-      return {
-        organizationId: org,
-        memberRole: a.role,
-        workspace: { ...result, identity: { workspaceId: id, role: a.role } },
-      };
+      return { result, role: a.role };
     });
+  }
+  async function workspace(
+    access: string,
+    org: string,
+    id: string,
+    allowed: Role[] | undefined,
+    op: (
+      engine: Engine,
+      code: string,
+      actor: Member,
+      stored: StoredWorkspace,
+    ) => WorkspaceSnapshot | Promise<WorkspaceSnapshot>,
+    action?: string,
+    requestId?: string,
+    testnetOnly = false,
+  ) {
+    const { result, role } = await runWorkspace(
+      access,
+      org,
+      id,
+      allowed,
+      op,
+      action,
+      requestId,
+      testnetOnly,
+    );
+    return {
+      organizationId: org,
+      memberRole: role,
+      workspace: { ...result, identity: { workspaceId: id, role } },
+    };
+  }
+  async function walletChallenge(
+    access: string,
+    org: string,
+    id: string,
+  ): Promise<WalletChallenge> {
+    return (
+      await runWorkspace(
+        access,
+        org,
+        id,
+        ["requester", "reviewer"],
+        (e, k, a) => e.walletChallenge(k, { address: a.wallet }),
+        "wallet_challenge",
+        undefined,
+        true,
+      )
+    ).result;
+  }
+  async function signChallenge(
+    access: string,
+    org: string,
+    id: string,
+    requestId: string,
+    body: WorkflowInputs["version"],
+  ): Promise<WalletChallenge> {
+    return (
+      await runWorkspace(
+        access,
+        org,
+        id,
+        ["requester", "reviewer"],
+        (e, k) => e.signChallenge(k, requestId, body),
+        "intent_challenge",
+        requestId,
+        true,
+      )
+    ).result;
+  }
+  async function chainAction(
+    access: string,
+    org: string,
+    id: string,
+    requestId: string,
+    action: ChainAction,
+    body: ChainInput,
+  ) {
+    const roles: Role[] =
+      action === "approve"
+        ? ["reviewer"]
+        : action === "reconcile"
+          ? ["requester", "reviewer"]
+          : ["requester"];
+    const result = await workspace(
+      access,
+      org,
+      id,
+      roles,
+      (e, k) =>
+        e.chainAction(k, requestId, action, body, { deferBroadcast: true }),
+      "testnet_" + (action === "submit" ? "submission_attempt" : action),
+      requestId,
+      true,
+    );
+    if (action !== "submit") return result;
+    const recorded = result.workspace.requests.find((r) => r.id === requestId);
+    if (!recorded || typeof body.signedXdr !== "string")
+      fail(503, "Recorded submission unavailable; reconcile the known hash.");
+    const signedXdr = body.signedXdr;
+    // Fresh transaction and membership check AFTER durable WAL checkpoint.
+    return workspace(
+      access,
+      org,
+      id,
+      ["requester"],
+      (e, k) =>
+        e.broadcastRecorded(k, requestId, {
+          expectedVersion: recorded.version,
+          signedXdr,
+        }),
+      "testnet_broadcast_attempt",
+      requestId,
+      true,
+    );
   }
   async function auditLog(access: string, org: string) {
     return tx(async (c) => {
@@ -514,6 +692,43 @@ export async function createIam({
     createWorkspace,
     listWorkspaces,
     auditLog,
+    pilotAvailable: (org: string) => Boolean(pilotChain(org)),
+    walletChallenge,
+    walletVerify: (
+      access: string,
+      org: string,
+      id: string,
+      body: WorkflowInputs["signature"],
+    ) =>
+      workspace(
+        access,
+        org,
+        id,
+        ["requester", "reviewer"],
+        (e, k) => e.walletVerify(k, body),
+        "wallet_bound",
+        undefined,
+        true,
+      ),
+    signChallenge,
+    signRequest: (
+      access: string,
+      org: string,
+      id: string,
+      requestId: string,
+      body: WorkflowInputs["sign"],
+    ) =>
+      workspace(
+        access,
+        org,
+        id,
+        ["requester", "reviewer"],
+        (e, k) => e.signRequest(k, requestId, body),
+        "intent_signed",
+        requestId,
+        true,
+      ),
+    chainAction,
     view: (access: string, org: string, id: string) =>
       workspace(access, org, id, undefined, (e, k) => e.view(k)),
     submit: (
@@ -527,7 +742,16 @@ export async function createIam({
         org,
         id,
         ["requester"],
-        (e, k) => e.submit(k, body),
+        (e, k, _a, stored) => {
+          const result = e.submit(k, body);
+          if (
+            stored.mode === "testnet" &&
+            units(result.requests[0].preview.intent.amount) <
+              units(stored.policy.reviewThreshold)
+          )
+            fail(400, "Pilot payments must require explicit dual review.");
+          return result;
+        },
         "payment_submitted",
       ),
     review: (

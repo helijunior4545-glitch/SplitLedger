@@ -11,6 +11,10 @@ on:
         description: Execute the wallet workflow using disposable Testnet identities
         type: boolean
         default: false
+      testnet_iam:
+        description: Execute the organization IAM pilot with disposable Testnet identities
+        type: boolean
+        default: false
       testnet_deploy:
         description: Deploy a disposable guard to Stellar Testnet
         type: boolean
@@ -157,12 +161,13 @@ jobs:
           "$RUNNER_TEMP/stellar-dual-sdk/bin/python" -m unittest discover -s stellar/contracts/guard/scripts -p 'test_dual.py'
           echo "STELLAR_DUAL_PYTHON=$RUNNER_TEMP/stellar-dual-sdk/bin/python" >> "$GITHUB_ENV"
       - name: Deploy disposable guard to Testnet
-        if: (github.event_name == 'workflow_dispatch' && (inputs.testnet_deploy || inputs.testnet_settle || inputs.testnet_dual || inputs.testnet_workflow)) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[testnet-smoke]') || contains(github.event.head_commit.message, '[testnet-settle]') || contains(github.event.head_commit.message, '[testnet-dual]') || contains(github.event.head_commit.message, '[testnet-workflow]')))
+        if: (github.event_name == 'workflow_dispatch' && (inputs.testnet_deploy || inputs.testnet_settle || inputs.testnet_dual || inputs.testnet_workflow || inputs.testnet_iam)) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[testnet-smoke]') || contains(github.event.head_commit.message, '[testnet-settle]') || contains(github.event.head_commit.message, '[testnet-dual]') || contains(github.event.head_commit.message, '[testnet-workflow]') || contains(github.event.head_commit.message, '[testnet-iam]')))
         timeout-minutes: 8
         working-directory: stellar/contracts/guard
         env:
           SPLITLEDGER_TEST_POSTGRES_URL: postgresql://splitledger:test-only-password@127.0.0.1:5432/splitledger_test
           RUN_WORKFLOW: ${{ inputs.testnet_workflow || contains(github.event.head_commit.message || '', '[testnet-workflow]') }}
+          RUN_IAM: ${{ inputs.testnet_iam || contains(github.event.head_commit.message || '', '[testnet-iam]') }}
           RUN_DUAL: ${{ inputs.testnet_dual || contains(github.event.head_commit.message || '', '[testnet-dual]') }}
           RUN_SETTLEMENT: ${{ inputs.testnet_settle || contains(github.event.head_commit.message || '', '[testnet-settle]') }}
         run: |
@@ -170,9 +175,10 @@ jobs:
           if [ "$RUN_SETTLEMENT" = true ] || [ "$RUN_DUAL" = true ]; then args+=(dist/testnet-settlement.json); fi
           if [ "$RUN_DUAL" = true ]; then args+=(dist/testnet-dual-settlement.json); fi
           if [ "$RUN_WORKFLOW" = true ]; then export STELLAR_WORKFLOW_OUTPUT="$PWD/dist/testnet-workflow.json"; fi
+          if [ "$RUN_IAM" = true ]; then export STELLAR_IAM_OUTPUT="$PWD/dist/testnet-iam.json"; fi
           bash scripts/testnet-deploy.sh "${args[@]}"
       - name: Preserve Testnet deployment evidence
-        if: always() && ((github.event_name == 'workflow_dispatch' && (inputs.testnet_deploy || inputs.testnet_settle || inputs.testnet_dual || inputs.testnet_workflow)) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[testnet-smoke]') || contains(github.event.head_commit.message, '[testnet-settle]') || contains(github.event.head_commit.message, '[testnet-dual]') || contains(github.event.head_commit.message, '[testnet-workflow]'))))
+        if: always() && ((github.event_name == 'workflow_dispatch' && (inputs.testnet_deploy || inputs.testnet_settle || inputs.testnet_dual || inputs.testnet_workflow || inputs.testnet_iam)) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[testnet-smoke]') || contains(github.event.head_commit.message, '[testnet-settle]') || contains(github.event.head_commit.message, '[testnet-dual]') || contains(github.event.head_commit.message, '[testnet-workflow]') || contains(github.event.head_commit.message, '[testnet-iam]'))))
         uses: actions/upload-artifact@v4
         with:
           name: stellar-testnet-deployment
@@ -181,5 +187,6 @@ jobs:
             stellar/contracts/guard/dist/testnet-settlement.json
             stellar/contracts/guard/dist/testnet-dual-settlement.json
             stellar/contracts/guard/dist/testnet-workflow.json
+            stellar/contracts/guard/dist/testnet-iam.json
           if-no-files-found: error
           retention-days: 30

@@ -536,11 +536,15 @@ export function createWorkflow({
   }
   // Internal only: an organization service authorizes the member before issuing a
   // fresh, in-memory capability. It is never returned over HTTP or serialized.
-  function internalRoleAccess(id: string, role: Role): string {
+  function internalRoleAccess(
+    id: string,
+    role: Role,
+    allowTestnet = false,
+  ): string {
     prune();
     const w = workspaces.get(id);
-    if (!w || w.mode !== "simulation")
-      fail(404, "Simulation workspace missing.");
+    if (!w || (w.mode !== "simulation" && !(allowTestnet && chainMatches(w))))
+      fail(404, "Authorized workspace missing.");
     const access = token();
     capabilities.set(hash(access), { workspaceId: id, role });
     return access;

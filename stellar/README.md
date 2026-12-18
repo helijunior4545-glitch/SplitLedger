@@ -202,3 +202,31 @@ node stellar/server.mjs
 The dedicated `stellar/Dockerfile` builds the SvelteKit static site in a separate build stage. Hono serves the generated files from the same origin; no additional frontend process or hosted service is needed. Generated files and build caches are ignored in Git. Script hydration is permitted by exact SHA-256 hashes only, with one narrowly scoped style-attribute hash for the SvelteKit accessible announcer. The frontend does not persist session tokens in browser storage.
 
 Optional repeatable browser smoke: start the server against a **disposable local database** with IAM enabled and exact origin `http://127.0.0.1:18080`; install Python Playwright and Chromium separately; run `python stellar/frontend/browser-smoke.py`. It generates three disposable wallet identities, creates an organization, invites members, submits a simulated payment, reviews it, checks the audit log and checks 390px responsiveness. No actual transaction or funding is involved. The real wallet extension is not exercised by the external-signer smoke.
+
+## Phase 17A — explicitly authorized organization Testnet pilot
+
+The default remains simulation-only. A trusted operator can enable **one organization and one dedicated, newly deployed XLM Testnet guard** in the IAM lane. Never reuse a guard from the legacy workflow (existing legacy records are rejected); never configure concurrent deployments pointing at the same guard. Existing simulation workspaces are not converted. The legacy Testnet guard environment variable and the IAM pilot guard variable cannot coexist in a single deployment.
+
+```sh
+SPLITLEDGER_IAM_ENABLED=1
+SPLITLEDGER_IAM_ORIGIN=https://splitledger.example
+SPLITLEDGER_IAM_TESTNET_ORGANIZATION=<existing-organization-uuid>
+# Set SPLITLEDGER_WORKFLOW_DATABASE_URL and SPLITLEDGER_IAM_TESTNET_GUARD
+# (the verified guard deployment JSON, same format as SPLITLEDGER_TESTNET_GUARD)
+# via the deployment environment. Do not configure SPLITLEDGER_TESTNET_GUARD.
+```
+
+The owner must invite the exact treasury wallet as requester and guard reviewer wallet as reviewer, and those wallets accept the invitations. Only these accounts can mutate a Testnet workspace. The API refuses payments below the contract review threshold so that both off-chain signatures and on-chain authorization are mandatory for eligible payments. Other members may view records but not mutate them. A guard and organization can each have only one pilot workspace, including expired workspaces.
+
+All endpoints below are under `/api/iam/organizations/{org}` and require the caller's own IAM bearer session. Exact request schemas are in `/openapi.json`.
+
+1. GET `/testnet/status`; owner POST `/workspaces` with `{"mode":"testnet"}`.
+2. Under `/workspaces/{workspace}`, requester/reviewer each POST `/wallet/challenge` with `{}`, sign the SEP-53 message externally and POST `/wallet/verify` with challenge ID and base64 signature. Address is taken from the session, never from client input.
+3. Requester POST `/requests` with reference, allowlisted Stellar recipient, XLM and decimal amount at or above the review threshold. Reviewer POST `/requests/{id}/review` with the current version and approval decision.
+4. Both roles use `/requests/{id}/sign-challenge` and `/requests/{id}/sign` in sequence, always using the current version after each mutation.
+5. Requester POST `/requests/{id}/testnet/prepare`. Reviewer signs SHA-256 of the returned Soroban authorization preimage, POSTs `/testnet/approve`; treasury signs the returned transaction envelope for Testnet and POSTs `/testnet/submit`.
+6. Refresh the workspace and POST `/testnet/reconcile` with the current version using either authorized wallet. A submission-attempt hash reaches PostgreSQL WAL **before** broadcast. If the response is uncertain, reconcile that hash; do not submit a replacement. The persisted contract receipt and transaction envelope must match before status is marked settled.
+
+The enterprise dashboard displays the Testnet pilot read-only, labels XLM as a planning balance and links recorded transaction hashes; Testnet signing and execution are currently API-only. Simulation UI stays fully interactive. No real user secret is imported or stored. If the pilot configuration changes, historical Testnet workspace reads and writes are blocked until the exact configuration is restored; workspace expiry also blocks access. This release does not provide Mainnet, live balance accounting, stablecoin issuance/transfer, multiple-recipient atomic settlement, or automatic background reconciliation.
+
+GitHub CI can run the full IAM HTTP flow with disposable funded Testnet identities and PostgreSQL using `testnet_iam` or the `[testnet-iam]` commit marker. The artifact `testnet-iam.json` contains only public chain evidence and outcome metadata when confirmed. The new database test injects an uncertain RPC response, checks durable state before broadcast, tests concurrent submission, and reconciles after restart. No paid provider or mainnet funds are needed.

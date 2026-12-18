@@ -23,6 +23,8 @@ const schema = z
     SPLITLEDGER_REQUEST_LOGS: flag,
     SPLITLEDGER_IAM_ENABLED: flag,
     SPLITLEDGER_IAM_ORIGIN: z.string().url().optional(),
+    SPLITLEDGER_IAM_TESTNET_ORGANIZATION: z.uuid().optional(),
+    SPLITLEDGER_IAM_TESTNET_GUARD: z.string().min(2).max(32768).optional(),
   })
   .superRefine((data, ctx) => {
     if (data.SPLITLEDGER_IAM_ENABLED) {
@@ -50,6 +52,24 @@ const schema = z
           path: ["SPLITLEDGER_IAM_ORIGIN"],
           message:
             "Expected exact HTTPS origin (localhost HTTP for development)",
+        });
+      }
+    }
+    if (
+      data.SPLITLEDGER_IAM_TESTNET_ORGANIZATION ||
+      data.SPLITLEDGER_IAM_TESTNET_GUARD
+    ) {
+      if (
+        !data.SPLITLEDGER_IAM_ENABLED ||
+        !data.SPLITLEDGER_IAM_TESTNET_ORGANIZATION ||
+        !data.SPLITLEDGER_IAM_TESTNET_GUARD ||
+        data.SPLITLEDGER_TESTNET_GUARD
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["SPLITLEDGER_IAM_TESTNET_GUARD"],
+          message:
+            "Requires enabled IAM, one organization and a dedicated guard; legacy execution must be disabled",
         });
       }
     }

@@ -31,12 +31,12 @@ mkdir -p "$XDG_CONFIG_HOME"
 unset STELLAR_NETWORK STELLAR_RPC_URL STELLAR_RPC_HEADERS STELLAR_NETWORK_PASSPHRASE STELLAR_SECRET_KEY STELLAR_SOURCE_ACCOUNT
 # Only the public test network, with newly generated one-use identities.
 stellar keys generate treasury --network testnet --fund
-if [ -n "$dual" ] || [ -n "${STELLAR_WORKFLOW_OUTPUT:-}" ]; then
+if [ -n "$dual" ] || [ -n "${STELLAR_WORKFLOW_OUTPUT:-}" ] || [ -n "${STELLAR_IAM_OUTPUT:-}" ]; then
   stellar keys generate reviewer --network testnet --fund
 else
   stellar keys generate reviewer --network testnet
 fi
-if [ -n "$settlement" ] || [ -n "${STELLAR_WORKFLOW_OUTPUT:-}" ]; then
+if [ -n "$settlement" ] || [ -n "${STELLAR_WORKFLOW_OUTPUT:-}" ] || [ -n "${STELLAR_IAM_OUTPUT:-}" ]; then
   stellar keys generate recipient --network testnet --fund
 else
   stellar keys generate recipient --network testnet
@@ -93,4 +93,8 @@ fi
 
 if [ -n "${STELLAR_WORKFLOW_OUTPUT:-}" ]; then
   STELLAR_DISPOSABLE_TESTNET=1 node "$script_dir/testnet-workflow.mjs" "$output" "$STELLAR_WORKFLOW_OUTPUT"
+fi
+
+if [ -n "${STELLAR_IAM_OUTPUT:-}" ]; then
+  STELLAR_DISPOSABLE_TESTNET=1 node "$script_dir/testnet-iam.mjs" "$output" "$STELLAR_IAM_OUTPUT"
 fi

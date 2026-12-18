@@ -17,6 +17,18 @@ export async function openWorkflow(config: Config): Promise<WorkflowPort> {
   const workflow = await createPersistentWorkflow({ pool, chain });
   if (!config.SPLITLEDGER_IAM_ENABLED) return workflow;
   if (!config.SPLITLEDGER_IAM_ORIGIN) throw Error("IAM origin required.");
-  const iam = await createIam({ pool, origin: config.SPLITLEDGER_IAM_ORIGIN });
+  const pilot =
+    config.SPLITLEDGER_IAM_TESTNET_GUARD &&
+    config.SPLITLEDGER_IAM_TESTNET_ORGANIZATION
+      ? {
+          organizationId: config.SPLITLEDGER_IAM_TESTNET_ORGANIZATION,
+          chain: createChain(config.SPLITLEDGER_IAM_TESTNET_GUARD) as ChainPort,
+        }
+      : undefined;
+  const iam = await createIam({
+    pool,
+    origin: config.SPLITLEDGER_IAM_ORIGIN,
+    pilot,
+  });
   return { ...workflow, iam };
 }

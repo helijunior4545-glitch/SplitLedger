@@ -325,3 +325,271 @@ test(
     );
   },
 );
+
+test("organization pilot config is explicit and mutually exclusive with legacy execution", () => {
+  const env = {
+    SPLITLEDGER_IAM_ENABLED: "1",
+    SPLITLEDGER_IAM_ORIGIN: origin,
+    SPLITLEDGER_WORKFLOW_DATABASE_URL: "postgresql://test",
+    SPLITLEDGER_IAM_TESTNET_ORGANIZATION: crypto.randomUUID(),
+    SPLITLEDGER_IAM_TESTNET_GUARD: "{}",
+  };
+  assert.equal(
+    loadConfig(env).SPLITLEDGER_IAM_TESTNET_ORGANIZATION,
+    env.SPLITLEDGER_IAM_TESTNET_ORGANIZATION,
+  );
+  assert.throws(
+    () => loadConfig({ ...env, SPLITLEDGER_IAM_ENABLED: "0" }),
+    /IAM_TESTNET_GUARD/,
+  );
+  assert.throws(
+    () => loadConfig({ ...env, SPLITLEDGER_TESTNET_GUARD: "{}" }),
+    /IAM_TESTNET_GUARD/,
+  );
+  assert.throws(
+    () =>
+      loadConfig({ ...env, SPLITLEDGER_IAM_TESTNET_ORGANIZATION: undefined }),
+    /IAM_TESTNET_GUARD/,
+  );
+});
+
+test(
+  "dedicated organization Testnet: wallet roles, dual review, durable attempt, isolation and reconciliation",
+  { skip },
+  async (t) => {
+    const { a, p, q, legacy } = await setup(t);
+    const owner = await login(a),
+      treasury = await login(a),
+      reviewer = await login(a),
+      intruder = await login(a),
+      stranger = await login(a);
+    const org = await a.createOrganization(owner.access, "Dedicated Testnet"),
+      other = await a.createOrganization(stranger.access, "Other Testnet");
+    for (const [u, role] of [
+      [treasury, "requester"],
+      [reviewer, "reviewer"],
+      [intruder, "requester"],
+    ]) {
+      const invite = await a.invite(
+        owner.access,
+        org.id,
+        u.account.wallet,
+        role,
+      );
+      await a.accept(u.access, invite.code);
+    }
+    const { Networks, Asset, StrKey } = await import("@stellar/stellar-sdk");
+    const { chainConfig } = await import("./chain.mjs");
+    const recipient = Keypair.random().publicKey();
+    const guard = {
+      contract_id: StrKey.encodeContract(
+        crypto.getRandomValues(new Uint8Array(32)),
+      ),
+      wasm_sha256: "a".repeat(64),
+      policy: {
+        treasury: treasury.account.wallet,
+        reviewer: reviewer.account.wallet,
+        asset: Asset.native().contractId(Networks.TESTNET),
+        recipients: [recipient],
+        max_amount: "1000000000",
+        min_reserve: "100000000",
+        review_threshold: "500000000",
+      },
+    };
+    const { policy, initialBalance } = chainConfig(guard);
+    let sends = 0,
+      durable = false,
+      workspaceId;
+    const intent = {
+      reference: "b".repeat(64),
+      recipient,
+      asset: guard.policy.asset,
+      amount: "500000000",
+      nonce: "0",
+      valid_until: 200,
+    };
+    const chain = {
+      policy,
+      initialBalance,
+      prepare: async () => ({
+        state: "reviewer_required",
+        intent,
+        fee: "1000",
+        unsignedXdr: "mock",
+        reviewerPreimage: "mock",
+        expiresAt: new Date(Date.now() + 60000).toISOString(),
+      }),
+      approve: async (c) => ({
+        ...c,
+        state: "treasury_required",
+        reviewerPreimage: null,
+      }),
+      verifyEnvelope: () => ({
+        hash: "c".repeat(64),
+        envelopeDigest: "d".repeat(64),
+      }),
+      broadcast: async () => {
+        sends++;
+        const state = JSON.parse(
+          (
+            await q.query(
+              "SELECT state FROM splitledger_stellar.organization_workspaces WHERE id=$1",
+              [workspaceId],
+            )
+          ).rows[0].state,
+        );
+        durable = state.requests[0][1].chain.state === "submission_unknown";
+        throw Error("RPC timeout");
+      },
+      reconcile: async () => ({
+        state: "confirmed",
+        ledger: 123,
+        receipt: {
+          reference: intent.reference,
+          recipient: intent.recipient,
+          asset: intent.asset,
+          amount: intent.amount,
+          nonce: intent.nonce,
+          treasury: treasury.account.wallet,
+          reviewed: true,
+          ledger: 123,
+          treasury_after: "100000000",
+        },
+      }),
+    };
+    const pilot = { organizationId: org.id, chain };
+    const x = await createIam({ pool: p, origin, pilot }),
+      y = await createIam({ pool: q, origin, pilot });
+    await assert.rejects(
+      a.createWorkspace(owner.access, org.id, "testnet"),
+      status(403),
+    );
+    await assert.rejects(
+      x.createWorkspace(stranger.access, other.id, "testnet"),
+      status(403),
+    );
+    const race = await Promise.allSettled([
+      x.createWorkspace(owner.access, org.id, "testnet"),
+      y.createWorkspace(owner.access, org.id, "testnet"),
+    ]);
+    assert.equal(race.filter((r) => r.status === "fulfilled").length, 1);
+    const w = race.find((r) => r.status === "fulfilled").value;
+    workspaceId = w.id;
+    assert.equal(w.mode, "testnet");
+    assert.equal(
+      (await x.listWorkspaces(owner.access, org.id))[0].mode,
+      "testnet",
+    );
+    assert.equal(
+      (await x.view(owner.access, org.id, w.id)).workspace.executionEnabled,
+      true,
+    );
+    await assert.rejects(a.view(owner.access, org.id, w.id), status(403));
+    await assert.rejects(x.view(stranger.access, other.id, w.id), status(404));
+    await assert.rejects(
+      x.walletChallenge(intruder.access, org.id, w.id),
+      status(403),
+    );
+    await assert.rejects(
+      x.walletChallenge(owner.access, org.id, w.id),
+      status(403),
+    );
+    for (const u of [treasury, reviewer]) {
+      const c = await x.walletChallenge(u.access, org.id, w.id);
+      await assert.rejects(
+        y.walletVerify(u.access, org.id, w.id, {
+          challengeId: c.challengeId,
+          signature: sign(intruder.key, c.message),
+        }),
+        status(400),
+      );
+      await y.walletVerify(u.access, org.id, w.id, {
+        challengeId: c.challengeId,
+        signature: sign(u.key, c.message),
+      });
+    }
+    const pay = { reference: "PILOT-1", recipient, asset: "XLM", amount: "50" };
+    await assert.rejects(
+      x.submit(treasury.access, org.id, w.id, { ...pay, amount: "1" }),
+      status(400),
+    );
+    await assert.rejects(
+      x.submit(intruder.access, org.id, w.id, pay),
+      status(403),
+    );
+    let r = (await x.submit(treasury.access, org.id, w.id, pay)).workspace
+      .requests[0];
+    assert.equal(r.status, "pending_review");
+    const action = (svc, u, op, body = {}) =>
+      svc.chainAction(u.access, org.id, w.id, r.id, op, {
+        expectedVersion: r.version,
+        ...body,
+      });
+    await assert.rejects(action(x, treasury, "prepare"), status(409));
+    r = (
+      await y.review(reviewer.access, org.id, w.id, r.id, {
+        decision: "approve",
+        expectedVersion: r.version,
+      })
+    ).workspace.requests[0];
+    for (const u of [treasury, reviewer]) {
+      const c = await x.signChallenge(u.access, org.id, w.id, r.id, {
+        expectedVersion: r.version,
+      });
+      r = (
+        await y.signRequest(u.access, org.id, w.id, r.id, {
+          expectedVersion: r.version,
+          challengeId: c.challengeId,
+          signature: sign(u.key, c.message),
+        })
+      ).workspace.requests[0];
+    }
+    assert.equal(r.status, "signed_offchain");
+    r = (await action(x, treasury, "prepare")).workspace.requests[0];
+    r = (await action(y, reviewer, "approve", { signature: "mock" })).workspace
+      .requests[0];
+    const submits = await Promise.allSettled([
+      action(x, treasury, "submit", { signedXdr: "mock" }),
+      action(y, treasury, "submit", { signedXdr: "mock" }),
+    ]);
+    assert.equal(submits.filter((r) => r.status === "fulfilled").length, 1);
+    r = submits.find((r) => r.status === "fulfilled").value.workspace
+      .requests[0];
+    assert.equal(sends, 1);
+    assert.equal(durable, true);
+    assert.equal(r.chain.state, "submission_unknown");
+    await assert.rejects(
+      action(x, treasury, "submit", { signedXdr: "mock" }),
+      status(409),
+    );
+    const restarted = await createIam({ pool: p, origin, pilot });
+    r = (await action(restarted, reviewer, "reconcile")).workspace.requests[0];
+    assert.equal(r.status, "settled_testnet");
+    assert.equal(sends, 1);
+    assert.equal(r.chain.transactionHash, "c".repeat(64));
+    assert.equal(
+      (
+        await p.query(
+          "SELECT 1 FROM splitledger_stellar.capabilities WHERE workspace_id=$1",
+          [w.id],
+        )
+      ).rowCount,
+      0,
+    );
+    const demo = await legacy.create({});
+    await assert.rejects(x.view(demo.requesterCode, org.id, w.id), status(401));
+    const audit = await x.auditLog(owner.access, org.id);
+    assert(
+      audit.some(
+        (e) =>
+          e.action === "testnet_submission_attempt" &&
+          e.actor_id === treasury.account.id,
+      ),
+    );
+    await x.revoke(owner.access, org.id, treasury.account.id);
+    await assert.rejects(
+      x.submit(treasury.access, org.id, w.id, { ...pay, reference: "PILOT-2" }),
+      status(404),
+    );
+  },
+);

@@ -105,8 +105,8 @@ export function iamRoutes({ route }: Registry, iam?: Iam) {
     "post",
     p + "/workspaces",
     "iam_create_workspace",
-    (c) => iam.createWorkspace(a(c), org(c)),
-    { auth, status: 201, schema: z.strictObject({}) },
+    (c, b) => iam.createWorkspace(a(c), org(c), b.mode),
+    { auth, status: 201, schema: S.workspace },
   );
   route(
     "get",
@@ -116,6 +116,20 @@ export function iamRoutes({ route }: Registry, iam?: Iam) {
     { auth },
   );
   const w = p + "/workspaces/:workspace";
+  route(
+    "get",
+    p + "/testnet/status",
+    "iam_testnet_status",
+    async (c) => {
+      await iam.listWorkspaces(a(c), org(c));
+      return {
+        enabled: iam.pilotAvailable(org(c)),
+        network: "stellar:testnet",
+        dualReviewRequired: true,
+      };
+    },
+    { auth },
+  );
   route(
     "get",
     w,
@@ -136,5 +150,66 @@ export function iamRoutes({ route }: Registry, iam?: Iam) {
     "iam_review",
     (c, b) => iam.review(a(c), org(c), work(c), param(c, "id"), b),
     { auth, schema: S.review },
+  );
+  route(
+    "post",
+    w + "/wallet/challenge",
+    "iam_wallet_challenge",
+    (c) => iam.walletChallenge(a(c), org(c), work(c)),
+    { auth, schema: z.strictObject({}) },
+  );
+  route(
+    "post",
+    w + "/wallet/verify",
+    "iam_wallet_verify",
+    (c, b) => iam.walletVerify(a(c), org(c), work(c), b),
+    { auth, schema: S.walletVerify },
+  );
+  const r = w + "/requests/:id";
+  route(
+    "post",
+    r + "/sign-challenge",
+    "iam_sign_challenge",
+    (c, b) => iam.signChallenge(a(c), org(c), work(c), param(c, "id"), b),
+    { auth, schema: S.version },
+  );
+  route(
+    "post",
+    r + "/sign",
+    "iam_sign",
+    (c, b) => iam.signRequest(a(c), org(c), work(c), param(c, "id"), b),
+    { auth, schema: S.sign },
+  );
+  route(
+    "post",
+    r + "/testnet/prepare",
+    "iam_testnet_prepare",
+    (c, b) =>
+      iam.chainAction(a(c), org(c), work(c), param(c, "id"), "prepare", b),
+    { auth, schema: S.version },
+  );
+  route(
+    "post",
+    r + "/testnet/approve",
+    "iam_testnet_approve",
+    (c, b) =>
+      iam.chainAction(a(c), org(c), work(c), param(c, "id"), "approve", b),
+    { auth, schema: S.approve },
+  );
+  route(
+    "post",
+    r + "/testnet/submit",
+    "iam_testnet_submit",
+    (c, b) =>
+      iam.chainAction(a(c), org(c), work(c), param(c, "id"), "submit", b),
+    { auth, schema: S.submit },
+  );
+  route(
+    "post",
+    r + "/testnet/reconcile",
+    "iam_testnet_reconcile",
+    (c, b) =>
+      iam.chainAction(a(c), org(c), work(c), param(c, "id"), "reconcile", b),
+    { auth, schema: S.version },
   );
 }

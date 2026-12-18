@@ -307,7 +307,7 @@
           }}
           ><option value="">Choose workspace</option
           >{#each workspaces as w (w.id)}<option value={w.id}
-              >{short(w.id)} · {date(w.expires_at)}</option
+              >{short(w.id)} · {w.mode} · {date(w.expires_at)}</option
             >{/each}</select
         ></label
       >
@@ -326,9 +326,15 @@
     {#if snapshot}
       <div class="metrics">
         <article>
-          <p>Available simulation balance</p>
+          <p>
+            {snapshot.workspace.mode === "testnet"
+              ? "Available planning balance"
+              : "Available simulation balance"}
+          </p>
           <strong>{money(snapshot.workspace.availableBalance)}</strong><small
-            >DEMO_USDC</small
+            >{snapshot.workspace.mode === "testnet"
+              ? "XLM · not a live balance"
+              : "DEMO_USDC"}</small
           >
         </article>
         <article>
@@ -337,10 +343,24 @@
         </article>
         <article>
           <p>Approved or signed</p>
-          <strong>{approved}</strong><small>No on-chain execution</small>
+          <strong>{approved}</strong><small
+            >{snapshot.workspace.mode === "testnet"
+              ? "Testnet only"
+              : "No on-chain execution"}</small
+          >
         </article>
       </div>
-      {#if org.role === "requester"}<section class="panel">
+      {#if snapshot.workspace.mode === "testnet"}
+        <p class="notice">
+          Dedicated Testnet pilot. This dashboard is read-only for Testnet
+          operations; authorized members can use the <a href="/openapi.json"
+            >documented API</a
+          > for signing and execution. No mainnet funds.
+        </p>
+      {/if}
+      {#if org.role === "requester" && snapshot.workspace.mode === "simulation"}<section
+          class="panel"
+        >
           <div class="panel-head">
             <div>
               <h2>New payment request</h2>
@@ -375,9 +395,13 @@
             <h2>Payment requests</h2>
             <p>{snapshot.workspace.requests.length} recorded requests</p>
           </div>
-          <span class="chip neutral">Simulation</span>
+          <span class="chip neutral"
+            >{snapshot.workspace.mode === "testnet"
+              ? "Testnet pilot"
+              : "Simulation"}</span
+          >
         </div>
-        {#if org.role === "reviewer"}<label
+        {#if org.role === "reviewer" && snapshot.workspace.mode === "simulation"}<label
             >Review note (optional)<input
               bind:value={note}
               maxlength="160"
@@ -388,7 +412,9 @@
               <thead
                 ><tr
                   ><th>Reference / beneficiary</th><th>Amount</th><th>Status</th
-                  ><th>Version</th>{#if org.role === "reviewer"}<th>Review</th
+                  ><th>Version</th
+                  >{#if org.role === "reviewer" && snapshot.workspace.mode === "simulation"}<th
+                      >Review</th
                     >{/if}</tr
                 ></thead
               ><tbody
@@ -405,7 +431,8 @@
                           item.status,
                         )}>{label(item.status)}</span
                       ></td
-                    ><td>{item.version}</td>{#if org.role === "reviewer"}<td
+                    ><td>{item.version}</td
+                    >{#if org.role === "reviewer" && snapshot.workspace.mode === "simulation"}<td
                         >{#if item.status === "pending_review"}<div
                             class="row-actions"
                           >
@@ -429,7 +456,11 @@
             </table>
           </div>{:else}<div class="empty">
             <h3>No payment requests</h3>
-            <p>A requester can create the first simulated payment.</p>
+            <p>
+              {snapshot.workspace.mode === "testnet"
+                ? "No Testnet payment has been recorded."
+                : "A requester can create the first simulated payment."}
+            </p>
           </div>{/if}
       </section>
     {:else}<section class="panel empty">
